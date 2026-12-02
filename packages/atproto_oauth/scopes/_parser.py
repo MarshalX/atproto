@@ -80,6 +80,26 @@ class Parser:
         # a parameter that takes one value is invalid when given several
         return param[0] if len(param) == 1 else _INVALID
 
+    def check(self, values: t.Dict[str, t.Any]) -> None:
+        """Check values that were not parsed from a scope string.
+
+        Raises:
+            :class:`ValueError`: A value is not one that the schema allows.
+        """
+        for key, defn in self.schema.items():
+            value = values.get(key)
+            if value is None and not defn.required and defn.default is None:
+                continue
+
+            items = value if defn.multiple else [value]
+            # a string is a sequence too, of its characters
+            if not isinstance(items, (list, tuple)) or not items:
+                raise ValueError(f'{key} of a {self.prefix} scope must be a non-empty tuple, not {value!r}')
+
+            for item in t.cast('t.Sequence[t.Any]', items):
+                if not isinstance(item, str) or not defn.validate(item):
+                    raise ValueError(f'Invalid {key} of a {self.prefix} scope: {item!r}')
+
     def format(self, values: t.Dict[str, t.Any]) -> str:
         """Format validated values back into a canonical scope string."""
         params: t.List[t.Tuple[str, str]] = []

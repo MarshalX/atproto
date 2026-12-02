@@ -259,6 +259,15 @@ def build_permission_sets(config: t.Optional[CodegenConfig] = None) -> BuiltPerm
     return _build(_LEX_DEF_TYPES_FOR_PERMISSION_SETS, config)
 
 
+BuiltSpaceTypes = t.Dict[NSID, t.Dict[str, models.LexSpace]]
+
+_LEX_DEF_TYPES_FOR_SPACE_TYPES = (models.LexSpace,)
+
+
+def build_space_types(config: t.Optional[CodegenConfig] = None) -> BuiltSpaceTypes:
+    return _build(_LEX_DEF_TYPES_FOR_SPACE_TYPES, config)
+
+
 BuiltSubscriptions = t.Dict[NSID, t.Dict[str, models.LexSubscription]]
 
 _LEX_DEF_TYPES_FOR_SUBSCRIPTIONS = (models.LexSubscription,)

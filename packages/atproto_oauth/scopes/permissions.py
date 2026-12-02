@@ -447,14 +447,26 @@ _space_parser = Parser(
 
 @dataclass(frozen=True)
 class SpacePermission:
-    """Permission for operations on spaces and their records."""
+    """Permission for operations on spaces and their records.
 
-    space_type: str
-    authority: str
-    skey: str
-    collection: t.Optional[t.Tuple[str, ...]]
-    action: t.Tuple[str, ...]
-    manage: t.Optional[t.Tuple[str, ...]]
+    The string of a permission is the scope to request it with.
+
+    Raises:
+        :class:`ValueError`: A value is not valid.
+    """
+
+    space_type: str  #: NSID of the space type, or ``*`` for every type.
+    authority: str = 'self'  #: DID of the space authority, ``self`` for the account that authorizes, or ``*``.
+    skey: str = '*'  #: Key of the space, or ``*`` for every key.
+    #: NSIDs of the collections to write, or ``*``. The ones that the space type declares by default.
+    collection: t.Optional[t.Tuple[str, ...]] = None
+    #: Any of ``read_self``, ``read``, ``create``, ``update`` and ``delete``. All of them by default.
+    action: t.Tuple[str, ...] = _SPACE_DEFAULT_ACTIONS
+    #: Operations on the spaces themselves: ``create``, ``update`` and ``delete``. None of them by default.
+    manage: t.Optional[t.Tuple[str, ...]] = None
+
+    def __post_init__(self) -> None:
+        _space_parser.check(self._values())
 
     def matches(
         self,
@@ -485,19 +497,18 @@ class SpacePermission:
             and ('*' in self.collection or collection in self.collection)
         )
 
-    def __str__(self) -> str:
-        values: t.Dict[str, t.Any] = {
+    def _values(self) -> t.Dict[str, t.Any]:
+        return {
             'spaceType': self.space_type,
             'authority': self.authority,
             'skey': self.skey,
-            'action': list(self.action),
+            'collection': self.collection,
+            'action': self.action,
+            'manage': self.manage,
         }
-        if self.collection is not None:
-            values['collection'] = list(self.collection)
-        if self.manage is not None:
-            values['manage'] = list(self.manage)
 
-        return _space_parser.format(values)
+    def __str__(self) -> str:
+        return _space_parser.format(self._values())
 
     @classmethod
     def from_string(cls, scope: str) -> t.Optional['SpacePermission']:

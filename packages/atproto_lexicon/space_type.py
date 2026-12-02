@@ -30,10 +30,17 @@ class SpaceType:
     collections: t.Tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        literal = self.key[len(_LITERAL_KEY_PREFIX) :]
-        is_literal = self.key.startswith(_LITERAL_KEY_PREFIX) and is_record_key(literal)
-        if self.key not in _KEY_TYPES and not is_literal:
+        literal = self.literal_key
+        if self.key not in _KEY_TYPES and (literal is None or not is_record_key(literal)):
             raise ValueError("Space key must be 'any', 'nsid', 'tid' or 'literal:<record key>'")
+
+    @property
+    def literal_key(self) -> t.Optional[str]:
+        """Key that every space of this type has, if the type declares one."""
+        if not self.key.startswith(_LITERAL_KEY_PREFIX):
+            return None
+
+        return self.key[len(_LITERAL_KEY_PREFIX) :]
 
     @classmethod
     def from_lexicon(cls, lexicon: 'LexiconDoc') -> 'SpaceType':
@@ -70,8 +77,8 @@ class SpaceType:
             :class:`ValueError`: The key is missing, or it is not the literal key of the type.
             :class:`atproto.exceptions.InvalidAtUriError`: The DID or the key is not valid.
         """
-        if self.key.startswith(_LITERAL_KEY_PREFIX):
-            literal = self.key[len(_LITERAL_KEY_PREFIX) :]
+        literal = self.literal_key
+        if literal is not None:
             if skey is not None and skey != literal:
                 raise ValueError(f'Key of a {self.nsid} space must be {literal}')
 

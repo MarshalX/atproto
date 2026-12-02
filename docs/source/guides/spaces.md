@@ -51,6 +51,17 @@ Access to spaces is granted through `space:` [OAuth scopes](oauth.md#scopes), by
 | `space:*?authority=*&action=read_self` | List all of the user's spaces, and read the user's own repo in each |
 | `space:com.example.forum?manage=create&manage=update&manage=delete` | The user's own forums: read, write the declared collections, and create, reconfigure and delete the forums themselves |
 
+[SpacePermission](#atproto_oauth.scopes.SpacePermission) builds these strings and refuses values that are not valid. What is left out has the default of the scope: the user's own spaces, every key, every action, the declared collections and no managing:
+
+```python
+from atproto_oauth.scopes import SpacePermission
+
+forums = SpacePermission('com.example.forum', authority='*', action=('read',))
+own_forums = SpacePermission('com.example.forum', manage=('create', 'update', 'delete'))
+
+scope = f'atproto {forums} {own_forums}'
+```
+
 A `read` grant covers every repo of the space. A `read_self` grant covers only the user's own repo, so it is not enough to get a space credential. Writing a collection that the type does not declare takes `collection=`, and managing a space takes `manage=`.
 
 The PDS resolves the lexicon of every space type that a scope names, all but `*`, when the user authorizes. The type has to be published as a lexicon whose main definition is a `space`, otherwise the authorization fails with `invalid_scope`.
@@ -100,7 +111,16 @@ forum = SpaceType('com.example.forum', key='any', collections=('com.example.post
 space = SpaceClient(client, 'at:space/did:plc:abc/com.example.forum/general', forum)
 ```
 
-If you have the lexicon of the type, build it from that:
+If you have the lexicon of the type, [generate code](../cli/custom-lexicons.md) from it. The `Main` of the generated module is the `SpaceType`:
+
+```python
+from my_pkg import models
+
+forum = models.ComExampleForum.Main
+space = SpaceClient(client, 'at:space/did:plc:abc/com.example.forum/general', forum)
+```
+
+Without code generation, build it from the lexicon itself:
 
 ```python
 from atproto_lexicon.parser import lexicon_parse_file
@@ -234,21 +254,19 @@ blob = client.upload_blob(image).blob
 space.create_record({'$type': 'com.example.post', 'text': 'With an image', 'image': blob})
 ```
 
-It is fetched from the repo that refers to it, and verified against its CID. [list_blobs](#atproto_space.SpaceClient.list_blobs) lists the CIDs of the blobs that the records of a repo refer to:
+[get_blob](#atproto_space.SpaceClient.get_blob) fetches it from the repo that refers to it, and verifies it against its CID. It takes the reference as the record holds it, whether the collection has a model or not:
+
+```python
+for record in space.records('did:plc:xyz', 'com.example.post'):
+    if record.valid and record.value.image:
+        data = space.get_blob(record.value.image, record.repo)
+```
+
+It takes a CID too. [list_blobs](#atproto_space.SpaceClient.list_blobs) lists the CIDs of the blobs that the records of a repo refer to:
 
 ```python
 for cid in space.list_blobs('did:plc:xyz').cids:
     data = space.get_blob(cid, 'did:plc:xyz')
-```
-
-The CID of a blob reference is `str(blob.cid)`. A record whose collection has no model holds the reference as a [DotDict](#atproto_client.models.dot_dict.DotDict), which has no `cid`, so build the [BlobRef](#atproto_client.models.blob_ref.BlobRef) from it first:
-
-```python
-from atproto_client.models.blob_ref import BlobRef
-
-for record in space.records('did:plc:xyz', 'com.example.post'):
-    image = BlobRef.model_validate(record.value.image.to_dict())
-    data = space.get_blob(str(image.cid), record.repo)
 ```
 
 ## Managing a space
@@ -501,6 +519,5 @@ Two failures are recovered from on their own:
 - **Beta.** The protocol aims to keep changes backwards compatible, but details can still change. Pin the SDK version if you build on this.
 - **App passwords** are refused by every space method.
 - **Whole responses are held in memory.** [get_repo](#atproto_space.SpaceReader.get_repo), `all_records` and [get_blob](#atproto_space.SpaceReader.get_blob) read the repo or the blob in full before they return.
-- **A blob that its host serves as `application/json`** fails verification, because such a response is parsed.
 - **Credentials live in memory**, and every instance requests its own.
 - **Client only.** Hosting a space, minting credentials and serving the notification endpoints are not covered.

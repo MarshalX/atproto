@@ -162,6 +162,17 @@ def test_response_with_malformed_json_is_a_request_exception(body: bytes) -> Non
     assert error.response.headers['content-type'] == 'application/json'
 
 
+@pytest.mark.parametrize(
+    ('content_type', 'content'),
+    [('application/json', {'a': 1}), ('application/octet-stream', b'{"a":  1}')],
+)
+def test_response_keeps_its_body_as_received(content_type: str, content: object) -> None:
+    response = _parse_response(httpx.Response(200, content=b'{"a":  1}', headers={'content-type': content_type}))
+
+    assert response.content == content
+    assert response.body == b'{"a":  1}'
+
+
 _URL = 'https://bsky.social/xrpc/com.atproto.server.describeServer'
 
 _TRANSPORT_FAILURES = [

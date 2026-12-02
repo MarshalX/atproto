@@ -2,10 +2,10 @@ import typing as t
 
 import typing_extensions as te
 from atproto_core._effects import run_flow
+from atproto_lexicon.space_type import SpaceType
 
 from atproto_space._client import _SpaceClientBase, create_space_flow, get_account_did
 from atproto_space.reader import ClientAttestationProvider, NotifyRegistrationProvider, SpaceReader
-from atproto_space.space_type import SpaceType
 
 if t.TYPE_CHECKING:
     from atproto_client import Client, models

@@ -16,12 +16,14 @@ import typing as t
 
 from atproto import Client, JsonFileStore, OAuthClient, OAuthSession, SpaceClient, SpaceType, models
 from atproto.exceptions import OAuthError
+from atproto_oauth.scopes import SpacePermission
 
 BOOKMARK = 'com.example.bookmark'
 BOOKMARKS = SpaceType('com.example.bookmarks', key='literal:self', collections=(BOOKMARK,))
 
 # the bookmarks space of the account itself: read it, write bookmarks to it, and create it
-SCOPE = f'atproto space:{BOOKMARKS.nsid}?collection={BOOKMARK}&manage=create'
+PERMISSION = SpacePermission(BOOKMARKS.nsid, collection=(BOOKMARK,), manage=('create',))
+SCOPE = f'atproto {PERMISSION}'
 SESSION_FILE = 'bookmarks-session.json'
 
 

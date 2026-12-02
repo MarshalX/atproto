@@ -200,7 +200,10 @@ scope = f'atproto {full_app}'
 Access to [Spaces](spaces.md) is granted by `space:` permissions, by space type and authority. The [Spaces guide](spaces.md#scopes) lists what each form grants:
 
 ```python
-scope = 'atproto space:com.example.forum?authority=*&action=read'
+from atproto_oauth.scopes import SpacePermission
+
+forums = SpacePermission('com.example.forum', authority='*', action=('read',))
+scope = f'atproto {forums}'  # atproto space:com.example.forum?authority=*&action=read
 ```
 
 `transition:generic` grants roughly what an app password does, and no access to spaces. The protocol marks it as transitional; prefer granular permissions in new applications.

@@ -15,10 +15,10 @@ from atproto_space._reader import _SpaceReaderBase, check_request, get_written_r
 if t.TYPE_CHECKING:
     from atproto_client import models
     from atproto_identity.resolver import IdResolver
+    from atproto_lexicon.space_type import SpaceType
 
     from atproto_space.credential import SpaceCredential
-    from atproto_space.models import RepoChanges, RepoHead, RepoSnapshot, SpaceRecord, Writer
-    from atproto_space.space_type import SpaceType
+    from atproto_space.models import BlobReference, RepoChanges, RepoHead, RepoSnapshot, SpaceRecord, Writer
 
 DelegationTokenProvider = t.Callable[[SpaceRef], t.Optional[str]]
 ClientAttestationProvider = t.Callable[[str], str]
@@ -245,14 +245,11 @@ class SpaceReader(_SpaceReaderBase):
         """
         return run_flow(self._get_latest_commit_flow(repo))
 
-    def get_blob(self, cid: str, repo: t.Optional[str] = None) -> bytes:
+    def get_blob(self, blob: 'BlobReference', repo: t.Optional[str] = None) -> bytes:
         """Get a blob of a repo in the space, verified against its CID.
 
-        Note:
-            A blob that its host serves as ``application/json`` fails verification: such a response is parsed.
-
         Args:
-            cid: CID of the blob.
+            blob: CID of the blob, or a reference to it as a record holds it, with a model or without one.
             repo: DID of the account that the repo belongs to. A client reads the repo of its account by default.
 
         Returns:
@@ -260,11 +257,11 @@ class SpaceReader(_SpaceReaderBase):
 
         Raises:
             :class:`ValueError`: The repo is not given and the reader acts for no account,
-                or the CID is not a CID of a blob.
+                or the blob is not a CID of a blob or a reference to one.
             :class:`atproto_space.exceptions.SpaceRepoVerificationError`: The blob failed verification.
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        return run_flow(self._get_blob_flow(cid, repo))
+        return run_flow(self._get_blob_flow(blob, repo))
 
     def list_blobs(
         self, repo: t.Optional[str] = None, limit: t.Optional[int] = None, cursor: t.Optional[str] = None

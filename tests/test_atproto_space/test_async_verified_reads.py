@@ -375,8 +375,20 @@ async def test_blob_that_does_not_match_its_cid_is_rejected(network: FakeSpaceNe
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('blob', [b'{"text": "hello"}', b'{'], ids=['json', 'malformed-json'])
-async def test_blob_served_as_json_is_rejected(network: FakeSpaceNetwork, blob: bytes) -> None:
+async def test_blob_served_as_json_is_read_as_is(network: FakeSpaceNetwork, blob: bytes) -> None:
     cid = network.add_blob(SPACE, BOB_DID, blob, 'application/json')
+    reader = make_reader(network)
+
+    assert await reader.get_blob(cid, BOB_DID) == blob
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('blob', [b'{"text": "hello"}', b'{'], ids=['json', 'malformed-json'])
+async def test_blob_served_as_json_that_does_not_match_its_cid_is_rejected(
+    network: FakeSpaceNetwork, blob: bytes
+) -> None:
+    cid = network.add_blob(SPACE, BOB_DID, _BLOB)
+    network.repos[(SPACE, BOB_DID)].blobs[cid] = (blob, 'application/json')
     reader = make_reader(network)
 
     with pytest.raises(SpaceRepoVerificationError, match=f'Blob {cid} failed verification'):

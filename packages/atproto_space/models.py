@@ -6,7 +6,9 @@ import typing_extensions as te
 if t.TYPE_CHECKING:
     from atproto_client import models
     from atproto_client.exceptions import ModelError
+    from atproto_client.models.blob_ref import BlobRef
     from atproto_client.models.dot_dict import DotDict
+    from atproto_core.cid import CID
 
 #: Latest update of a repo in the writer set of a space: its latest write, or its removal from the set.
 Writer: te.TypeAlias = t.Union['models.ComAtprotoSpaceDefs.RepoWrite', 'models.ComAtprotoSpaceDefs.RepoRemoved']
@@ -25,6 +27,9 @@ WriteOperation: te.TypeAlias = t.Union[
     'models.ComAtprotoSpaceApplyWrites.Update',
     'models.ComAtprotoSpaceApplyWrites.Delete',
 ]
+
+#: CID of a blob, or a reference to the blob as a record holds it. A record without a model holds a map.
+BlobReference: te.TypeAlias = t.Union[str, 'CID', 'BlobRef', 'DotDict', t.Dict[str, t.Any]]
 
 
 @dataclass(frozen=True)

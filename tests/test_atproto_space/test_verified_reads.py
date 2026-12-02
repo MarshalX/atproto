@@ -219,8 +219,9 @@ def test_get_blob_of_a_reference_in_a_record_without_a_model(network: FakeSpaceN
 
     assert isinstance(read.value.image.ref, CID)
     for record in (listed, read):
-        blob = BlobRef.model_validate(record.value.image.to_dict())
-        assert reader.get_blob(str(blob.cid), BOB_DID) == _BLOB
+        image = record.value.image
+        references = [image, image.to_dict(), BlobRef.model_validate(image.to_dict()), CID.decode(cid)]
+        assert [reader.get_blob(reference, BOB_DID) for reference in references] == [_BLOB] * 4
 
 
 def test_verified_reads_share_one_credential(network: FakeSpaceNetwork) -> None:
@@ -472,8 +473,17 @@ def test_blob_that_does_not_match_its_cid_is_rejected(network: FakeSpaceNetwork)
 
 
 @pytest.mark.parametrize('blob', [b'{"text": "hello"}', b'{'], ids=['json', 'malformed-json'])
-def test_blob_served_as_json_is_rejected(network: FakeSpaceNetwork, blob: bytes) -> None:
+def test_blob_served_as_json_is_read_as_is(network: FakeSpaceNetwork, blob: bytes) -> None:
     cid = network.add_blob(SPACE, BOB_DID, blob, 'application/json')
+    reader = make_reader(network)
+
+    assert reader.get_blob(cid, BOB_DID) == blob
+
+
+@pytest.mark.parametrize('blob', [b'{"text": "hello"}', b'{'], ids=['json', 'malformed-json'])
+def test_blob_served_as_json_that_does_not_match_its_cid_is_rejected(network: FakeSpaceNetwork, blob: bytes) -> None:
+    cid = network.add_blob(SPACE, BOB_DID, _BLOB)
+    network.repos[(SPACE, BOB_DID)].blobs[cid] = (blob, 'application/json')
     reader = make_reader(network)
 
     with pytest.raises(SpaceRepoVerificationError, match=f'Blob {cid} failed verification'):
@@ -520,6 +530,30 @@ def test_get_blob_refuses_a_cid_that_is_not_a_cid_of_a_blob(network: FakeSpaceNe
 
     assert network.requests == []
     assert resolver.did.calls == []
+
+
+@pytest.mark.parametrize(
+    'reference',
+    [
+        {},
+        {'$type': 'com.example.note', 'text': 'hello'},
+        {'$type': 'blob', 'ref': {'$link': _OTHER_BLOB_CID}},
+        {'cid': _OTHER_BLOB_CID, 'mimeType': _BLOB_TYPE},
+        {'$type': 'blob', 'ref': {'$link': 'junk'}, 'mimeType': _BLOB_TYPE, 'size': 5},
+        {'$type': 'blob', 'ref': {'$link': _OTHER_CID}, 'mimeType': _BLOB_TYPE, 'size': 5},
+    ],
+    ids=['empty', 'record', 'incomplete', 'legacy', 'malformed-cid', 'dag-cbor'],
+)
+def test_get_blob_refuses_a_map_that_is_not_a_reference_to_a_blob(
+    network: FakeSpaceNetwork, reference: t.Dict[str, t.Any]
+) -> None:
+    reader = make_reader(network)
+
+    for value in (reference, DotDict(reference)):
+        with pytest.raises(ValueError, match=r'Not a reference to a blob|Invalid CID|is not a CID of a blob'):
+            reader.get_blob(value, BOB_DID)
+
+    assert network.requests == []
 
 
 def test_verified_reads_require_the_repo(network: FakeSpaceNetwork) -> None:

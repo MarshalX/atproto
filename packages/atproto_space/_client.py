@@ -4,9 +4,9 @@ import typing_extensions as te
 from atproto_client import models
 from atproto_client.exceptions import LoginRequiredError
 from atproto_core._effects import Flow, call
+from atproto_lexicon.space_type import SpaceType
 
 from atproto_space._reader import _SpaceReaderBase, check_request, get_record_type
-from atproto_space.space_type import _LITERAL_KEY_PREFIX, SpaceType
 
 if t.TYPE_CHECKING:
     from atproto_client.client.methods_mixin.session import SessionMethodsMixin
@@ -62,7 +62,7 @@ def create_space_flow(
     else:
         nsid = space_type.nsid
         # a key that is left to the PDS to generate has nothing to check
-        if skey is not None or space_type.key.startswith(_LITERAL_KEY_PREFIX):
+        if skey is not None or space_type.literal_key is not None:
             skey = space_type.ref_for(did, skey).skey
 
     data = models.ComAtprotoSpaceCreateSpace.Data(space_type=nsid, skey=skey, policy=policy)

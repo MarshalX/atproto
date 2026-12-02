@@ -706,6 +706,53 @@ def test_space_permission_scope_needed_for_matches_operation(operation: t.Dict[s
     assert scope.matches(**_FORUM, **operation)
 
 
+@pytest.mark.parametrize(
+    ('values', 'expected'),
+    [
+        ({}, 'space:com.atmoboards.forum'),
+        ({'authority': '*', 'action': ('read',)}, 'space:com.atmoboards.forum?authority=*&action=read'),
+        ({'collection': (_THREAD,)}, f'space:com.atmoboards.forum?collection={_THREAD}'),
+        ({'collection': [_THREAD]}, f'space:com.atmoboards.forum?collection={_THREAD}'),
+        ({'manage': ('create',)}, 'space:com.atmoboards.forum?manage=create'),
+    ],
+)
+def test_space_permission_has_the_defaults_of_the_scope(values: t.Dict[str, t.Any], expected: str) -> None:
+    scope = SpacePermission('com.atmoboards.forum', **values)
+    parsed = SpacePermission.from_string(expected)
+
+    assert str(scope) == expected
+    assert str(parsed) == expected
+
+
+@pytest.mark.parametrize(
+    'values',
+    [
+        {'space_type': 'forum'},
+        {'space_type': None},
+        {'authority': 'alice.test'},
+        {'authority': None},
+        {'skey': 'a/b'},
+        {'collection': _THREAD},
+        {'collection': ()},
+        {'collection': ('thread',)},
+        {'action': 'read'},
+        {'action': ()},
+        {'action': ('raed',)},
+        {'action': ('read', 'raed')},
+        {'action': None},
+        {'manage': 'create'},
+        {'manage': ()},
+        {'manage': ('read',)},
+        {'manage': (None,)},
+    ],
+)
+def test_space_permission_refuses_invalid_values(values: t.Dict[str, t.Any]) -> None:
+    arguments: t.Dict[str, t.Any] = {'space_type': 'com.atmoboards.forum', **values}
+
+    with pytest.raises(ValueError, match='of a space scope'):
+        SpacePermission(**arguments)
+
+
 def test_space_permission_format() -> None:
     scope = SpacePermission(
         space_type='com.atmoboards.forum',

@@ -1,5 +1,5 @@
 import typing as t
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import metadata as importlib_metadata
 
 import httpx
@@ -25,6 +25,7 @@ class Response:
     status_code: int
     content: t.Optional[t.Union[t.Dict[str, t.Any], bytes, XrpcError, DotDict]]
     headers: t.Dict[str, t.Any]
+    body: t.Optional[bytes] = field(default=None, repr=False, compare=False)  #: Body as received, before parsing.
 
 
 _NormalizedHeaders = t.Dict[str, t.Tuple[str, str]]
@@ -76,6 +77,7 @@ def _parse_response(response: httpx.Response) -> Response:
                     status_code=response.status_code,
                     content=response.content,
                     headers=_convert_headers_to_dict(response.headers),
+                    body=response.content,
                 )
             ) from e
 
@@ -84,6 +86,7 @@ def _parse_response(response: httpx.Response) -> Response:
         status_code=response.status_code,
         content=content,
         headers=_convert_headers_to_dict(response.headers),
+        body=response.content,
     )
 
 
@@ -105,6 +108,7 @@ def _handle_response(response: httpx.Response) -> httpx.Response:
         status_code=response.status_code,
         content=response.content,
         headers=_convert_headers_to_dict(response.headers),
+        body=response.content,
     )
     error_content = load_json(response.content, strict=False)
     if error_content and isinstance(error_content, dict):

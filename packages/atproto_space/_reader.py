@@ -4,6 +4,7 @@ from dataclasses import replace
 import typing_extensions as te
 from atproto_client import models
 from atproto_client.exceptions import ModelError, RequestErrorBase, UnauthorizedError
+from atproto_client.models.blob_ref import BlobRef
 from atproto_client.models.common import XrpcError
 from atproto_client.models.dot_dict import DotDict
 from atproto_client.models.record_registry import resolve_record_type
@@ -18,7 +19,7 @@ from atproto_crypto.did import private_key_to_did_key
 from atproto_crypto.exceptions import DidKeyError
 from atproto_crypto.kem import Encapsulation, encapsulate
 from cryptography.hazmat.primitives.asymmetric import ec
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from atproto_space._data import (
     DAG_CBOR_CODEC,
@@ -48,8 +49,9 @@ if t.TYPE_CHECKING:
     from atproto_client.models.base import ParamsModelBase
     from atproto_client.request import Response
     from atproto_core.did_doc import DidDocument
+    from atproto_lexicon.space_type import SpaceType
 
-    from atproto_space.space_type import SpaceType
+    from atproto_space.models import BlobReference
 
 _ACCEPT_SIGNATURE_HEADER: t.Final = 'accept-signature'
 
@@ -113,6 +115,18 @@ def _is_unauthenticated(error: UnauthorizedError) -> bool:
 def _is_unparsed(error: RequestErrorBase) -> bool:
     """Tell whether the error is a response of success with a body that is not the JSON it is declared to be."""
     return error.response is not None and error.response.status_code in _SUCCESS_STATUSES
+
+
+def _get_referenced_cid(blob: 'BlobReference') -> str:
+    if isinstance(blob, DotDict):
+        blob = blob.to_dict()
+    if isinstance(blob, dict):
+        try:
+            blob = BlobRef.model_validate(blob)
+        except ValidationError as e:
+            raise ValueError('Not a reference to a blob') from e
+
+    return str(blob.cid if isinstance(blob, BlobRef) else blob)
 
 
 def get_record_type(value: t.Any) -> t.Optional[str]:
@@ -554,8 +568,9 @@ class _SpaceReaderBase:
 
         return (yield from _verified_flow(f'Repo {repo} commit failed verification', attempt))
 
-    def _get_blob_flow(self, cid: str, repo: t.Optional[str]) -> Flow[bytes]:
+    def _get_blob_flow(self, blob: 'BlobReference', repo: t.Optional[str]) -> Flow[bytes]:
         repo = self._get_repo(repo)
+        cid = _get_referenced_cid(blob)
         if not is_sha256_cid(cid, RAW_CODEC):
             raise ValueError(f'{cid} is not a CID of a blob')
 
@@ -563,16 +578,18 @@ class _SpaceReaderBase:
         try:
             response = yield from self._repo_query_flow(repo, 'com.atproto.space.getBlob', params)
         except RequestErrorBase as e:
-            if not _is_unparsed(e):
+            # a blob is not parsed, so one that is declared to be JSON does not have to be valid
+            if e.response is None or not _is_unparsed(e):
                 raise
 
-            raise SpaceRepoVerificationError(f'Blob {cid} failed verification') from e
+            response = e.response
 
-        blob = response.content
-        if not isinstance(blob, bytes) or get_blob_cid(blob) != cid:
+        # a request of the caller may build responses without the body
+        data = response.content if response.body is None else response.body
+        if not isinstance(data, bytes) or get_blob_cid(data) != cid:
             raise SpaceRepoVerificationError(f'Blob {cid} failed verification')
 
-        return blob
+        return data
 
     def _list_blobs_flow(
         self, repo: t.Optional[str], limit: t.Optional[int], cursor: t.Optional[str]

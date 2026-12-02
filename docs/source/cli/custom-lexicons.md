@@ -126,6 +126,17 @@ client.xyz.statusphere.status.delete(client.me.did, rkey)
 
 These are ordinary `com.atproto.repo.*` calls underneath, so they work against any PDS. See [Records and repositories](../guides/records-and-repos.md).
 
+### Space types
+
+A lexicon that declares a [space](../guides/spaces.md) type gets a module too. Its `Main` is a [SpaceType](#atproto_space.SpaceType) with the key and the collections the lexicon declares, and its NSID is in `models.ids`:
+
+```python
+from my_pkg import models
+
+models.ids.ComExampleForum  # 'com.example.forum'
+models.ComExampleForum.Main  # SpaceType(nsid='com.example.forum', key='any', collections=('com.example.post',))
+```
+
 ## How the pieces fit
 
 Three mechanisms make a generated package compose with the SDK rather than duplicate it. You do not have to configure any of them, but knowing they exist explains the behaviour.
