@@ -3,6 +3,8 @@ from pathlib import Path
 
 # Test data sourced directly from bluesky-social/atproto repo:
 # https://github.com/bluesky-social/atproto/tree/main/interop-test-files/syntax
+# The spaceref_syntax_*.txt files are sourced from bluesky-social/indigo repo:
+# https://github.com/bluesky-social/indigo/tree/c6fa5eee6ba5edfd8f07f6e99ae9b27f39071a65/atproto/syntax/testdata
 INTEROP_TEST_FILES_DIR = Path(os.path.join(Path(__file__).parent, 'interop-test-files', 'syntax'))
 
 

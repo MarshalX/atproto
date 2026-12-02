@@ -96,6 +96,7 @@ def _get_model_imports() -> str:
         'import typing as t',
         '',
         'import typing_extensions as te',
+        'from atproto_lexicon import space_type',
         'from pydantic import Field',
         '',
         f'from {base} import bytes_type, string_formats',
@@ -235,6 +236,7 @@ def _get_str_typehint(nsid: NSID, field_type_def: models.LexString, *, optional:
             'nsid': 'string_formats.Nsid',
             'tid': 'string_formats.Tid',
             'record-key': 'string_formats.RecordKey',
+            'space-ref': 'string_formats.SpaceRef',
             'uri': 'string_formats.Uri',
             'language': 'string_formats.Language',
         }
@@ -986,6 +988,26 @@ def _generate_record_models(lex_db: builder.BuiltRecordModels) -> None:
                 save_code_part(nsid, _generate_record_sugar_models(nsid))
 
 
+def _generate_space_type(nsid: NSID, def_name: str, definition: models.LexSpace) -> str:
+    lines = [
+        f'{get_def_model_name(def_name, nsid)} = space_type.SpaceType(',
+        f'{_(1)}nsid={str(nsid)!r},',
+        f'{_(1)}key={definition.key!r},',
+        f'{_(1)}collections={tuple(definition.collections)!r},',
+        f')  #: {_get_def_comment(nsid.name, definition.description)}',
+        '',
+    ]
+    return join_code(lines)
+
+
+def _generate_space_types(lex_db: builder.BuiltSpaceTypes) -> None:
+    for nsid, defs in lex_db.items():
+        _save_code_import_if_not_exist(nsid)
+
+        for def_name, definition in defs.items():
+            save_code_part(nsid, _generate_space_type(nsid, def_name, definition))
+
+
 def _union_typehint(members: t.List[str]) -> str:
     # t.Union of a single member is invalid for type checkers
     if not members:
@@ -1190,6 +1212,7 @@ def generate_models(config: t.Optional[CodegenConfig] = None) -> None:
 
         _generate_record_models(builder.build_record_models(active))
         _generate_inline_models()
+        _generate_space_types(builder.build_space_types(active))
         _generate_record_type_database(builder.build_record_models(active))
 
         _generate_empty_init_files(active.models_output_dir)

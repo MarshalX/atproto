@@ -1,5 +1,5 @@
 import typing as t
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import metadata as importlib_metadata
 
 import httpx
@@ -25,6 +25,7 @@ class Response:
     status_code: int
     content: t.Optional[t.Union[t.Dict[str, t.Any], bytes, XrpcError, DotDict]]
     headers: t.Dict[str, t.Any]
+    body: t.Optional[bytes] = field(default=None, repr=False, compare=False)  #: Body as received, before parsing.
 
 
 _NormalizedHeaders = t.Dict[str, t.Tuple[str, str]]
@@ -67,13 +68,25 @@ def _parse_response(response: httpx.Response) -> Response:
     content = response.content
     content_type = response.headers.get('content-type')
     if content_type and 'application/json' in content_type.lower():
-        content = from_json(response.content)
+        try:
+            content = from_json(response.content)
+        except ValueError as e:
+            raise exceptions.RequestException(
+                Response(
+                    success=False,
+                    status_code=response.status_code,
+                    content=response.content,
+                    headers=_convert_headers_to_dict(response.headers),
+                    body=response.content,
+                )
+            ) from e
 
     return Response(
         success=True,
         status_code=response.status_code,
         content=content,
         headers=_convert_headers_to_dict(response.headers),
+        body=response.content,
     )
 
 
@@ -82,9 +95,8 @@ def _handle_request_errors(exception: Exception) -> None:
         raise exception
     except httpx.TimeoutException as e:
         raise exceptions.InvokeTimeoutError from e
-    except httpx.NetworkError as e:
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
         raise exceptions.NetworkError from e
-    # TODO(MarshalX): add more exceptions
 
 
 def _handle_response(response: httpx.Response) -> httpx.Response:
@@ -96,6 +108,7 @@ def _handle_response(response: httpx.Response) -> httpx.Response:
         status_code=response.status_code,
         content=response.content,
         headers=_convert_headers_to_dict(response.headers),
+        body=response.content,
     )
     error_content = load_json(response.content, strict=False)
     if error_content and isinstance(error_content, dict):

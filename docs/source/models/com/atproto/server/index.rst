@@ -143,6 +143,12 @@ Accounts, sessions, invites, and app passwords.
 
       Initiate a user account password reset via email.
 
+   .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` reserveKemKey
+      :link: /models/com/atproto/server/reserveKemKey
+      :link-type: doc
+
+      Reserve a KEM key, for use with account creation.
+
    .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` reserveSigningKey
       :link: /models/com/atproto/server/reserveSigningKey
       :link-type: doc
@@ -193,6 +199,7 @@ Accounts, sessions, invites, and app passwords.
    requestEmailConfirmation </models/com/atproto/server/requestEmailConfirmation>
    requestEmailUpdate </models/com/atproto/server/requestEmailUpdate>
    requestPasswordReset </models/com/atproto/server/requestPasswordReset>
+   reserveKemKey </models/com/atproto/server/reserveKemKey>
    reserveSigningKey </models/com/atproto/server/reserveSigningKey>
    resetPassword </models/com/atproto/server/resetPassword>
    revokeAppPassword </models/com/atproto/server/revokeAppPassword>
