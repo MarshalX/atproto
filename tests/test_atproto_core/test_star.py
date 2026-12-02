@@ -6,7 +6,7 @@ import pytest
 from atproto_core.exceptions import InvalidStarError
 from atproto_core.star import STAR
 
-# Ref: https://github.com/bluesky-social/atproto/tree/b5fd12fa57b10cf068efa879812f558780f37109/packages/star/tests/interop
+# Ref: https://github.com/bluesky-social/atproto/tree/675396f349891c9a153a0046d35c86ec7032bc82/packages/star/tests/interop
 _FIXTURES_DIR_PATH = os.path.dirname(__file__)
 
 _MINIMAL_STAR = bytes.fromhex('2A6C010008A16524747970656000')

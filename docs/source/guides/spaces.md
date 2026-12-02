@@ -5,12 +5,12 @@ A space holds records with an access perimeter: bookmarks and drafts that only t
 The rules are the protocol's, not this SDK's. See the [permissioned data proposal](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data).
 
 :::{warning}
-Spaces are in alpha. The protocol is not final, and the classes, the methods and the lexicons behind them can change with it in any release. See [Limits](#limits).
+Spaces are in beta. The classes, the methods and the lexicons behind them can still change with the protocol. See [Limits](#limits).
 :::
 
 ## The shape of it
 
-- A **space** is named by its authority, its type and its key, in a URI: `at://<authority>/space/<type>/<skey>`, for example `at://did:plc:abc/space/com.example.forum/general`.
+- A **space** is named by its authority, its type and its key, in a URI: `at:space/<authority>/<type>/<skey>`, for example `at:space/did:plc:abc/com.example.forum/general`.
 - A **space type** is declared by a lexicon: the type of the key, and the record collections to expect in the spaces of that type.
 - The **authority** is the account at the root of the URI. Its PDS is the **host** of the space, which decides who may read it.
 - Every account that writes to a space holds its own **repo** in it, on its own PDS. These accounts form the **writer set** of the space.
@@ -29,7 +29,7 @@ from atproto import Client, SpaceClient
 client = Client()
 client.login_oauth(session)
 
-space = SpaceClient(client, 'at://did:plc:abc/space/com.example.forum/general')
+space = SpaceClient(client, 'at:space/did:plc:abc/com.example.forum/general')
 space.create_record({'$type': 'com.example.post', 'text': 'Hello, space!'})
 
 for record in space.all_records():
@@ -56,7 +56,7 @@ A `read` grant covers every repo of the space. A `read_self` grant covers only t
 The PDS resolves the lexicon of every space type that a scope names, all but `*`, when the user authorizes. The type has to be published as a lexicon whose main definition is a `space`, otherwise the authorization fails with `invalid_scope`.
 
 :::{note}
-App passwords do not work. A PDS refuses a session that was created with one on every space method, so log in with [OAuth](oauth.md) or with the account password.
+Log in with [OAuth](oauth.md). A PDS refuses a session created with an app password on every space method. It may accept one created with the account password, but applications should not rely on that, and support for it is expected to be deprecated.
 :::
 
 ## Opening a space
@@ -78,7 +78,7 @@ Open a space by its URI:
 ```python
 from atproto import SpaceClient
 
-space = SpaceClient(client, 'at://did:plc:abc/space/com.example.forum/general')
+space = SpaceClient(client, 'at:space/did:plc:abc/com.example.forum/general')
 ```
 
 Opening a space makes no request. The space credential is requested when a read first needs it, then kept and renewed shortly before it expires. To learn right away whether the space grants access, call [authorize](#atproto_space.SpaceClient.authorize):
@@ -97,7 +97,7 @@ A [SpaceType](#atproto_space.SpaceType) says which records belong in a space. It
 from atproto import SpaceClient, SpaceType
 
 forum = SpaceType('com.example.forum', key='any', collections=('com.example.post',))
-space = SpaceClient(client, 'at://did:plc:abc/space/com.example.forum/general', forum)
+space = SpaceClient(client, 'at:space/did:plc:abc/com.example.forum/general', forum)
 ```
 
 If you have the lexicon of the type, build it from that:
@@ -441,7 +441,7 @@ from atproto import AsyncClient, AsyncSpaceClient
 client = AsyncClient()
 await client.login_oauth(session)
 
-space = AsyncSpaceClient(client, 'at://did:plc:abc/space/com.example.forum/general')
+space = AsyncSpaceClient(client, 'at:space/did:plc:abc/com.example.forum/general')
 await space.create_record({'$type': 'com.example.post', 'text': 'Hello, space!'})
 
 async for record in space.all_records():
@@ -498,7 +498,7 @@ Two failures are recovered from on their own:
 
 ## Limits
 
-- **Alpha.** The lexicons come from a development branch of the protocol, and method names, scope parameters and wire formats can still change. Pin the SDK version if you build on this.
+- **Beta.** The protocol aims to keep changes backwards compatible, but details can still change. Pin the SDK version if you build on this.
 - **App passwords** are refused by every space method.
 - **Whole responses are held in memory.** [get_repo](#atproto_space.SpaceReader.get_repo), `all_records` and [get_blob](#atproto_space.SpaceReader.get_blob) read the repo or the blob in full before they return.
 - **A blob that its host serves as `application/json`** fails verification, because such a response is parsed.

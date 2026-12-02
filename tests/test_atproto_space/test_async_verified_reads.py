@@ -41,7 +41,7 @@ _OTHER_CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 # CID of the raw bytes b'hello'
 _OTHER_BLOB_CID = 'bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq'
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L593-L635
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L593-L635
 _BLOB = bytes([1, 2, 3, 4, 5])
 _BLOB_TYPE = 'image/png'
 _WRONG_BLOB = bytes([6, 6, 6])
@@ -157,7 +157,7 @@ async def test_get_latest_commit_asks_the_pds_of_the_repo_for_a_mac(network: Fak
     )
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L609-L617
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L609-L617
 @pytest.mark.asyncio
 async def test_get_blob_asks_the_pds_of_the_repo(network: FakeSpaceNetwork) -> None:
     cid = network.add_blob(SPACE, BOB_DID, _BLOB, _BLOB_TYPE)
@@ -190,7 +190,7 @@ async def test_rejected_credential_is_renewed_and_the_read_retried_with_another_
     assert rejected != retried
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L384-L425
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L384-L425
 @pytest.mark.asyncio
 @pytest.mark.parametrize('knob', ['drop_mac', 'corrupt_mac'])
 @pytest.mark.parametrize(('nsid', 'read'), _MAC_READS)
@@ -360,7 +360,7 @@ async def test_response_that_is_not_json_fails_verification_without_a_retry(netw
     assert network.count(_GET_LATEST_COMMIT) == 1
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L619-L635
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L619-L635
 @pytest.mark.asyncio
 async def test_blob_that_does_not_match_its_cid_is_rejected(network: FakeSpaceNetwork) -> None:
     cid = network.add_blob(SPACE, BOB_DID, _BLOB, _BLOB_TYPE)

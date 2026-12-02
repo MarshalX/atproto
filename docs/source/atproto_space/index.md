@@ -3,7 +3,7 @@
 Client for [Spaces](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data), the permissioned data of the AT Protocol: records with an access perimeter, such as bookmarks, drafts, private posts and group forums. This package requests and renews space credentials, sends each request to the server that holds the data, and verifies what comes back.
 
 :::{warning}
-Spaces are in alpha. The protocol is not final, and the classes, the methods and the lexicons behind them can change with it in any release.
+Spaces are in beta. The classes, the methods and the lexicons behind them can still change with the protocol.
 :::
 
 [SpaceClient](#atproto_space.SpaceClient) / [AsyncSpaceClient](#atproto_space.AsyncSpaceClient)

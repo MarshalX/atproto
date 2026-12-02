@@ -376,6 +376,7 @@ if t.TYPE_CHECKING:
     )
     from atproto_client.models.com.atproto.server import request_email_update as ComAtprotoServerRequestEmailUpdate
     from atproto_client.models.com.atproto.server import request_password_reset as ComAtprotoServerRequestPasswordReset
+    from atproto_client.models.com.atproto.server import reserve_kem_key as ComAtprotoServerReserveKemKey
     from atproto_client.models.com.atproto.server import reserve_signing_key as ComAtprotoServerReserveSigningKey
     from atproto_client.models.com.atproto.server import reset_password as ComAtprotoServerResetPassword
     from atproto_client.models.com.atproto.server import revoke_app_password as ComAtprotoServerRevokeAppPassword
@@ -891,6 +892,7 @@ __all__ = [
     'ComAtprotoServerRequestEmailConfirmation',
     'ComAtprotoServerRequestEmailUpdate',
     'ComAtprotoServerRequestPasswordReset',
+    'ComAtprotoServerReserveKemKey',
     'ComAtprotoServerReserveSigningKey',
     'ComAtprotoServerResetPassword',
     'ComAtprotoServerRevokeAppPassword',
@@ -1399,6 +1401,7 @@ class _Ids(_PermissionSetIds):
     ComAtprotoServerRequestEmailConfirmation: str = 'com.atproto.server.requestEmailConfirmation'
     ComAtprotoServerRequestEmailUpdate: str = 'com.atproto.server.requestEmailUpdate'
     ComAtprotoServerRequestPasswordReset: str = 'com.atproto.server.requestPasswordReset'
+    ComAtprotoServerReserveKemKey: str = 'com.atproto.server.reserveKemKey'
     ComAtprotoServerReserveSigningKey: str = 'com.atproto.server.reserveSigningKey'
     ComAtprotoServerResetPassword: str = 'com.atproto.server.resetPassword'
     ComAtprotoServerRevokeAppPassword: str = 'com.atproto.server.revokeAppPassword'

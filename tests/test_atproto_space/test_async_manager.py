@@ -101,7 +101,7 @@ async def test_manager_refuses_a_uri_that_is_not_a_space_reference(network: Fake
         AsyncSpaceManager(client, f'{SPACE}/{ALICE_DID}/{_NOTE}/a')
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-manager.test.ts#L116-L120
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-manager.test.ts#L116-L120
 @pytest.mark.asyncio
 async def test_only_the_authority_manages_a_space(network: FakeSpaceNetwork) -> None:
     client = await async_fake_client(network, network.accounts[BOB_DID])
@@ -168,7 +168,7 @@ async def test_policy_that_only_the_host_knows_is_returned_and_sent_as_it_is(net
     assert _body(network, _UPDATE_SPACE) == {'space': SPACE, 'policy': policy}
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-manager.test.ts#L203-L211
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-manager.test.ts#L203-L211
 @pytest.mark.asyncio
 async def test_space_is_migrated_to_another_policy(network: FakeSpaceNetwork) -> None:
     manager = await make_manager(network)
@@ -187,7 +187,7 @@ async def test_space_is_migrated_to_another_policy(network: FakeSpaceNetwork) ->
         await manager.list_members()
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-manager.test.ts#L140-L160
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-manager.test.ts#L140-L160
 @pytest.mark.asyncio
 async def test_policy_is_changed_from_the_one_that_the_host_returned(network: FakeSpaceNetwork) -> None:
     network.spaces[SPACE].policy = {'$type': _MEMBERSPACE_POLICY, 'allowedApps': [_CLIENT_ID]}
@@ -209,7 +209,7 @@ async def test_policy_is_changed_from_the_one_that_the_host_returned(network: Fa
     assert network.spaces[SPACE].members == {ALICE_DID, BOB_DID}
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-manager.test.ts#L235-L240
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-manager.test.ts#L235-L240
 @pytest.mark.asyncio
 async def test_space_is_deleted(network: FakeSpaceNetwork) -> None:
     network.put_record(SPACE, AUTHORITY_DID, _NOTE, 'a', {'$type': _NOTE})
@@ -225,7 +225,7 @@ async def test_space_is_deleted(network: FakeSpaceNetwork) -> None:
     assert list(network.repos) == [(SPACE, BOB_DID)]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-manager.test.ts#L213-L233
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-manager.test.ts#L213-L233
 @pytest.mark.asyncio
 async def test_writer_is_removed_from_the_writer_set(network: FakeSpaceNetwork) -> None:
     network.put_record(SPACE, BOB_DID, _NOTE, 'b', {'$type': _NOTE})
@@ -246,7 +246,7 @@ async def test_writer_is_removed_from_the_writer_set(network: FakeSpaceNetwork) 
     assert _body(network, _REMOVE_WRITER) == {'space': SPACE, 'repo': ALICE_DID}
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-manager.test.ts#L123-L137
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-manager.test.ts#L123-L137
 @pytest.mark.asyncio
 async def test_members_are_put_listed_and_removed(network: FakeSpaceNetwork) -> None:
     network.spaces[SPACE].members.clear()

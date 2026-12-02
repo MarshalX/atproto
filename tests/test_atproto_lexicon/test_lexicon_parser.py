@@ -9,7 +9,7 @@ from atproto_lexicon.models import LexSpace
 from atproto_lexicon.parser import _PATH_TO_LEXICONS, lexicon_parse, lexicon_parse_dir, lexicon_parse_file
 from pydantic import ValidationError
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex/lexicons/com/example/space.json
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex/lexicons/com/example/space.json
 _PATH_TO_SPACE_LEXICON = Path(__file__).parent.parent.joinpath('fixtures', 'space_lexicons', 'com.example.space.json')
 
 

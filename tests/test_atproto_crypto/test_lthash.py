@@ -6,7 +6,7 @@ from atproto_crypto.lthash import LTHASH_STATE_SIZE, LtHash
 
 _EMPTY_STATE = bytes(LTHASH_STATE_SIZE)
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/lthash.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/lthash.test.ts
 _EMPTY_DIGEST = 'e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad'
 _ONE_TWO_DIGEST = 'ae05cb6d224379d9710c290c8529945c5b0e0fde9ead30b9699057ce701c63e7'
 

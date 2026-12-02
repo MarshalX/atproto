@@ -132,7 +132,7 @@ The SDK is built upon the following components:
 | `atproto_lexicon`      | Lexicon parser.                                                             |
 | `atproto_oauth`        | OAuth client with PAR, PKCE, DPoP, scopes and session storage.              |
 | `atproto_server`       | Server-side utils like JWT.                                                 |
-| `atproto_space`        | Spaces (permissioned data) client, in alpha.                                |
+| `atproto_space`        | Spaces (permissioned data) client, in beta.                                |
 | `atproto_subscription` | Websocket subscription runtime behind the streaming clients.                |
 
 I highly recommend that you use the `atproto` package to import everything that you need. It contains shortcuts to all other packages.

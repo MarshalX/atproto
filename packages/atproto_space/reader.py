@@ -34,7 +34,7 @@ class SpaceReader(_SpaceReaderBase):
     from the host of the space on the first read and renews on its own.
 
     Warning:
-        Spaces are in alpha. The methods can change together with the protocol.
+        Spaces are in beta. The methods can change together with the protocol.
 
     Args:
         space: URI of the space or a reference to it.

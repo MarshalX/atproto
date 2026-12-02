@@ -299,6 +299,7 @@ ALIASES_DB = {
     'models.ComAtprotoServerRequestEmailConfirmation': 'atproto_client.models.com.atproto.server.request_email_confirmation',
     'models.ComAtprotoServerRequestEmailUpdate': 'atproto_client.models.com.atproto.server.request_email_update',
     'models.ComAtprotoServerRequestPasswordReset': 'atproto_client.models.com.atproto.server.request_password_reset',
+    'models.ComAtprotoServerReserveKemKey': 'atproto_client.models.com.atproto.server.reserve_kem_key',
     'models.ComAtprotoServerReserveSigningKey': 'atproto_client.models.com.atproto.server.reserve_signing_key',
     'models.ComAtprotoServerResetPassword': 'atproto_client.models.com.atproto.server.reset_password',
     'models.ComAtprotoServerRevokeAppPassword': 'atproto_client.models.com.atproto.server.revoke_app_password',

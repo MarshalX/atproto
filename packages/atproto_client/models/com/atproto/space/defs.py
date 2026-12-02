@@ -29,7 +29,7 @@ class Commit(base.ModelBase):
 class RepoWrite(base.ModelBase):
     """Definition model for :obj:`com.atproto.space.defs`. A repo in the space advanced to a new revision."""
 
-    data: bytes_type.BytesType  #: Data.
+    data: bytes_type.BytesType  #: SHA-256 digest of the repo's LtHash state.
     repo: string_formats.Did  #: Repo.
     repo_rev: string_formats.Tid  #: Repo rev.
     space_rev: string_formats.Tid  #: The space revision at which this update was sequenced.

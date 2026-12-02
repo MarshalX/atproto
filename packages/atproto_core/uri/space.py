@@ -5,17 +5,18 @@ from dataclasses import dataclass
 from atproto_core.exceptions import InvalidAtUriError
 from atproto_core.nsid import validate_nsid
 
-_SPACE_MARKER: t.Final = 'space'
+SPACE_URI_PREFIX: t.Final = 'at:space/'
 
 _MAX_URI_LEN: t.Final = 8192
 _MAX_DID_LEN: t.Final = 2048
 
-# ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/syntax/src/aturi_validation.ts#L211-L212
+# ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/syntax/src/aturi_validation.ts
 _SPACE_URI_REGEX: t.Final = re.compile(
-    r'at://(?P<space_did>[^/?#\s]+)/space/(?P<space_type>[^/?#\s]+)/(?P<skey>[^/?#\s]+)'
+    r'at:space/(?P<space_did>[^/?#\s]+)/(?P<space_type>[^/?#\s]+)/(?P<skey>[^/?#\s]+)'
     r'(?:/(?P<author_did>[^/?#\s]+)/(?P<collection>[^/?#\s]+)/(?P<rkey>[^/?#\s]+))?'
     r'(?P<trailing_slash>/)?(?P<query>\?[^#\s]*)?(?P<fragment>#\S*)?'
 )
+_FRAGMENT_REGEX: t.Final = re.compile(r"#/[a-zA-Z0-9._~:@!$&')(*+,;=%[\]/-]*")
 _DID_REGEX: t.Final = re.compile(r'did:[a-z]+:[a-zA-Z0-9._:%-]*[a-zA-Z0-9._-]')
 _RECORD_KEY_REGEX: t.Final = re.compile(r'[A-Za-z0-9._:~-]{1,512}')
 _RECORD_KEY_FORBIDDEN: t.Final = frozenset({'.', '..'})
@@ -43,17 +44,20 @@ _SPACE_URI_PART_VALIDATORS: t.Final[t.Dict[str, t.Callable[[str], bool]]] = {
 }
 
 
-def _parse_space_uri(uri: str) -> t.Dict[str, str]:
+def _parse_space_uri(uri: str, allow_fragment: bool = False) -> t.Dict[str, str]:
     if len(uri) > _MAX_URI_LEN:
         raise InvalidAtUriError(f'Space URI is too long. Max len: {_MAX_URI_LEN}')
 
     match = _SPACE_URI_REGEX.fullmatch(uri)
     if not match:
-        raise InvalidAtUriError('Space URI must be at://<did>/space/<type>/<skey>[/<did>/<collection>/<rkey>]')
+        raise InvalidAtUriError('Space URI must be at:space/<did>/<type>/<skey>[/<did>/<collection>/<rkey>]')
 
     parts = match.groupdict('')
-    if parts['trailing_slash'] or parts['query'] or parts['fragment']:
+    if parts['trailing_slash'] or parts['query'] or (parts['fragment'] and not allow_fragment):
         raise InvalidAtUriError('Space URI cannot have a trailing slash, query or fragment')
+
+    if parts['fragment'] and not _FRAGMENT_REGEX.fullmatch(parts['fragment']):
+        raise InvalidAtUriError('Space URI has invalid fragment')
 
     for name, is_valid in _SPACE_URI_PART_VALIDATORS.items():
         if parts[name] and not is_valid(parts[name]):
@@ -67,7 +71,7 @@ class SpaceRef:
     """Reference to a space.
 
     Example:
-        at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/space/app.bsky.group/default
+        at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/app.bsky.group/default
     """
 
     space_did: str
@@ -109,4 +113,4 @@ class SpaceRef:
         return uri
 
     def __str__(self) -> str:
-        return f'at://{self.space_did}/{_SPACE_MARKER}/{self.space_type}/{self.skey}'
+        return f'{SPACE_URI_PREFIX}{self.space_did}/{self.space_type}/{self.skey}'

@@ -23,8 +23,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 from tests.test_atproto_space.token_builder import build_delegation_token, build_space_credential, build_token
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/credential.test.ts
-_SPACE = 'at://did:example:space/space/app.bsky.group/test'
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/credential.test.ts
+_SPACE = 'at:space/did:example:space/app.bsky.group/test'
 _USER = 'did:example:alice'
 _AUTHORITY = 'did:example:space'
 _SPACE_HOST = 'did:example:space#atproto_pds'

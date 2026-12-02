@@ -192,7 +192,7 @@ def test_did_follows_the_session_of_the_client(network: FakeSpaceNetwork) -> Non
     assert network.requests == []
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L185-L215
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L185-L215
 def test_own_repo_is_read_and_written_with_the_session_of_the_client(network: FakeSpaceNetwork) -> None:
     request, sent = _recording_request(network)
     resolver = FakeIdResolver(network)
@@ -450,7 +450,7 @@ def test_records_of_the_own_repo_are_checked_against_its_commit(network: FakeSpa
         space.get_repo()
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L343-L357
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L343-L357
 def test_repo_of_another_account_is_read_from_its_pds_with_the_space_credential(network: FakeSpaceNetwork) -> None:
     cid = _put_note(network, ALICE_DID, 'a')
     request, sent = _recording_request(network)
@@ -479,7 +479,7 @@ def test_repo_of_another_account_is_read_from_its_pds_with_the_space_credential(
     assert 'accept-signature' in read.headers
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L359-L370
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L359-L370
 def test_writers_are_listed_from_the_host_of_the_space(network: FakeSpaceNetwork) -> None:
     _put_note(network, ALICE_DID, 'a')
     space = make_client(network)
@@ -553,7 +553,7 @@ def _get_repo_of_alice(space: SpaceClient) -> object:
     return space.get_repo(ALICE_DID)
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L385-L425
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L385-L425
 @pytest.mark.parametrize(
     ('nsid', 'read'),
     [
@@ -686,7 +686,7 @@ def test_all_records_reads_the_own_repo_with_the_session_of_the_client(network: 
     assert network.log[-2:] == [(ALICE_PDS, _GET_REPO, 200), (BOB_PDS, _GET_REPO, 200)]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L96-L111
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L96-L111
 def test_create_space_opens_the_space_that_the_pds_created(network: FakeSpaceNetwork) -> None:
     client = fake_client(network, network.accounts[BOB_DID])
     request = Request(transport=network.transport)
@@ -703,7 +703,7 @@ def test_create_space_opens_the_space_that_the_pds_created(network: FakeSpaceNet
 
     body = _body(network, _CREATE_SPACE)
     assert isinstance(created, SpaceClient)
-    assert created.uri == f'at://{BOB_DID}/space/com.example.group/created'
+    assert created.uri == f'at:space/{BOB_DID}/com.example.group/created'
     assert created.client is client
     assert created.space_type is _GROUP
     assert created.request is request
@@ -715,7 +715,7 @@ def test_create_space_opens_the_space_that_the_pds_created(network: FakeSpaceNet
 
 def test_create_space_returns_a_client_of_the_space_in_the_response(network: FakeSpaceNetwork) -> None:
     client = fake_client(network, network.accounts[BOB_DID])
-    uri = f'at://{BOB_DID}/space/com.example.group/renamed'
+    uri = f'at:space/{BOB_DID}/com.example.group/renamed'
     network.forced_responses[_CREATE_SPACE] = [httpx.Response(200, json={'space': uri})]
 
     created = SpaceClient.create_space(client, _GROUP, models.ComAtprotoMemberspacePolicy.Main(), 'created')
@@ -723,7 +723,7 @@ def test_create_space_returns_a_client_of_the_space_in_the_response(network: Fak
     assert created.uri == uri
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L113-L118
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L113-L118
 def test_create_space_defaults_the_key_of_a_literal_key_type(network: FakeSpaceNetwork) -> None:
     client = fake_client(network, network.accounts[BOB_DID])
 
@@ -758,7 +758,7 @@ def test_create_space_refuses_a_key_that_is_not_a_record_key(network: FakeSpaceN
     assert network.requests == []
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L120-L125
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L120-L125
 def test_create_space_lets_the_pds_generate_any_other_key(network: FakeSpaceNetwork) -> None:
     client = fake_client(network, network.accounts[BOB_DID])
 
@@ -776,7 +776,7 @@ def test_create_space_of_the_nsid_of_a_type(network: FakeSpaceNetwork) -> None:
     created = SpaceClient.create_space(client, 'com.example.bookmarks', policy, 'other')
     generated = SpaceClient.create_space(client, 'com.example.bookmarks', policy)
 
-    assert created.uri == f'at://{BOB_DID}/space/com.example.bookmarks/other'
+    assert created.uri == f'at:space/{BOB_DID}/com.example.bookmarks/other'
     assert created.space_type is None
     assert TID_RE.fullmatch(generated.ref.skey)
     assert network.spaces[created.uri].policy == {

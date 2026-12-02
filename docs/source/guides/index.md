@@ -118,7 +118,7 @@ Resolving handles and DIDs, DID documents, and caching the results.
 :link: spaces
 :link-type: doc
 
-Permissioned data: private records, group spaces, members, and syncing a space. In alpha.
+Permissioned data: private records, group spaces, members, and syncing a space. In beta.
 :::
 
 ::::

@@ -7,11 +7,11 @@ from atproto_space.commit import COMMIT_VERSION, RepoCommit, verify_commit
 from atproto_space.exceptions import SpaceRepoVerificationError
 from atproto_space.models import RepoRecord
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/repo-commit.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/repo-commit.test.ts
 _CID_A = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 _CID_B = 'bafyreidpw4cbv6gr4ukh33z23pvvrpr3wi4gnpmi4doamlsl3sa4rgri2a'
 
-_SPACE = 'at://did:example:space/space/app.bsky.group/test'
+_SPACE = 'at:space/did:example:space/app.bsky.group/test'
 _REPO = 'did:example:alice'
 # the revision of the upstream tests, 3kbcq3p7ad400, is not a TID
 _REV = '3mtwwsccuqy22'
@@ -152,7 +152,7 @@ def test_verify_commit() -> None:
         ({'ver': 2}, 'Unsupported commit version: 2'),
         ({'ver': 0}, 'Unsupported commit version: 0'),
         ({'repo': 'did:example:bob'}, 'Commit is for another repo: did:example:bob'),
-        ({'space': 'at://did:example:space/space/app.bsky.group/other'}, 'Commit is for another space'),
+        ({'space': 'at:space/did:example:space/app.bsky.group/other'}, 'Commit is for another space'),
         ({'rev': 'not-a-tid'}, 'Commit revision is not a TID'),
         ({'rev': '3kbcq3p7ad400'}, 'Commit revision is not a TID'),
         ({'rev': _REV[:-1]}, 'Commit revision is not a TID'),
@@ -170,7 +170,7 @@ def test_verify_commit_rejects_commit(fields: t.Dict[str, t.Any], message: str) 
 @pytest.mark.parametrize(
     ('space', 'repo', 'message'),
     [
-        ('at://did:example:space/space/app.bsky.group/other', _REPO, 'Commit is for another space'),
+        ('at:space/did:example:space/app.bsky.group/other', _REPO, 'Commit is for another space'),
         (_SPACE, 'did:example:bob', 'Commit is for another repo'),
     ],
 )

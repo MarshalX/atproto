@@ -13,11 +13,11 @@ from atproto_client.models import string_formats
 from atproto_client.models.utils import get_or_create
 from click.testing import CliRunner
 
-# Ref: https://github.com/bluesky-social/atproto/tree/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex/lexicons/com/example
+# Ref: https://github.com/bluesky-social/atproto/tree/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex/lexicons/com/example
 SPACE_LEXICON_DIR = Path(__file__).parent.parent.joinpath('fixtures', 'space_lexicons').absolute()
 PACKAGE = 'space_type_pkg'
 
-_SPACE = 'at://did:plc:asdf123/space/com.example.space/default'
+_SPACE = 'at:space/did:plc:asdf123/com.example.space/default'
 _SPACE_RECORD = f'{_SPACE}/did:plc:user1/com.example.spaceRecord/abc123'
 
 _SPACE_REF = {'type': 'string', 'format': 'space-ref'}

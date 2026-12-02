@@ -149,9 +149,9 @@ def test_tid_invalid_first_letters(invalid_tid: str) -> None:
 @pytest.mark.parametrize(
     'valid_space_uri',
     [
-        'at://did:plc:asdf123/space/com.example.group/default',
-        'at://did:plc:asdf123/space/com.example.group/default/did:plc:user1/com.atproto.feed.post/abc123',
-        'at://did:web:example.com/space/com.example.group/self_/did:web:localhost%3A1234/com.atproto.feed.post/~',
+        'at:space/did:plc:asdf123/com.example.group/default',
+        'at:space/did:plc:asdf123/com.example.group/default/did:plc:user1/com.atproto.feed.post/abc123',
+        'at:space/did:web:example.com/com.example.group/self_/did:web:localhost%3A1234/com.atproto.feed.post/~',
     ],
 )
 def test_at_uri_valid_space_uris(valid_space_uri: str) -> None:
@@ -166,18 +166,19 @@ def test_at_uri_valid_space_uris(valid_space_uri: str) -> None:
 @pytest.mark.parametrize(
     'invalid_space_uri',
     [
-        'at://did:plc:asdf123/space',
-        'at://did:plc:asdf123/space/com.example.group',
-        'at://did:plc:asdf123/space/short/default',
-        'at://did:plc:asdf123/space/com.example.group/..',
-        'at://user.bsky.social/space/com.example.group/default',
-        'at://did:plc:asdf123/space/com.example.group/default/',
-        'at://did:plc:asdf123/space/com.example.group/default?foo=bar',
-        'at://did:plc:asdf123/space/com.example.group/default#/frag',
-        'at://did:plc:asdf123/space/com.example.group/default/did:plc:user1',
-        'at://did:plc:asdf123/space/com.example.group/default/did:plc:user1/com.atproto.feed.post',
-        'at://did:plc:asdf123/space/com.example.group/default/did:plc:user1/short/abc123',
-        'at://did:plc:asdf123/space/com.example.group/default/user.bsky.social/com.atproto.feed.post/abc123',
+        'at://did:plc:asdf123/space/com.example.group/default',
+        'at:space/did:plc:asdf123',
+        'at:space/did:plc:asdf123/com.example.group',
+        'at:space/did:plc:asdf123/short/default',
+        'at:space/did:plc:asdf123/com.example.group/..',
+        'at:space/user.bsky.social/com.example.group/default',
+        'at:space/did:plc:asdf123/com.example.group/default/',
+        'at:space/did:plc:asdf123/com.example.group/default?foo=bar',
+        'at:space/did:plc:asdf123/com.example.group/default#/frag',
+        'at:space/did:plc:asdf123/com.example.group/default/did:plc:user1',
+        'at:space/did:plc:asdf123/com.example.group/default/did:plc:user1/com.atproto.feed.post',
+        'at:space/did:plc:asdf123/com.example.group/default/did:plc:user1/short/abc123',
+        'at:space/did:plc:asdf123/com.example.group/default/user.bsky.social/com.atproto.feed.post/abc123',
     ],
 )
 def test_at_uri_invalid_space_uris(invalid_space_uri: str) -> None:
@@ -189,7 +190,7 @@ def test_at_uri_invalid_space_uris(invalid_space_uri: str) -> None:
 
 def test_space_ref_rejects_record_uri() -> None:
     """Test that the AT-URI of a record in a space is not a space reference."""
-    record_uri = 'at://did:plc:asdf123/space/com.example.group/default/did:plc:user1/com.atproto.feed.post/abc123'
+    record_uri = 'at:space/did:plc:asdf123/com.example.group/default/did:plc:user1/com.atproto.feed.post/abc123'
 
     SpaceRefTypeAdapter = TypeAdapter(string_formats.SpaceRef)
     with pytest.raises(ValidationError, match='Invalid space reference'):
@@ -203,7 +204,7 @@ def test_space_ref_rejects_record_uri() -> None:
         'did:plc:1234abcd',
         'app.bsky.feed.post',
         'at://user.bsky.social/posts/123',
-        'at://did:plc:1234abcd/space/com.example.group/default',
+        'at:space/did:plc:1234abcd/com.example.group/default',
         'bafyreidfayvfuwqa2beehqn7axeeeaej5aqvaowxgwcdt2rw',
         '2023-01-01T12:00:00Z',
         '3jqvenncqkgbm',

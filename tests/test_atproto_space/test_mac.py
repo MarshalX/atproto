@@ -18,9 +18,9 @@ from atproto_space.mac import (
 )
 from cryptography.hazmat.primitives.asymmetric import ec
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/mac.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/mac.test.ts
 _KEY_SHARE = 'did:key:zDnaExample'
-_SPACE = 'at://did:example:space/space/app.bsky.group/test'
+_SPACE = 'at:space/did:example:space/app.bsky.group/test'
 _URI = f'{_SPACE}/did:example:alice/app.bsky.feed.post/1'
 _CID_A = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 _CID_B = 'bafyreidpw4cbv6gr4ukh33z23pvvrpr3wi4gnpmi4doamlsl3sa4rgri2a'
@@ -39,11 +39,11 @@ _RECORD_PARAMS = f'("atproto-space-record";sf);keyid="{_KEY_SHARE}";tag="atproto
 _SHARED_SECRET = b'\x02' * 32
 _ENCAPSULATION = Encapsulation(key_share=_KEY_SHARE, shared_secret=_SHARED_SECRET)
 # upstream tests use a random secret, so the MAC is computed for the secret above
-_COMMIT_MAC = '1h+Y4FYlVeulHfrXICCPNKTCClsE753w5a4KuEPYc9M='
+_COMMIT_MAC = 'eIeRPqpNazGECwhu91n4SDr/+Hh8xsfJv7muw5F30AE='
 
 # Ref: https://github.com/bluesky-social/indigo/blob/066d55aa678f62c70ada9e7c2b6ee5026283cf2a/atproto/spaces/mac_test.go#L37-L91
 _INDIGO_KEY_SHARE = 'did:key:test-request-key'
-_INDIGO_SPACE = 'at://did:web:authority.example/space/com.example.space/skey'
+_INDIGO_SPACE = 'at:space/did:web:authority.example/com.example.space/skey'
 _INDIGO_COMMIT = models.ComAtprotoSpaceDefs.Commit(
     ver=1, space=_INDIGO_SPACE, repo='did:web:author.example', rev='3mtwwsccuqy22', data=bytes(32)
 )
@@ -258,7 +258,7 @@ def test_verify_commit_mac_rejects_response_without_header(header: str, message:
         ('atproto-space-commit', '???', 'Malformed atproto-space-commit header'),
         ('signature-input', '???', 'Malformed signature-input header'),
         ('signature', '???', 'Malformed signature header'),
-        ('signature', 'mac="1h+Y4FYlVeulHfrXICCPNKTCClsE753w5a4KuEPYc9M="', 'Missing or malformed signature'),
+        ('signature', 'mac="eIeRPqpNazGECwhu91n4SDr/+Hh8xsfJv7muw5F30AE="', 'Missing or malformed signature'),
         ('signature', f'mac=:{_COMMIT_MAC}:;created=1700000000', 'Missing or malformed signature'),
         ('signature', f'mac=(:{_COMMIT_MAC}:)', 'Missing or malformed signature'),
         ('signature', f'other=:{_COMMIT_MAC}:', 'Missing or malformed signature'),
@@ -364,7 +364,7 @@ def test_verify_record_mac() -> None:
     verify_record_mac(_URI, _CID_A, _ENCAPSULATION, headers)
 
     assert headers['atproto-space-record'] == (
-        'uri="at://did:example:space/space/app.bsky.group/test/did:example:alice/app.bsky.feed.post/1", '
+        'uri="at:space/did:example:space/app.bsky.group/test/did:example:alice/app.bsky.feed.post/1", '
         'cid="bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244"'
     )
 

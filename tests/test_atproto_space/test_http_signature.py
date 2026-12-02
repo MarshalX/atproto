@@ -8,7 +8,7 @@ from atproto_crypto.exceptions import UnsupportedKeyTypeError
 from atproto_space.http_signature import build_signature_base, create_credential_headers
 from cryptography.hazmat.primitives.asymmetric import ec
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/http-signature.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/http-signature.test.ts
 _TOKEN = 'credential'
 _AUTHORIZATION = 'Atproto-Space-Credential credential'
 _AUDIENCE = 'did:example:repo'
@@ -75,7 +75,7 @@ def test_build_signature_base_ignores_whitespace_around_values() -> None:
 
 
 def test_build_signature_base_of_a_structured_field() -> None:
-    # Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/mac.test.ts
+    # Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/mac.test.ts
     covered = 'ver=1, rev="3kbcq3p7ad400"'
     signature_params = '("atproto-space-commit";sf);keyid="did:key:zDnaExample";tag="atproto-space-commit"'
 

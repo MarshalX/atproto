@@ -53,7 +53,7 @@ BOB_DID = 'did:plc:bobbobbobbobbobbobbobbob'
 AUTHORITY_PDS = 'https://authority.pds.test'
 ALICE_PDS = 'https://alice.pds.test'
 BOB_PDS = 'https://bob.pds.test'
-SPACE = f'at://{AUTHORITY_DID}/space/com.example.group/main'
+SPACE = f'at:space/{AUTHORITY_DID}/com.example.group/main'
 
 _P256 = P256()
 

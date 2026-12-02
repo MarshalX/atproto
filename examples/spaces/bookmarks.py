@@ -5,7 +5,7 @@ The NSIDs are placeholders: use a space type and a collection under a domain of 
 The PDS resolves the lexicon of the space type when the account authorizes the application,
 so the login fails with ``invalid_scope`` until the type is published as a lexicon of type ``space``.
 
-Spaces are in alpha, so the PDS of the account has to support them.
+Spaces are in beta, so the PDS of the account has to support them.
 
     python bookmarks.py alice.example.com                      # list the bookmarks
     python bookmarks.py alice.example.com https://atproto.com  # add one first

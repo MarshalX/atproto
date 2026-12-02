@@ -8,7 +8,7 @@ from atproto_client.models.dot_dict import DotDict
 from pydantic_core import from_json
 
 _AUTHOR = 'did:web:author.example'
-_SPACE = 'at://did:web:authority.example/space/com.example.space/skey'
+_SPACE = 'at:space/did:web:authority.example/com.example.space/skey'
 _MEMBER_URI = f'{_SPACE}/{_AUTHOR}/com.atproto.memberspace.member/{_AUTHOR}'
 _MEMBER_CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 

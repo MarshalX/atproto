@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from atproto_core.exceptions import InvalidAtUriError, InvalidNsidError
 from atproto_core.nsid import validate_nsid as atproto_core_validate_nsid
 from atproto_core.uri import SpaceRef as AtProtoCoreSpaceRef
+from atproto_core.uri.space import SPACE_URI_PREFIX
 from pydantic import BeforeValidator, Field, ValidationInfo
 from typing_extensions import Literal, TypeAliasType
 
@@ -60,7 +61,6 @@ AT_URI_RE = re.compile(
     r'(?:/(?!\.\.?(?:/|$))[A-Za-z0-9._:~-]+)?'  # Record key: must not be . or .. and must not be empty
     r')?$'
 )
-SPACE_AT_URI_RE = re.compile(r'^at://[^/]*/space(/|$)')
 
 
 def _is_strict(info: ValidationInfo) -> bool:
@@ -334,7 +334,7 @@ def validate_at_uri(v: str, _: ValidationInfo) -> str:
 
     - Optional /collection/record-key path
 
-    - Or a DID followed by /space/space-type/space-key and an optional /did/collection/record-key path
+    - Or at:space/ followed by did/space-type/space-key and an optional /did/collection/record-key path
 
     - Max 8KB length
 
@@ -352,7 +352,7 @@ def validate_at_uri(v: str, _: ValidationInfo) -> str:
     if len(v) >= MAX_AT_URI_LENGTH:
         raise ValueError(f'Invalid AT-URI: must be under {MAX_AT_URI_LENGTH} chars')
 
-    if SPACE_AT_URI_RE.match(v):
+    if v.startswith(SPACE_URI_PREFIX):
         try:
             AtProtoCoreSpaceRef.from_uri(v)
             return v
@@ -371,11 +371,11 @@ def validate_space_ref(v: str, _: ValidationInfo) -> str:
 
     Must follow pattern:
 
-    - Starts with at://
+    - Starts with at:space/
 
     - Contains DID
 
-    - Followed by /space/space-type/space-key path
+    - Followed by /space-type/space-key path
 
     - Space type is an NSID
 
@@ -384,7 +384,7 @@ def validate_space_ref(v: str, _: ValidationInfo) -> str:
     - No query parameters or fragments
 
     Args:
-        v: The space reference to validate (e.g. at://did:plc:z72i7hdynmk6r22z27h6tvur/space/com.example.group/default)
+        v: The space reference to validate (e.g. at:space/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.group/default)
 
     Returns:
         The validated space reference
@@ -574,10 +574,11 @@ RecordKey = TypeAliasType('RecordKey', Annotated[str, BeforeValidator(_NamedVali
 #: A content identifier.
 #: Validated by :func:`validate_cid` when ``strict_string_format=True``.
 Cid = TypeAliasType('Cid', Annotated[str, BeforeValidator(_NamedValidator(validate_cid))])
-#: An ``at://`` URI addressing a repository, collection, record, or space.
+#: An ``at://`` URI addressing a repository, collection or record,
+#: or an ``at:space/`` URI addressing a space or a record in it.
 #: Validated by :func:`validate_at_uri` when ``strict_string_format=True``.
 AtUri = TypeAliasType('AtUri', Annotated[str, BeforeValidator(_NamedValidator(validate_at_uri))])
-#: A reference to a space, such as ``at://did:plc:z72i7hdynmk6r22z27h6tvur/space/com.example.group/default``.
+#: A reference to a space, such as ``at:space/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.group/default``.
 #: Validated by :func:`validate_space_ref` when ``strict_string_format=True``.
 SpaceRef = TypeAliasType('SpaceRef', Annotated[str, BeforeValidator(_NamedValidator(validate_space_ref))])
 # see https://github.com/python-pendulum/pendulum/issues/844

@@ -9762,6 +9762,35 @@ class ComAtprotoServerNamespace(AsyncNamespaceBase):
         )
         return get_response_model(response, bool)
 
+    async def reserve_kem_key(
+        self,
+        data: t.Optional[
+            t.Union[models.ComAtprotoServerReserveKemKey.Data, models.ComAtprotoServerReserveKemKey.DataDict]
+        ] = None,
+        **kwargs: t.Any,
+    ) -> 'models.ComAtprotoServerReserveKemKey.Response':
+        """Reserve a KEM key, for use with account creation. Its public key is published as the account's #atproto_kem verification method, which is used to establish shared secrets for spaces. Necessary so that a DID PLC operation can be constructed before the account exists. Counterpart to com.atproto.server.reserveSigningKey. Implemented by PDS.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.ComAtprotoServerReserveKemKey.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.ComAtprotoServerReserveKemKey.Data)
+        response = await self._client.invoke_procedure(
+            'com.atproto.server.reserveKemKey',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.ComAtprotoServerReserveKemKey.Response)
+
     async def reserve_signing_key(
         self,
         data: t.Optional[

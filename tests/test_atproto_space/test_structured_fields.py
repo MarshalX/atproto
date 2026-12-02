@@ -35,18 +35,18 @@ _SUPPORTED_FILES = (
 _UNSUPPORTED_FILES = ('date.json', 'display-string.json')
 _HEADER_TYPES = ('item', 'dictionary')
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/mac.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/mac.test.ts
 _COMMIT_HEADER = (
-    'ver=1, repo="did:example:alice", space="at://did:example:space/space/app.bsky.group/test", '
+    'ver=1, repo="did:example:alice", space="at:space/did:example:space/app.bsky.group/test", '
     'rev="3kbcq3p7ad400", data=:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=:'
 )
 _RECORD_HEADER = (
-    'uri="at://did:example:space/space/app.bsky.group/test/did:example:alice/app.bsky.feed.post/1", '
+    'uri="at:space/did:example:space/app.bsky.group/test/did:example:alice/app.bsky.feed.post/1", '
     'cid="bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244"'
 )
 _COMMIT_COMPONENTS = '("atproto-space-commit";sf)'
 _COMMIT_PARAMS = f'{_COMMIT_COMPONENTS};keyid="did:key:zDnaExample";tag="atproto-space-commit"'
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/http-signature.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/http-signature.test.ts
 _CREDENTIAL_PARAMS = (
     '("authorization" "atproto-space-audience");alg="ecdsa-p256-sha256";created=1618884473;'
     'keyid="did:key:zDnaExample";tag="atproto-space-credential"'
@@ -226,7 +226,7 @@ def test_commit_header_members() -> None:
         {
             'ver': Item(1),
             'repo': Item('did:example:alice'),
-            'space': Item('at://did:example:space/space/app.bsky.group/test'),
+            'space': Item('at:space/did:example:space/app.bsky.group/test'),
             'rev': Item('3kbcq3p7ad400'),
             'data': Item(b'\x01' * 32),
         }

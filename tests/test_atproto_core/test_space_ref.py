@@ -4,7 +4,7 @@ from atproto_core.uri import SpaceRef
 
 from tests.interop_test_files import get_test_cases
 
-_SPACE = 'at://did:plc:asdf123/space/com.example.group/default'
+_SPACE = 'at:space/did:plc:asdf123/com.example.group/default'
 _RECORD = f'{_SPACE}/did:plc:user1/com.atproto.feed.post/abc123'
 _PUBLIC = 'at://did:plc:asdf123/com.atproto.feed.post/abc'
 
@@ -51,12 +51,13 @@ def test_space_ref_from_str_with_invalid(space_ref: str) -> None:
     'uri',
     [
         _PUBLIC,
-        'at://did:plc:asdf123/space',
-        'at://did:plc:asdf123/space/com.example.group',
-        'at://did:plc:asdf123/space/short/default',
-        'at://user.bsky.social/space/com.example.group/default',
-        'at://did:plc:asdf123/space/com.example.group/..',
-        f'at://did:plc:asdf123/space/com.example.group/{"o" * 513}',
+        'at:space/did:plc:asdf123',
+        'at://did:plc:asdf123/space/com.example.group/default',
+        'at:space/did:plc:asdf123/com.example.group',
+        'at:space/did:plc:asdf123/short/default',
+        'at:space/user.bsky.social/com.example.group/default',
+        'at:space/did:plc:asdf123/com.example.group/..',
+        f'at:space/did:plc:asdf123/com.example.group/{"o" * 513}',
         f'{_SPACE}/user.bsky.social/com.atproto.feed.post/abc123',
         f'{_SPACE}/did:plc:user1',
         f'{_SPACE}/did:plc:user1/com.atproto.feed.post',
@@ -96,12 +97,12 @@ def test_space_ref_did_max_len() -> None:
     did = 'did:plc:'
     longest_did = did + 'a' * (_MAX_DID_LEN - len(did))
 
-    space_ref = SpaceRef.from_str(f'at://{longest_did}/space/com.example.group/default')
+    space_ref = SpaceRef.from_str(f'at:space/{longest_did}/com.example.group/default')
     assert space_ref.space_did == longest_did
     assert SpaceRef.from_uri(space_ref.record_uri(longest_did, 'com.atproto.feed.post', 'abc123')) == space_ref
 
     with pytest.raises(InvalidAtUriError):
-        SpaceRef.from_str(f'at://{longest_did}a/space/com.example.group/default')
+        SpaceRef.from_str(f'at:space/{longest_did}a/com.example.group/default')
 
     with pytest.raises(InvalidAtUriError):
         SpaceRef.from_uri(f'{_SPACE}/{longest_did}a/com.atproto.feed.post/abc123')

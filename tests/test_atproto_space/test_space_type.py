@@ -49,11 +49,11 @@ def test_space_type_refuses_a_key_that_is_not_a_key_type(key: str) -> None:
         SpaceType(_GROUP, key)
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-schema/src/schema/space.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-schema/src/schema/space.test.ts
 def test_ref_for_defaults_the_key_of_a_literal_key() -> None:
     ref = SpaceType(_GROUP, 'literal:self').ref_for(_DID)
 
-    assert str(ref) == 'at://did:example:123/space/com.example.group/self'
+    assert str(ref) == 'at:space/did:example:123/com.example.group/self'
 
 
 def test_ref_for_accepts_the_literal_key() -> None:

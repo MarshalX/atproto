@@ -39,7 +39,7 @@ class AsyncSpaceClient(_SpaceClientBase, AsyncSpaceReader):
         a record is taken as the PDS sent it, and a commit is checked for its form only.
 
     Warning:
-        Spaces are in alpha. The methods can change together with the protocol.
+        Spaces are in beta. The methods can change together with the protocol.
 
     Args:
         client: Client that is logged in as the account.

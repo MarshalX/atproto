@@ -50,7 +50,7 @@ Log in from the command line with a loopback client and reuse the session.
 :link: spaces
 :link-type: doc
 
-Keep private bookmarks in a personal space. In alpha.
+Keep private bookmarks in a personal space. In beta.
 :::
 
 ::::

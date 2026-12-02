@@ -50,7 +50,7 @@ Examples:
 - `com.example.fooBar.2` (invalid - final segment has a _leading_ number)
 
 ### AT-URI
-An AT-URI must follow the pattern `at://authority/collection/record-key`:
+An AT-URI must follow the pattern `at://authority/collection/record-key` or be a space URI:
 - Starts with `at://`
 - Contains handle or DID
 - Optional /collection/record-key path
@@ -59,8 +59,8 @@ An AT-URI must follow the pattern `at://authority/collection/record-key`:
 - No query parameters or fragments
 
 ### Space reference
-A space reference must follow the pattern `at://did/space/space-type/space-key`:
-- Starts with `at://`
+A space reference must follow the pattern `at:space/did/space-type/space-key`:
+- Starts with `at:space/`
 - Contains a DID, never a handle
 - Space type is an NSID
 - Space key follows the record key rules

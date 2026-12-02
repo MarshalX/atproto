@@ -4,7 +4,7 @@ from atproto_core.uri import AtUri
 
 from tests.interop_test_files import get_test_cases
 
-_SPACE = 'at://did:plc:asdf123/space/com.example.group/default'
+_SPACE = 'at:space/did:plc:asdf123/com.example.group/default'
 _SPACE_RECORD = f'{_SPACE}/did:plc:user1/com.atproto.feed.post/abc123'
 
 
@@ -152,13 +152,82 @@ def test_at_uri_author_did_with_handle() -> None:
     assert AtUri.from_str('at://user.bsky.social').author_did == ''
 
 
-def test_at_uri_space_with_invalid_parts() -> None:
-    assert AtUri.from_str('at://user.bsky.social/space/com.example.group/default').space_did == ''
-    assert AtUri.from_str('at://did:plc:asdf123/space/short/default').space_type == ''
-    assert AtUri.from_str('at://did:plc:asdf123/space/com.example.group/..').skey == ''
+@pytest.mark.parametrize(
+    'uri',
+    [
+        'at:space',
+        'at:space/did:plc:asdf123',
+        'at:space/did:plc:asdf123/com.example.group',
+        'at:space/did:plc:asdf123/short/default',
+        'at:space/did:plc:asdf123/com.example.group/..',
+        'at:space/user.bsky.social/com.example.group/default',
+        'at:space//did:plc:asdf123/com.example.group/default',
+        'AT:space/did:plc:asdf123/com.example.group/default',
+        f'{_SPACE}/user.bsky.social/com.atproto.feed.post/abc123',
+        f'{_SPACE}/did:plc:user1',
+        f'{_SPACE}/did:plc:user1/com.atproto.feed.post',
+        f'{_SPACE}/did:plc:user1/short/abc123',
+        f'{_SPACE}/did:plc:user1/com.atproto.feed.post/..',
+        f'{_SPACE_RECORD}/extra',
+        f'{_SPACE}/',
+        f'{_SPACE}?foo=bar',
+        f'{_SPACE}#',
+        f'{_SPACE}#frag',
+        f'{_SPACE}\n',
+    ],
+)
+def test_at_uri_space_with_invalid_parts(uri: str) -> None:
+    with pytest.raises(InvalidAtUriError):
+        AtUri.from_str(uri)
 
-    at_uri = AtUri.from_str(f'{_SPACE}/user.bsky.social/short/..')
-    assert at_uri.is_space
-    assert at_uri.author_did == ''
-    assert at_uri.collection == ''
-    assert at_uri.rkey == ''
+
+def test_at_uri_space_origin() -> None:
+    at_uri = AtUri.from_str(_SPACE)
+
+    assert at_uri.protocol == 'at:space/'
+    assert at_uri.hostname == 'did:plc:asdf123'
+    assert at_uri.origin == 'at:space/did:plc:asdf123'
+    assert at_uri.pathname == '/com.example.group/default'
+
+
+def test_at_uri_space_with_fragment() -> None:
+    at_uri = AtUri.from_str(f'{_SPACE_RECORD}#/text')
+
+    assert str(at_uri) == f'{_SPACE_RECORD}#/text'
+    assert at_uri.hash == '#/text'
+    assert at_uri.rkey == 'abc123'
+
+
+def test_at_uri_space_constructor() -> None:
+    at_uri = AtUri('did:plc:asdf123', '/com.example.group/default', is_space=True)
+
+    assert at_uri == AtUri.from_str(_SPACE)
+    with pytest.raises(InvalidAtUriError):
+        AtUri('user.bsky.social', '/com.example.group/default', is_space=True)
+    with pytest.raises(InvalidAtUriError):
+        AtUri('did:plc:asdf123', '/com.example.group', is_space=True)
+
+
+def test_at_uri_reads_space_path_segment_as_public_collection() -> None:
+    at_uri = AtUri.from_str('at://did:plc:asdf123/space/com.example.group/default')
+
+    assert not at_uri.is_space
+    assert at_uri.space_did == ''
+    assert at_uri.collection == 'space'
+
+
+@pytest.mark.parametrize('did', ['did:web:example.com', 'did:web:foo_bar.example.com', 'did:web:localhost%3A1234'])
+def test_at_uri_accepts_any_did(did: str) -> None:
+    public = AtUri.from_str(f'at://{did}/com.atproto.feed.post/abc')
+    assert public.host == did
+    assert public.rkey == 'abc'
+
+    assert AtUri.from_str(f'at:space/{did}/com.example.group/default').space_did == did
+
+
+@pytest.mark.parametrize(
+    'uri', ['at:', 'at:///com.atproto.feed.post', 'at:did:plc:asdf123', 'at://foo_bar.example.com']
+)
+def test_at_uri_rejects_malformed_scheme(uri: str) -> None:
+    with pytest.raises(InvalidAtUriError):
+        AtUri.from_str(uri)

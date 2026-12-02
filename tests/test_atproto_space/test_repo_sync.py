@@ -56,7 +56,7 @@ _MAX_PAGES = 5
 _OTHER_CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 # CID of the raw bytes b'hello'
 _OTHER_BLOB_CID = 'bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq'
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/lthash.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/lthash.test.ts
 _EMPTY_DIGEST = bytes.fromhex('e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad')
 
 _Page = t.Dict[str, t.Any]
@@ -262,7 +262,7 @@ def test_list_repo_ops_passes_its_arguments(network: FakeSpaceNetwork) -> None:
     }
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L385-L425
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L385-L425
 @pytest.mark.parametrize('knob', ['drop_mac', 'corrupt_mac'])
 @pytest.mark.parametrize(('nsid', 'read', 'message'), _MAC_READS)
 def test_response_without_a_valid_mac_is_rejected_after_one_retry(
@@ -474,7 +474,7 @@ def test_reads_of_a_repo_require_the_repo(network: FakeSpaceNetwork) -> None:
     assert network.requests == []
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L486-L542
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L486-L542
 def test_repo_is_pulled_in_full_and_then_from_its_known_state(network: FakeSpaceNetwork) -> None:
     reader = make_reader(network)
 
@@ -587,7 +587,7 @@ def test_sync_holds_the_values_as_decoded_from_dag_cbor(network: FakeSpaceNetwor
     assert synced.changes[0].value == reader.get_repo(BOB_DID).records[0].value
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L146-L166
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L146-L166
 def test_sync_follows_the_cursor(network: FakeSpaceNetwork) -> None:
     network.ops_limit = 2
     reader = make_reader(network)
@@ -806,7 +806,7 @@ def test_operation_of_the_known_revision_is_out_of_order(network: FakeSpaceNetwo
         reader.sync_repo(snapshot.head, _lookup(snapshot), BOB_DID)
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L562-L590
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L562-L590
 def test_diverged_known_state_is_replaced_by_the_repo_in_full(network: FakeSpaceNetwork) -> None:
     reader = make_reader(network)
     head = reader.get_repo(BOB_DID).head
@@ -821,7 +821,7 @@ def test_diverged_known_state_is_replaced_by_the_repo_in_full(network: FakeSpace
     assert [record.value for record in pulled.records] == [_note('kept'), _note('after')]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L318-L342
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L318-L342
 def test_cleared_repo_is_pulled_in_full(network: FakeSpaceNetwork) -> None:
     reader = make_reader(network)
     snapshot = reader.get_repo(BOB_DID)
@@ -936,7 +936,7 @@ def test_operation_log_that_is_not_json_fails_verification_and_the_repo_is_pulle
     assert network.statuses(_LIST_REPO_OPS) == [200, 200]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L544-L560
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L544-L560
 def test_repo_that_its_host_does_not_have_is_pulled_as_none(network: FakeSpaceNetwork) -> None:
     reader = make_reader(network)
     head = reader.get_repo(BOB_DID).head
@@ -1009,7 +1009,7 @@ def test_pull_does_not_hide_other_errors(network: FakeSpaceNetwork) -> None:
         reader.pull_repo(head, _no_records, BOB_DID)
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L446-L462
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L446-L462
 def test_all_records_of_every_writer(network: FakeSpaceNetwork) -> None:
     cid = _put_note(network, ALICE_DID, 'a', 'from alice')
     reader = make_reader(network)
@@ -1071,7 +1071,7 @@ def test_all_records_reads_the_repos_one_by_one(network: FakeSpaceNetwork) -> No
     assert network.count(_GET_REPO) == 2
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L464-L476
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L464-L476
 def test_all_records_skips_a_repo_that_was_removed_from_the_space(network: FakeSpaceNetwork) -> None:
     _put_note(network, ALICE_DID, 'a')
     network.remove_writer(SPACE, BOB_DID)
@@ -1177,7 +1177,7 @@ def test_all_records_reads_each_repo_once_as_its_last_entry_lists_it(network: Fa
     assert network.count(_GET_REPO) == 2
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L319-L340
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L319-L340
 def test_all_records_are_validated_against_the_type_of_the_space(network: FakeSpaceNetwork) -> None:
     post = {'$type': _POST, 'text': 'hello', 'createdAt': '2026-11-20T00:00:00.000Z'}
     network.put_record(SPACE, ALICE_DID, _POST, 'valid', post)

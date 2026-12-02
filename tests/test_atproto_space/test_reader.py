@@ -63,7 +63,7 @@ _UNKNOWN_DID = 'did:plc:unknownunknownunknownunk'
 _UNKNOWN_PLC_DID = 'did:plc:kvwvcn5iqfooopmyzvb41234'
 _CLIENT_ID = 'https://app.test/client-metadata.json'
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/src/space-reader.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/src/space-reader.test.ts
 _REV = '3jzfcijpj2z2a'
 _CID = 'bafyreidfayvfuwqa7qlnopdjiqrxzs6blmoeu4rujcjtnci5beludirz2a'
 _CREATED_AT = '2026-11-20T00:00:00.000Z'
@@ -212,7 +212,7 @@ def test_reader_refuses_a_request_that_a_client_was_given_since(network: FakeSpa
     'space',
     [
         f'{SPACE}/{ALICE_DID}/{_NOTE}/a',
-        'at://alice.test/space/com.example.group/main',
+        'at:space/alice.test/com.example.group/main',
         f'at://{AUTHORITY_DID}/com.example.group/main',
     ],
 )
@@ -261,7 +261,7 @@ def test_reads_share_one_credential(network: FakeSpaceNetwork) -> None:
     assert {request.headers['authorization'] for request in reads} == {_present(reader)}
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L652-L663
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L652-L663
 def test_authorize_returns_the_credential_until_it_is_renewed(network: FakeSpaceNetwork) -> None:
     _put_note(network, ALICE_DID, 'a')
     reader = make_reader(network)
@@ -429,7 +429,7 @@ def test_credential_is_kept_when_its_renewal_fails(network: FakeSpaceNetwork) ->
     assert network.count(_AUTHORIZE) == 2
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L665-L676
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L665-L676
 def test_refused_credential_request_is_not_remembered(network: FakeSpaceNetwork) -> None:
     network.add_account(_CAROL_DID, _CAROL_PDS)
     reader = make_reader(network, delegation_token_provider=delegation_token_provider(network, _CAROL_DID))
@@ -486,7 +486,7 @@ def test_client_attestation_is_requested_for_the_host_of_the_space(network: Fake
     assert parse_space_token('client_attestation', client_attestation).iss == _CLIENT_ID
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L692-L708
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L692-L708
 def test_public_space_is_read_without_a_delegation_token(network: FakeSpaceNetwork) -> None:
     network.spaces[SPACE].public = True
     _put_note(network, ALICE_DID, 'a')

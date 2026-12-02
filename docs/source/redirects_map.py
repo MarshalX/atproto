@@ -338,6 +338,7 @@ REDIRECTS = {
     'atproto/atproto_client.models.com.atproto.server.request_email_confirmation.html': '/models/com/atproto/server/requestEmailConfirmation/',
     'atproto/atproto_client.models.com.atproto.server.request_email_update.html': '/models/com/atproto/server/requestEmailUpdate/',
     'atproto/atproto_client.models.com.atproto.server.request_password_reset.html': '/models/com/atproto/server/requestPasswordReset/',
+    'atproto/atproto_client.models.com.atproto.server.reserve_kem_key.html': '/models/com/atproto/server/reserveKemKey/',
     'atproto/atproto_client.models.com.atproto.server.reserve_signing_key.html': '/models/com/atproto/server/reserveSigningKey/',
     'atproto/atproto_client.models.com.atproto.server.reset_password.html': '/models/com/atproto/server/resetPassword/',
     'atproto/atproto_client.models.com.atproto.server.revoke_app_password.html': '/models/com/atproto/server/revokeAppPassword/',

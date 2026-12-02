@@ -24,7 +24,7 @@ def _private_key(private_value: int) -> ec.EllipticCurvePrivateKey:
 
 
 def test_decapsulate_matches_hpke_secret_export() -> None:
-    # Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/kem.test.ts#L60-L80
+    # Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/kem.test.ts#L60-L80
     key_share = bytes.fromhex(
         '04d804370b7e24b94749eb1dc8df6d4d4a5d75f9effad01739ebcad5c54a40d57a'
         'aa8b4190fc124dbde2e4f1e1d1b012a3bc4038157dc29b55533a932306d8d38d'

@@ -267,7 +267,7 @@ async def test_list_repo_ops_asks_the_pds_of_the_repo_for_a_mac(network: FakeSpa
     assert len(set(_key_shares(network, _LIST_REPO_OPS))) == 2
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L385-L425
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L385-L425
 @pytest.mark.asyncio
 @pytest.mark.parametrize(('nsid', 'read', 'message'), _MAC_READS)
 async def test_response_without_a_mac_is_rejected_after_one_retry(
@@ -325,7 +325,7 @@ async def test_reads_of_a_repo_require_the_repo(network: FakeSpaceNetwork) -> No
     assert network.requests == []
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L486-L542
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L486-L542
 @pytest.mark.asyncio
 async def test_repo_is_pulled_in_full_and_then_from_its_known_state(network: FakeSpaceNetwork) -> None:
     reader = make_reader(network)
@@ -399,7 +399,7 @@ async def test_sync_of_a_repo_that_did_not_change(network: FakeSpaceNetwork) -> 
     assert network.count(_GET_REPO) == 1
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L146-L166
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L146-L166
 @pytest.mark.asyncio
 async def test_sync_follows_the_cursor(network: FakeSpaceNetwork) -> None:
     network.ops_limit = 2
@@ -585,7 +585,7 @@ async def test_operation_log_that_is_not_json_fails_verification_and_the_repo_is
     assert network.statuses(_LIST_REPO_OPS) == [200, 200]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L544-L560
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L544-L560
 @pytest.mark.asyncio
 async def test_repo_that_its_host_does_not_have_is_pulled_as_none(network: FakeSpaceNetwork) -> None:
     reader = make_reader(network)
@@ -623,7 +623,7 @@ async def test_repo_that_is_older_than_its_known_state_is_not_pulled(network: Fa
     assert network.count(_GET_REPO) == 2
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L446-L462
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L446-L462
 @pytest.mark.asyncio
 async def test_all_records_of_every_writer(network: FakeSpaceNetwork) -> None:
     cid = _put_note(network, ALICE_DID, 'a', 'from alice')
@@ -673,7 +673,7 @@ async def test_value_without_a_model_is_listed_in_the_json_form_and_read_in_full
     ]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L464-L476
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L464-L476
 @pytest.mark.asyncio
 async def test_all_records_skips_a_repo_that_was_removed_from_the_space(network: FakeSpaceNetwork) -> None:
     _put_note(network, ALICE_DID, 'a')
@@ -784,7 +784,7 @@ async def test_all_records_that_are_cancelled(network: FakeSpaceNetwork) -> None
     assert sorted(stopped) == sorted([ALICE_DID, _CAROL_DID])
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/tests/space-client.test.ts#L319-L340
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L319-L340
 @pytest.mark.asyncio
 async def test_all_records_are_validated_against_the_type_of_the_space(network: FakeSpaceNetwork) -> None:
     post = {'$type': _POST, 'text': 'hello', 'createdAt': '2026-11-20T00:00:00.000Z'}

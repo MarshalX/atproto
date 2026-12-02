@@ -40,7 +40,7 @@ class SpaceManager(_SpaceManagerBase):
     that the URI of the space names.
 
     Warning:
-        Spaces are in alpha. The methods can change together with the protocol.
+        Spaces are in beta. The methods can change together with the protocol.
 
     Args:
         client: Client that is logged in as the authority of the space.
@@ -190,7 +190,7 @@ class AsyncSpaceManager(_SpaceManagerBase):
     that the URI of the space names.
 
     Warning:
-        Spaces are in alpha. The methods can change together with the protocol.
+        Spaces are in beta. The methods can change together with the protocol.
 
     Args:
         client: Client that is logged in as the authority of the space.

@@ -11,9 +11,9 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 from tests.test_atproto_space.token_builder import build_delegation_token, build_space_credential
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/src/space-credential.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/src/space-credential.test.ts
 _AUTHORITY = 'did:plc:authority'
-_SPACE = 'at://did:plc:authority/space/com.example.group/test'
+_SPACE = 'at:space/did:plc:authority/com.example.group/test'
 _ISSUED_AT = 1_700_000_000
 
 

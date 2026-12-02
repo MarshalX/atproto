@@ -80,16 +80,16 @@ _UNKNOWN_DID = 'did:plc:unknownunknownunknownunk'
 # CIDv1 of no bytes with the raw codec
 _EMPTY_BLOB_CID = 'bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku'
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/mac.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/mac.test.ts
 _KEY_SHARE = 'did:key:zDnaExample'
-_MAC_SPACE = 'at://did:example:space/space/app.bsky.group/test'
+_MAC_SPACE = 'at:space/did:example:space/app.bsky.group/test'
 _MAC_URI = f'{_MAC_SPACE}/did:example:alice/app.bsky.feed.post/1'
 _MAC_CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 _MAC_COMMIT = {'ver': 1, 'space': _MAC_SPACE, 'repo': 'did:example:alice', 'rev': '3kbcq3p7ad400', 'data': b'\x01' * 32}
 _COMMIT_REQUEST = 'mac=("atproto-space-commit";sf);keyid="did:key:zDnaExample";tag="atproto-space-commit"'
 _COMMIT_PARAMS = '("atproto-space-commit";sf);keyid="did:key:zDnaExample";tag="atproto-space-commit"'
 _COMMIT_HEADER = (
-    'ver=1, repo="did:example:alice", space="at://did:example:space/space/app.bsky.group/test", '
+    'ver=1, repo="did:example:alice", space="at:space/did:example:space/app.bsky.group/test", '
     'rev="3kbcq3p7ad400", data=:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=:'
 )
 _COMMIT_BASE = f'"atproto-space-commit";sf: {_COMMIT_HEADER}\n"@signature-params": {_COMMIT_PARAMS}'
@@ -100,21 +100,22 @@ _RECORD_BASE = f'"atproto-space-record";sf: {_RECORD_HEADER}\n"@signature-params
 
 _SHARED_SECRET = b'\x02' * 32
 # upstream tests use a random secret, so the MAC is computed for the secret above
-_COMMIT_MAC = '1h+Y4FYlVeulHfrXICCPNKTCClsE753w5a4KuEPYc9M='
+_COMMIT_MAC = 'eIeRPqpNazGECwhu91n4SDr/+Hh8xsfJv7muw5F30AE='
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/http-signature.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/http-signature.test.ts
 _CREDENTIAL_PARAMS = '("authorization" "atproto-space-audience");tag="atproto-space-credential"'
 
 # Ref: https://github.com/bluesky-social/indigo/blob/066d55aa678f62c70ada9e7c2b6ee5026283cf2a/atproto/spaces/verify_repo_test.go#L145-L162
 _INDIGO_REPO = 'did:web:author.example'
 _INDIGO_PDS = 'https://author.example'
-_INDIGO_SPACE = 'at://did:web:authority.example/space/com.example.space/skey'
+_INDIGO_SPACE = 'at:space/did:web:authority.example/com.example.space/skey'
 _INDIGO_REV = '3mtwwsccuqy22'
+# the archive of indigo, with the space URI in the `at:space/` form
 _EMPTY_ARCHIVE = bytes.fromhex(
-    '2a6c0100b701a6637265766d336d7477777363637571793232637665720164646174615820e5a00aa9991ac8a5ee3109844d84a55583'
-    'bd20572ad3ffcd42792f3c36b183ad647265706f766469643a7765623a617574686f722e6578616d706c6565247479706572617470726f'
-    '746f2d73706163652d7265706f657370616365783b61743a2f2f6469643a7765623a617574686f726974792e6578616d706c652f737061'
-    '63652f636f6d2e6578616d706c652e73706163652f736b657900'
+    '2a6c0100b501a6637265766d336d7477777363637571793232637665720164646174615820e5a00aa9991ac8a5ee3109844d84a55583bd'
+    '20572ad3ffcd42792f3c36b183ad647265706f766469643a7765623a617574686f722e6578616d706c6565247479706572617470726f74'
+    '6f2d73706163652d7265706f657370616365783961743a73706163652f6469643a7765623a617574686f726974792e6578616d706c652f'
+    '636f6d2e6578616d706c652e73706163652f736b657900'
 )
 
 # Ref: https://github.com/bluesky-social/indigo/blob/066d55aa678f62c70ada9e7c2b6ee5026283cf2a/atproto/spaces/verify_repo_test.go#L31-L45
@@ -401,7 +402,7 @@ def test_credentialed_request_is_refused_for_another_audience() -> None:
 
 def test_credentialed_request_is_refused_for_another_space() -> None:
     network = build_network()
-    other = f'at://{AUTHORITY_DID}/space/com.example.group/other'
+    other = f'at:space/{AUTHORITY_DID}/com.example.group/other'
 
     response = _get(network, BOB_PDS, _LIST_RECORDS, {'space': other, 'repo': BOB_DID}, _present_new(network, BOB_DID))
 
@@ -873,7 +874,7 @@ def _list_all_ops(network: FakeSpaceNetwork, did: str, **params: str) -> t.List[
     return pages
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L146-L166
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L146-L166
 def test_operation_log_is_listed_in_pages_that_end_inside_of_a_commit() -> None:
     network = build_network()
     alice = network.accounts[ALICE_DID]
@@ -891,7 +892,7 @@ def test_operation_log_is_listed_in_pages_that_end_inside_of_a_commit() -> None:
     assert {op['rev'] for page in pages for op in page['ops']} == {rev}
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L168-L184
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L168-L184
 def test_operation_log_is_listed_after_a_revision() -> None:
     network = build_network()
     _put_note(network, ALICE_DID, 'synced')
@@ -905,7 +906,7 @@ def test_operation_log_is_listed_after_a_revision() -> None:
     assert [len(page['ops']) for page in pages] == [1, 1, 1, 0]
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L186-L207
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L186-L207
 def test_operation_log_replays_to_the_commit_that_every_page_carries_with_a_mac() -> None:
     network = build_network()
     _put_note(network, BOB_DID, 'one')
@@ -942,7 +943,7 @@ def test_operation_log_replays_to_the_commit_that_every_page_carries_with_a_mac(
     assert pages[-1].commit.data == network.get_commit(SPACE, BOB_DID)['data']
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L209-L228
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L209-L228
 def test_operation_is_listed_with_the_value_of_the_record_that_it_left_behind() -> None:
     network = build_network()
     _put_note(network, ALICE_DID, 'self', 'first')
@@ -959,7 +960,7 @@ def test_operation_is_listed_with_the_value_of_the_record_that_it_left_behind() 
     assert [op['rkey'] for op in excluded] == ['self', 'self', 'gone', 'gone']
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L230-L238
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L230-L238
 @pytest.mark.parametrize('cursor', ['not-a-cursor', '3jzfcijpj2z2a/', '3jzfcijpj2z2a/x'])
 def test_operation_log_refuses_a_malformed_cursor(cursor: str) -> None:
     network = build_network()
@@ -973,7 +974,7 @@ def test_operation_log_refuses_a_malformed_cursor(cursor: str) -> None:
     assert (response.status_code, response.json()['error']) == (400, 'InvalidCursor')
 
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/pds/tests/space/sync.test.ts#L344-L360
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/pds/tests/space/sync.test.ts#L344-L360
 def test_operation_log_of_a_repo_that_was_not_written_to_is_not_found() -> None:
     network = build_network()
     alice = network.accounts[ALICE_DID]
@@ -1182,7 +1183,7 @@ def test_clear_records_of_the_pds_of_the_account() -> None:
     assert repo.records == {}
     assert repo.ops == []
     assert repo.rev > rev
-    # Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/lthash.test.ts
+    # Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/lthash.test.ts
     assert network.get_commit(SPACE, ALICE_DID)['data'].hex() == (
         'e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad'
     )
@@ -1231,12 +1232,12 @@ def test_space_is_created_by_the_pds_of_its_authority() -> None:
     )
     anonymous = _post(network, ALICE_PDS, _CREATE_SPACE, {**body, 'skey': 'other'})
 
-    uri = f'at://{ALICE_DID}/space/com.example.group/new'
+    uri = f'at:space/{ALICE_DID}/com.example.group/new'
     assert created.json() == {'space': uri}
     assert network.spaces[uri].policy == _PERSONALSPACE_POLICY
     assert network.spaces[uri].members == set()
     assert (repeated.status_code, repeated.json()['error']) == (400, 'SpaceAlreadyExists')
-    assert generated.json()['space'].startswith(f'at://{ALICE_DID}/space/com.example.group/3')
+    assert generated.json()['space'].startswith(f'at:space/{ALICE_DID}/com.example.group/3')
     assert (unsupported.status_code, unsupported.json()['error']) == (400, 'UnsupportedPolicy')
     assert anonymous.status_code == 401
     assert len(network.spaces) == 3
@@ -1246,7 +1247,7 @@ def test_space_is_managed_by_its_authority_only() -> None:
     network = build_network()
     authority = network.accounts[AUTHORITY_DID]
     alice = network.accounts[ALICE_DID]
-    unknown = f'at://{AUTHORITY_DID}/space/com.example.group/unknown'
+    unknown = f'at:space/{AUTHORITY_DID}/com.example.group/unknown'
 
     served = _get(network, AUTHORITY_PDS, _GET_SPACE, {'space': SPACE}, _bearer(authority))
     member = _get(network, ALICE_PDS, _GET_SPACE, {'space': SPACE}, _bearer(alice))

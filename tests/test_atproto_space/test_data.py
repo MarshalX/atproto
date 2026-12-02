@@ -16,7 +16,7 @@ from atproto_space._data import (
     json_to_ipld,
 )
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/space/src/mac.test.ts#L22-L28
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/space/src/mac.test.ts#L22-L28
 _HELLO_CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 _HELLO_CID_BYTES = bytes.fromhex('017112206428f02304b8db8cb107c89336481f0fead728bf374ca80168d2c71938cefae7')
 _WORLD_CID = 'bafyreidpw4cbv6gr4ukh33z23pvvrpr3wi4gnpmi4doamlsl3sa4rgri2a'

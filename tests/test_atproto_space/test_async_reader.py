@@ -41,7 +41,7 @@ _NOTE = 'com.example.note'
 _OTHER = 'com.example.other'
 _GROUP = SpaceType('com.example.group', 'any', (_NOTE,))
 
-# Ref: https://github.com/bluesky-social/atproto/blob/b5fd12fa57b10cf068efa879812f558780f37109/packages/lex/lex-space/src/space-reader.test.ts
+# Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/src/space-reader.test.ts
 _REV = '3jzfcijpj2z2a'
 _CID = 'bafyreidfayvfuwqa7qlnopdjiqrxzs6blmoeu4rujcjtnci5beludirz2a'
 
