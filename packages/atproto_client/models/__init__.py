@@ -61,6 +61,7 @@ if t.TYPE_CHECKING:
     from atproto_client.models.app.bsky.feed import get_likes as AppBskyFeedGetLikes
     from atproto_client.models.app.bsky.feed import get_list_feed as AppBskyFeedGetListFeed
     from atproto_client.models.app.bsky.feed import get_post_thread as AppBskyFeedGetPostThread
+    from atproto_client.models.app.bsky.feed import get_post_versions as AppBskyFeedGetPostVersions
     from atproto_client.models.app.bsky.feed import get_posts as AppBskyFeedGetPosts
     from atproto_client.models.app.bsky.feed import get_quotes as AppBskyFeedGetQuotes
     from atproto_client.models.app.bsky.feed import get_reposted_by as AppBskyFeedGetRepostedBy
@@ -145,6 +146,9 @@ if t.TYPE_CHECKING:
     )
     from atproto_client.models.app.bsky.unspecced import (
         get_atmosphere_explore_gallery_recommendations as AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations,
+    )
+    from atproto_client.models.app.bsky.unspecced import (
+        get_atmosphere_explore_publication_recommendations as AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations,
     )
     from atproto_client.models.app.bsky.unspecced import (
         get_atmosphere_explore_tab as AppBskyUnspeccedGetAtmosphereExploreTab,
@@ -664,6 +668,7 @@ __all__ = [
     'AppBskyFeedGetLikes',
     'AppBskyFeedGetListFeed',
     'AppBskyFeedGetPostThread',
+    'AppBskyFeedGetPostVersions',
     'AppBskyFeedGetPosts',
     'AppBskyFeedGetQuotes',
     'AppBskyFeedGetRepostedBy',
@@ -733,6 +738,7 @@ __all__ = [
     'AppBskyUnspeccedGetAtmosphereApps',
     'AppBskyUnspeccedGetAtmosphereExploreArticleRecommendations',
     'AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations',
+    'AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations',
     'AppBskyUnspeccedGetAtmosphereExploreTab',
     'AppBskyUnspeccedGetAtmosphereRecommendedActivity',
     'AppBskyUnspeccedGetAtmosphereRecordView',
@@ -1174,6 +1180,7 @@ class _Ids(_PermissionSetIds):
     AppBskyFeedGetLikes: str = 'app.bsky.feed.getLikes'
     AppBskyFeedGetListFeed: str = 'app.bsky.feed.getListFeed'
     AppBskyFeedGetPostThread: str = 'app.bsky.feed.getPostThread'
+    AppBskyFeedGetPostVersions: str = 'app.bsky.feed.getPostVersions'
     AppBskyFeedGetPosts: str = 'app.bsky.feed.getPosts'
     AppBskyFeedGetQuotes: str = 'app.bsky.feed.getQuotes'
     AppBskyFeedGetRepostedBy: str = 'app.bsky.feed.getRepostedBy'
@@ -1248,6 +1255,9 @@ class _Ids(_PermissionSetIds):
     )
     AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations: str = (
         'app.bsky.unspecced.getAtmosphereExploreGalleryRecommendations'
+    )
+    AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations: str = (
+        'app.bsky.unspecced.getAtmosphereExplorePublicationRecommendations'
     )
     AppBskyUnspeccedGetAtmosphereExploreTab: str = 'app.bsky.unspecced.getAtmosphereExploreTab'
     AppBskyUnspeccedGetAtmosphereRecommendedActivity: str = 'app.bsky.unspecced.getAtmosphereRecommendedActivity'

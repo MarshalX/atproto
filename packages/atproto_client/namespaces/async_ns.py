@@ -2476,6 +2476,29 @@ class AppBskyFeedNamespace(AsyncNamespaceBase):
         )
         return get_response_model(response, models.AppBskyFeedGetPostThread.Response)
 
+    async def get_post_versions(
+        self,
+        params: t.Union[models.AppBskyFeedGetPostVersions.Params, models.AppBskyFeedGetPostVersions.ParamsDict],
+        **kwargs: t.Any,
+    ) -> 'models.AppBskyFeedGetPostVersions.Response':
+        """Get the version history of a post. Only versions the AppView accepted as valid edits are included.
+
+        Args:
+            params: Parameters.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.AppBskyFeedGetPostVersions.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        params_model = get_or_create(params, models.AppBskyFeedGetPostVersions.Params)
+        response = await self._client.invoke_query(
+            'app.bsky.feed.getPostVersions', params=params_model, output_encoding='application/json', **kwargs
+        )
+        return get_response_model(response, models.AppBskyFeedGetPostVersions.Response)
+
     async def get_posts(
         self, params: t.Union[models.AppBskyFeedGetPosts.Params, models.AppBskyFeedGetPosts.ParamsDict], **kwargs: t.Any
     ) -> 'models.AppBskyFeedGetPosts.Response':
@@ -5244,6 +5267,41 @@ class AppBskyUnspeccedNamespace(AsyncNamespaceBase):
         )
         return get_response_model(response, models.AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations.Response)
 
+    async def get_atmosphere_explore_publication_recommendations(
+        self,
+        params: t.Optional[
+            t.Union[
+                models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.Params,
+                models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.ParamsDict,
+            ]
+        ] = None,
+        **kwargs: t.Any,
+    ) -> 'models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.Response':
+        """Get an ordered skeleton of recommended Standard.site publications. Intended to be called and hydrated by app.bsky.unspecced.getAtmosphereRecommendedActivity.
+
+        Args:
+            params: Parameters.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        params_model = get_or_create(
+            params, models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.Params
+        )
+        response = await self._client.invoke_query(
+            'app.bsky.unspecced.getAtmosphereExplorePublicationRecommendations',
+            params=params_model,
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(
+            response, models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.Response
+        )
+
     async def get_atmosphere_explore_tab(
         self,
         params: t.Optional[
@@ -5285,7 +5343,7 @@ class AppBskyUnspeccedNamespace(AsyncNamespaceBase):
         ] = None,
         **kwargs: t.Any,
     ) -> 'models.AppBskyUnspeccedGetAtmosphereRecommendedActivity.Response':
-        """Get recommended Standard.site articles and Grain galleries for Atmosphere Activity in recommendation order. Authentication is optional. Unavailable items are omitted, so the response may contain fewer than the requested limit.
+        """Get recommended Standard.site articles and publications and Grain galleries for Atmosphere Activity in recommendation order. Authentication is optional. Omit kind for mixed article, gallery, and publication recommendations. Unavailable items are omitted, so the response may contain fewer than the requested limit.
 
         Args:
             params: Parameters.

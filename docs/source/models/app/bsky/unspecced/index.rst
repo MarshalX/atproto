@@ -47,6 +47,12 @@ Unstable endpoints that may change or disappear without notice.
 
       Get a skeleton of recommended Atmosphere Explore Grain galleries.
 
+   .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getAtmosphereExplorePublicationRecommendations
+      :link: /models/app/bsky/unspecced/getAtmosphereExplorePublicationRecommendations
+      :link-type: doc
+
+      Get an ordered skeleton of recommended Standard.site publications.
+
    .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getAtmosphereExploreTab
       :link: /models/app/bsky/unspecced/getAtmosphereExploreTab
       :link-type: doc
@@ -57,7 +63,7 @@ Unstable endpoints that may change or disappear without notice.
       :link: /models/app/bsky/unspecced/getAtmosphereRecommendedActivity
       :link-type: doc
 
-      Get recommended Standard.site articles and Grain galleries for Atmosphere Activity in recommendation order.
+      Get recommended Standard.site articles and publications and Grain galleries for Atmosphere Activity in recommendation order.
 
    .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getAtmosphereRecordView
       :link: /models/app/bsky/unspecced/getAtmosphereRecordView
@@ -267,6 +273,7 @@ Unstable endpoints that may change or disappear without notice.
    getAtmosphereApps </models/app/bsky/unspecced/getAtmosphereApps>
    getAtmosphereExploreArticleRecommendations </models/app/bsky/unspecced/getAtmosphereExploreArticleRecommendations>
    getAtmosphereExploreGalleryRecommendations </models/app/bsky/unspecced/getAtmosphereExploreGalleryRecommendations>
+   getAtmosphereExplorePublicationRecommendations </models/app/bsky/unspecced/getAtmosphereExplorePublicationRecommendations>
    getAtmosphereExploreTab </models/app/bsky/unspecced/getAtmosphereExploreTab>
    getAtmosphereRecommendedActivity </models/app/bsky/unspecced/getAtmosphereRecommendedActivity>
    getAtmosphereRecordView </models/app/bsky/unspecced/getAtmosphereRecordView>

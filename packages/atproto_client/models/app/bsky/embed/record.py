@@ -54,6 +54,9 @@ class ViewRecord(base.ModelBase):
     indexed_at: string_formats.DateTime  #: Indexed at.
     uri: string_formats.AtUri  #: Uri.
     value: 'UnknownType'  #: The record data itself.
+    edited_at: t.Optional[string_formats.DateTime] = (
+        None  #: Present if the record has been edited. Timestamp when the current version of the record was indexed. indexedAt is unchanged by edits.
+    )
     embeds: t.Optional[
         t.List[
             unknown_union.OpenUnion[
