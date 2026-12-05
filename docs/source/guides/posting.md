@@ -185,7 +185,13 @@ with open('cat.jpg', 'rb') as f:
 print(blob.mime_type, blob.size, blob.cid)
 ```
 
-The SDK sends the body with a `*/*` content type, so the MIME type on the returned `BlobRef` is whatever the PDS determined from the bytes. You do not pass it in.
+The SDK sends the body as `application/octet-stream`. Pass `mime_type` to send another type:
+
+```python
+blob = client.upload_blob(captions, mime_type='text/vtt').blob
+```
+
+The Bluesky PDS detects the MIME type from the bytes and uses the one you sent only when it cannot, as with text formats. With OAuth, the type you send must also be covered by the granted `blob:` scope: `blob:image/*` refuses `application/octet-stream`, so pass `mime_type='image/png'`. The `send_image`, `send_images` and `send_video` helpers do not take a MIME type, so with granular scopes they need `blob:*/*`.
 
 :::{warning}
 An uploaded blob is deleted if no record references it within a few minutes, and the size and MIME type restrictions are enforced at the moment the reference is created, not at upload. An upload that succeeds can still fail when you attach it.
