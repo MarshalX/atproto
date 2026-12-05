@@ -13,6 +13,8 @@ from cryptography.hazmat.primitives.hashes import SHA256
 
 from atproto_crypto.exceptions import InvalidCompressedPubkeyError
 
+_SIGNATURE_LEN: t.Final = 64  # r and s, 32 bytes each
+
 
 class AlgBase:
     """Base class for all algorithms."""
@@ -72,6 +74,9 @@ class AlgBase:
         Returns:
             :obj:`bool`: True if signature is valid, False otherwise.
         """
+        if len(signature) != _SIGNATURE_LEN:
+            return False
+
         try:
             self.get_elliptic_curve_public_key(pubkey).verify(
                 signature=self._encode_signature(signature), data=signing_input, signature_algorithm=ECDSA(SHA256())

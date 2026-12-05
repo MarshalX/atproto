@@ -7,7 +7,7 @@ You reach for it when you are handling protocol data rather than calling a metho
 ## What lives here
 
 [CAR](#atproto_core.car.CAR)
-: Content Addressable aRchive. Repository exports and firehose commit blocks are CAR files. [from_bytes](#atproto_core.car.CAR.from_bytes) decodes one into [root](#atproto_core.car.CAR.root), the CID of the commit, and [blocks](#atproto_core.car.CAR.blocks), a mapping of CID to raw record data.
+: Content Addressable aRchive. Repository exports and firehose commit blocks are CAR files. [from_bytes](#atproto_core.car.CAR.from_bytes) decodes one into [root](#atproto_core.car.CAR.root), the CID of the commit, and [blocks](#atproto_core.car.CAR.blocks), a mapping of CID to raw record data. [get_record](#atproto_core.car.CAR.get_record) and [records](#atproto_core.car.CAR.records) read records, [to_bytes](#atproto_core.car.CAR.to_bytes) encodes one, and [diff](#atproto_core.car.CAR.diff) with [apply](#atproto_core.car.CAR.apply) keep a saved repository up to date.
 
 [CID](#atproto_core.cid.CID)
 : Content Identifier, the `CID` type of [libipld](https://github.com/MarshalX/python-libipld). DAG-CBOR links decode to it. Equal only to another `CID`: compare with a string as `cid == CID(s)`.
@@ -41,8 +41,30 @@ client.login('my-handle', 'my-password')
 repo = client.com.atproto.sync.get_repo({'did': client.me.did})
 car = CAR.from_bytes(repo)
 
-print(car.root)
-print(len(car.blocks))
+print(car.get_record('app.bsky.actor.profile', 'self'))
+for record in car.records():
+    print(record.collection, record.rkey, record.value)
+```
+
+Update a saved export with what changed since its rev:
+
+```python
+from atproto import CAR, Client, IdResolver
+
+did = 'did:plc:kvwvcn5iqfooopmyzvb4qzba'
+sync = Client(base_url='https://my-pds.example/xrpc').com.atproto.sync
+
+with open('repo.car', 'rb') as f:
+    snapshot = CAR.from_bytes(f.read())
+
+rev = snapshot.blocks[snapshot.root]['rev']
+update = CAR.from_bytes(sync.get_repo({'did': did, 'since': rev}))
+diff = snapshot.diff(update, signing_key=IdResolver().did.resolve_atproto_key(did))
+for write in diff.writes:
+    print(write.action, write.collection, write.rkey)
+
+with open('repo.car', 'wb') as f:
+    f.write(snapshot.apply(diff).to_bytes())
 ```
 
 The same decoding applied to live commits is covered in [Firehose](../guides/firehose.md); resolving a DID into a document is covered in [Resolving identities](../guides/identity.md).

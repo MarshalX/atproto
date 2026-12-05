@@ -19,6 +19,7 @@ from atproto_core.exceptions import (
     InvalidCARFile,
     InvalidNsidError,
     InvalidStarError,
+    RepoVerificationError,
 )
 from atproto_crypto.exceptions import (
     DidKeyError,
@@ -132,6 +133,7 @@ __all__ = [
     'PoorlyFormattedDidError',
     'RateLimitExceededError',
     'RepoGapError',
+    'RepoVerificationError',
     'RequestErrorBase',
     'RequestException',
     'ScopeMissingError',
