@@ -116,7 +116,7 @@ response = client.invoke_query(
 The signature of both is `(nsid, params=None, data=None, **kwargs)`. `nsid` is appended to the base URL; queries become `GET`, procedures become `POST`. Two keyword arguments are consumed by the SDK rather than forwarded to `httpx`:
 
 `input_encoding`
-: The request's `Content-Type`. Sets the header only if you did not set one yourself. When it is `application/json` and `data` is a model, the model is serialized to JSON for you; for any other encoding, pass `data` as `bytes` and it goes through untouched, which is how blob uploads work.
+: The request's `Content-Type`. Sets the header only if you did not set one yourself. `*/*` is sent as `application/octet-stream`. When it is `application/json` and `data` is a model, the model is serialized to JSON for you; pass `data` as `bytes` and it goes through untouched, which is how blob uploads work.
 
 `output_encoding`
 : The response's expected `Content-Type`. Declarative only: the SDK reads the actual `Content-Type` off the response to decide whether to parse JSON.

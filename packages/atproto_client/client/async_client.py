@@ -876,11 +876,14 @@ class AsyncClient(
         """
         return await self.com.atproto.identity.update_handle(models.ComAtprotoIdentityUpdateHandle.Data(handle=handle))
 
-    async def upload_blob(self, data: bytes) -> 'models.ComAtprotoRepoUploadBlob.Response':
+    async def upload_blob(
+        self, data: bytes, mime_type: t.Optional[str] = None
+    ) -> 'models.ComAtprotoRepoUploadBlob.Response':
         """Upload blob.
 
         Args:
             data: Binary data.
+            mime_type: MIME type of the data. If not set, ``application/octet-stream`` is sent.
 
         Returns:
             :obj:`models.ComAtprotoRepoUploadBlob.Response`: Uploaded blob reference.
@@ -888,7 +891,8 @@ class AsyncClient(
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        return await self.com.atproto.repo.upload_blob(data)
+        headers = {'Content-Type': mime_type} if mime_type else None
+        return await self.com.atproto.repo.upload_blob(data, headers=headers)
 
     #: Alias for :attr:`unfollow`
     delete_follow = unfollow
