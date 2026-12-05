@@ -40,3 +40,13 @@ def test_verify_signature(test_case: _SignatureFixture) -> None:
     expected_valid = test_case['validSignature']
 
     assert verify_signature(did_key, data, signature) == expected_valid
+
+
+@pytest.mark.parametrize('padding', [b'\x00', b'\x00\x00'])
+def test_verify_signature_rejects_padded_signature(padding: bytes) -> None:
+    test_case = next(case for case in _load_test_cases() if case['validSignature'])
+    data = _decode_b64(test_case['messageBase64'])
+    signature = _decode_b64(test_case['signatureBase64'])
+
+    assert verify_signature(test_case['publicKeyDid'], data, signature)
+    assert not verify_signature(test_case['publicKeyDid'], data, signature[:32] + padding + signature[32:])

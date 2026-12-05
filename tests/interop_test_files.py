@@ -7,6 +7,10 @@ from pathlib import Path
 # https://github.com/bluesky-social/indigo/tree/c6fa5eee6ba5edfd8f07f6e99ae9b27f39071a65/atproto/syntax/testdata
 INTEROP_TEST_FILES_DIR = Path(os.path.join(Path(__file__).parent, 'interop-test-files', 'syntax'))
 
+# MST test data sourced from bluesky-social/atproto-interop-tests repo:
+# https://github.com/bluesky-social/atproto-interop-tests/tree/6aefa11249f9d722cac5b5afd421ea62f350eabe/mst
+MST_TEST_FILES_DIR = INTEROP_TEST_FILES_DIR.parent / 'mst'
+
 
 def get_test_cases(filename: str) -> list[str]:
     """Get non-comment, non-empty lines from an interop test file.

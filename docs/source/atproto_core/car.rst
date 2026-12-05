@@ -1,5 +1,5 @@
-CAR reader
-==========
+CAR
+===
 
 The CAR format (Content Addressable aRchives) can be used to store content addressable objects in the form of IPLD block data as a sequence of bytes; typically in a file with a .car filename extension.
 
