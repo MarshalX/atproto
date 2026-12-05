@@ -865,11 +865,12 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
         """
         return self.com.atproto.identity.update_handle(models.ComAtprotoIdentityUpdateHandle.Data(handle=handle))
 
-    def upload_blob(self, data: bytes) -> 'models.ComAtprotoRepoUploadBlob.Response':
+    def upload_blob(self, data: bytes, mime_type: t.Optional[str] = None) -> 'models.ComAtprotoRepoUploadBlob.Response':
         """Upload blob.
 
         Args:
             data: Binary data.
+            mime_type: MIME type of the data. If not set, ``application/octet-stream`` is sent.
 
         Returns:
             :obj:`models.ComAtprotoRepoUploadBlob.Response`: Uploaded blob reference.
@@ -877,7 +878,8 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        return self.com.atproto.repo.upload_blob(data)
+        headers = {'Content-Type': mime_type} if mime_type else None
+        return self.com.atproto.repo.upload_blob(data, headers=headers)
 
     #: Alias for :attr:`unfollow`
     delete_follow = unfollow

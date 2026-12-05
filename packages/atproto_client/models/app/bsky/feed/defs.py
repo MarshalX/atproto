@@ -28,6 +28,9 @@ class PostView(base.ModelBase):
     uri: string_formats.AtUri  #: Uri.
     bookmark_count: t.Optional[int] = None  #: Bookmark count.
     debug: t.Optional['UnknownType'] = None  #: Debug information for internal development.
+    edited_at: t.Optional[string_formats.DateTime] = (
+        None  #: Present if the post has been edited. Timestamp when the version of the post in this view was indexed. indexedAt is unchanged by edits.
+    )
     embed: t.Optional[
         unknown_union.OpenUnion[
             t.Union[

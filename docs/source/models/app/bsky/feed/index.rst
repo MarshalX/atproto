@@ -89,6 +89,12 @@ Posts, likes, reposts, threads, and feed generators.
 
       Get posts in a thread.
 
+   .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getPostVersions
+      :link: /models/app/bsky/feed/getPostVersions
+      :link-type: doc
+
+      Get the version history of a post.
+
    .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getPosts
       :link: /models/app/bsky/feed/getPosts
       :link-type: doc
@@ -184,6 +190,7 @@ Posts, likes, reposts, threads, and feed generators.
    getLikes </models/app/bsky/feed/getLikes>
    getListFeed </models/app/bsky/feed/getListFeed>
    getPostThread </models/app/bsky/feed/getPostThread>
+   getPostVersions </models/app/bsky/feed/getPostVersions>
    getPosts </models/app/bsky/feed/getPosts>
    getQuotes </models/app/bsky/feed/getQuotes>
    getRepostedBy </models/app/bsky/feed/getRepostedBy>

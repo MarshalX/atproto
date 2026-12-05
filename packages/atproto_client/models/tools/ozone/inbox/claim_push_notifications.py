@@ -52,6 +52,9 @@ class Item(base.ModelBase):
             'models.ToolsOzoneInboxDefs.StandingRef',
         ]
     ]  #: Target.
+    suspension_duration_hours: te.Annotated[t.Optional[int], Field(ge=1)] = (
+        None  #: Original duration of an account suspension, when available.
+    )
 
     py_type: t.Literal['tools.ozone.inbox.claimPushNotifications#item'] = Field(
         default='tools.ozone.inbox.claimPushNotifications#item', alias='$type', frozen=True

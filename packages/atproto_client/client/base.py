@@ -27,6 +27,8 @@ _METHOD_NOT_SERVED_ERRORS = frozenset({'MethodNotImplemented', 'XRPCNotSupported
 
 _CONTENT_TYPE_JSON = 'application/json'
 _DEFAULT_CONTENT_TYPE = _CONTENT_TYPE_JSON
+_CONTENT_TYPE_BINARY = 'application/octet-stream'
+_ENCODING_ANY = '*/*'
 
 
 def _handle_kwargs(kwargs: t.Dict[str, t.Any]) -> None:
@@ -37,9 +39,13 @@ def _handle_kwargs(kwargs: t.Dict[str, t.Any]) -> None:
     # set content type from lexicon only if it's not set by user
     if 'Content-Type' not in headers and 'input_encoding' in kwargs:
         content_type = kwargs['input_encoding']
+        if content_type == _ENCODING_ANY:
+            # the PDS does not match `*/*` against OAuth blob scopes
+            content_type = _CONTENT_TYPE_BINARY
         headers['Content-Type'] = content_type
 
-    if content_type == _CONTENT_TYPE_JSON and 'data' in kwargs and kwargs['data']:
+    data = kwargs.get('data')
+    if content_type == _CONTENT_TYPE_JSON and data and not isinstance(data, bytes):
         kwargs['content'] = get_model_as_json(kwargs.pop('data'))
 
     if kwargs.get('params'):
