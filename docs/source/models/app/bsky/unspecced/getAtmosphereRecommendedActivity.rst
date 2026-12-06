@@ -1,7 +1,7 @@
 app.bsky.unspecced.getAtmosphereRecommendedActivity
 ===================================================
 
-Get recommended Standard.site articles and publications and Grain galleries for Atmosphere Activity in recommendation order. Authentication is optional. Omit kind for mixed article, gallery, and publication recommendations. Unavailable items are omitted, so the response may contain fewer than the requested limit.
+Get mixed Atmosphere Activity recommendations in recommendation order. Authentication is optional. Unavailable items are omitted, so the response may contain fewer than the requested limit. Send feedback for the returned items to feedUri via feedDid.
 
 .. automodule:: atproto_client.models.app.bsky.unspecced.get_atmosphere_recommended_activity
    :members:

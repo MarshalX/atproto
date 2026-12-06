@@ -5277,7 +5277,7 @@ class AppBskyUnspeccedNamespace(AsyncNamespaceBase):
         ] = None,
         **kwargs: t.Any,
     ) -> 'models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations.Response':
-        """Get an ordered skeleton of recommended Standard.site publications. Intended to be called and hydrated by app.bsky.unspecced.getAtmosphereRecommendedActivity.
+        """Get an ordered skeleton of recommended Standard.site publications.
 
         Args:
             params: Parameters.
@@ -5333,6 +5333,35 @@ class AppBskyUnspeccedNamespace(AsyncNamespaceBase):
         )
         return get_response_model(response, models.AppBskyUnspeccedGetAtmosphereExploreTab.Response)
 
+    async def get_atmosphere_recommendations(
+        self,
+        params: t.Union[
+            models.AppBskyUnspeccedGetAtmosphereRecommendations.Params,
+            models.AppBskyUnspeccedGetAtmosphereRecommendations.ParamsDict,
+        ],
+        **kwargs: t.Any,
+    ) -> 'models.AppBskyUnspeccedGetAtmosphereRecommendations.Response':
+        """Get dedicated Atmosphere recommendations of a single kind in recommendation order. Authentication is optional. Unavailable items are omitted, so the response may contain fewer than the requested limit. Send feedback for the returned items to feedUri via feedDid.
+
+        Args:
+            params: Parameters.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.AppBskyUnspeccedGetAtmosphereRecommendations.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        params_model = get_or_create(params, models.AppBskyUnspeccedGetAtmosphereRecommendations.Params)
+        response = await self._client.invoke_query(
+            'app.bsky.unspecced.getAtmosphereRecommendations',
+            params=params_model,
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.AppBskyUnspeccedGetAtmosphereRecommendations.Response)
+
     async def get_atmosphere_recommended_activity(
         self,
         params: t.Optional[
@@ -5343,7 +5372,7 @@ class AppBskyUnspeccedNamespace(AsyncNamespaceBase):
         ] = None,
         **kwargs: t.Any,
     ) -> 'models.AppBskyUnspeccedGetAtmosphereRecommendedActivity.Response':
-        """Get recommended Standard.site articles and publications and Grain galleries for Atmosphere Activity in recommendation order. Authentication is optional. Omit kind for mixed article, gallery, and publication recommendations. Unavailable items are omitted, so the response may contain fewer than the requested limit.
+        """Get mixed Atmosphere Activity recommendations in recommendation order. Authentication is optional. Unavailable items are omitted, so the response may contain fewer than the requested limit. Send feedback for the returned items to feedUri via feedDid.
 
         Args:
             params: Parameters.

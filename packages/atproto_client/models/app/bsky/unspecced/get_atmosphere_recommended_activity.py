@@ -20,9 +20,6 @@ from atproto_client.models import base, unknown_union
 class Params(base.ParamsModelBase):
     """Parameters model for :obj:`app.bsky.unspecced.getAtmosphereRecommendedActivity`."""
 
-    kind: t.Optional[t.Literal['article', 'gallery', 'publication']] = (
-        None  #: Select only this kind before applying the limit. Omit for mixed article, gallery, and publication recommendations.
-    )
     langs: t.Optional[t.List[string_formats.Language]] = (
         None  #: Preferred languages for recommendations. Overrides the Accept-Language header when nonempty.
     )
@@ -30,9 +27,6 @@ class Params(base.ParamsModelBase):
 
 
 class ParamsDict(t.TypedDict):
-    kind: te.NotRequired[
-        t.Optional[t.Literal['article', 'gallery', 'publication']]
-    ]  #: Select only this kind before applying the limit. Omit for mixed article, gallery, and publication recommendations.
     langs: te.NotRequired[
         t.Optional[t.List[string_formats.Language]]
     ]  #: Preferred languages for recommendations. Overrides the Accept-Language header when nonempty.
@@ -42,6 +36,10 @@ class ParamsDict(t.TypedDict):
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`app.bsky.unspecced.getAtmosphereRecommendedActivity`."""
 
+    feed_did: (
+        string_formats.Did
+    )  #: Service DID of the feed generator that receives interaction feedback for this recommendation batch.
+    feed_uri: string_formats.AtUri  #: Feed URI to send interaction feedback for this recommendation batch to.
     items: t.List['models.AppBskyUnspeccedGetAtmosphereRecommendedActivity.Item'] = Field(max_length=100)  #: Items.
     rec_id_str: str  #: Snowflake for this recommendation, use when submitting recommendation events.
 
@@ -50,11 +48,7 @@ class Item(base.ModelBase):
     """Definition model for :obj:`app.bsky.unspecced.getAtmosphereRecommendedActivity`."""
 
     view: unknown_union.OpenUnion[
-        t.Union[
-            'models.AppBskyEmbedExternal.ViewArticle',
-            'models.AppBskyEmbedExternal.ViewGallery',
-            'models.AppBskyEmbedExternal.ViewArticlePublication',
-        ]
+        t.Union['models.AppBskyEmbedExternal.ViewArticle', 'models.AppBskyEmbedExternal.ViewGallery']
     ]  #: View.
     feed_context: te.Annotated[t.Optional[str], Field(max_length=2000)] = None  #: Feed context.
 
