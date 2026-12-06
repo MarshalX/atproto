@@ -1,7 +1,7 @@
 app.bsky.unspecced.getAtmosphereExplorePublicationRecommendations
 =================================================================
 
-Get an ordered skeleton of recommended Standard.site publications. Intended to be called and hydrated by app.bsky.unspecced.getAtmosphereRecommendedActivity.
+Get an ordered skeleton of recommended Standard.site publications.
 
 .. automodule:: atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_publication_recommendations
    :members:

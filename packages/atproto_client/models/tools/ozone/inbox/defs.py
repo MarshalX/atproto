@@ -56,8 +56,14 @@ class AppealView(base.ModelBase):
 
     state: t.Union[t.Literal['none', 'pending', 'resolved', 'superseded', 'expired'], str]  #: State.
     appealable_until: t.Optional[string_formats.DateTime] = None  #: Appealable until.
+    appealed_action: t.Optional[t.Union[t.Literal['takedown', 'label'], str]] = (
+        None  #: The action linked when the appeal was filed, when known.
+    )
     appealed_at: t.Optional[string_formats.DateTime] = None  #: Appealed at.
     outcome: t.Optional[t.Union[t.Literal['approved', 'denied'], str]] = None  #: Decision on a resolved appeal.
+    resolution_action: t.Optional[t.Union[t.Literal['takedownReversed', 'labelRemoved'], str]] = (
+        None  #: The corrective action linked to an approved appeal, when known.
+    )
     resolved_at: t.Optional[string_formats.DateTime] = None  #: When the appeal's report was closed.
 
     py_type: t.Literal['tools.ozone.inbox.defs#appealView'] = Field(

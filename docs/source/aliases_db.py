@@ -126,6 +126,7 @@ ALIASES_DB = {
     'models.AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_gallery_recommendations',
     'models.AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_publication_recommendations',
     'models.AppBskyUnspeccedGetAtmosphereExploreTab': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_tab',
+    'models.AppBskyUnspeccedGetAtmosphereRecommendations': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_recommendations',
     'models.AppBskyUnspeccedGetAtmosphereRecommendedActivity': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_recommended_activity',
     'models.AppBskyUnspeccedGetAtmosphereRecordView': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_record_view',
     'models.AppBskyUnspeccedGetAtmosphereRecordViews': 'atproto_client.models.app.bsky.unspecced.get_atmosphere_record_views',

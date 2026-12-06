@@ -140,6 +140,7 @@ REDIRECTS = {
     'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_gallery_recommendations.html': '/models/app/bsky/unspecced/getAtmosphereExploreGalleryRecommendations/',
     'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_publication_recommendations.html': '/models/app/bsky/unspecced/getAtmosphereExplorePublicationRecommendations/',
     'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_tab.html': '/models/app/bsky/unspecced/getAtmosphereExploreTab/',
+    'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_recommendations.html': '/models/app/bsky/unspecced/getAtmosphereRecommendations/',
     'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_recommended_activity.html': '/models/app/bsky/unspecced/getAtmosphereRecommendedActivity/',
     'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_record_view.html': '/models/app/bsky/unspecced/getAtmosphereRecordView/',
     'atproto/atproto_client.models.app.bsky.unspecced.get_atmosphere_record_views.html': '/models/app/bsky/unspecced/getAtmosphereRecordViews/',

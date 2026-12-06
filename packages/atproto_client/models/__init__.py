@@ -154,6 +154,9 @@ if t.TYPE_CHECKING:
         get_atmosphere_explore_tab as AppBskyUnspeccedGetAtmosphereExploreTab,
     )
     from atproto_client.models.app.bsky.unspecced import (
+        get_atmosphere_recommendations as AppBskyUnspeccedGetAtmosphereRecommendations,
+    )
+    from atproto_client.models.app.bsky.unspecced import (
         get_atmosphere_recommended_activity as AppBskyUnspeccedGetAtmosphereRecommendedActivity,
     )
     from atproto_client.models.app.bsky.unspecced import (
@@ -740,6 +743,7 @@ __all__ = [
     'AppBskyUnspeccedGetAtmosphereExploreGalleryRecommendations',
     'AppBskyUnspeccedGetAtmosphereExplorePublicationRecommendations',
     'AppBskyUnspeccedGetAtmosphereExploreTab',
+    'AppBskyUnspeccedGetAtmosphereRecommendations',
     'AppBskyUnspeccedGetAtmosphereRecommendedActivity',
     'AppBskyUnspeccedGetAtmosphereRecordView',
     'AppBskyUnspeccedGetAtmosphereRecordViews',
@@ -1260,6 +1264,7 @@ class _Ids(_PermissionSetIds):
         'app.bsky.unspecced.getAtmosphereExplorePublicationRecommendations'
     )
     AppBskyUnspeccedGetAtmosphereExploreTab: str = 'app.bsky.unspecced.getAtmosphereExploreTab'
+    AppBskyUnspeccedGetAtmosphereRecommendations: str = 'app.bsky.unspecced.getAtmosphereRecommendations'
     AppBskyUnspeccedGetAtmosphereRecommendedActivity: str = 'app.bsky.unspecced.getAtmosphereRecommendedActivity'
     AppBskyUnspeccedGetAtmosphereRecordView: str = 'app.bsky.unspecced.getAtmosphereRecordView'
     AppBskyUnspeccedGetAtmosphereRecordViews: str = 'app.bsky.unspecced.getAtmosphereRecordViews'
