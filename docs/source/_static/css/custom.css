@@ -88,3 +88,13 @@ main table.docutils {
     max-width: 100%;
     overflow-x: auto;
 }
+
+.footer-disclaimer {
+    padding-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+    .footer-disclaimer {
+        margin-top: -1.75rem;
+    }
+}
