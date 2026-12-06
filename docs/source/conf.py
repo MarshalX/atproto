@@ -56,6 +56,8 @@ extensions = [
     'sphinxcontrib.googleanalytics',
 ]
 
+templates_path = ['_templates']
+
 # Stubs at the pre-restructure paths, so old links resolve without edge configuration.
 from docs.source.redirects_map import REDIRECTS  # noqa: E402
 
