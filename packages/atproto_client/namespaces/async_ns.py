@@ -1295,7 +1295,7 @@ class AppBskyEmbedNamespace(AsyncNamespaceBase):
         ],
         **kwargs: t.Any,
     ) -> 'models.AppBskyEmbedGetEmbedExternalView.Response':
-        """Resolve one AT-URI record into the data needed to render an enhanced external embed. The records are validated against the requested `url` before any view is built. When validation passes, returns `data`, `associatedRefs` (strongRefs to embed into a post's external.associatedRefs) and the raw `associatedRecords`, plus a legacy `view` for Standard.site records only. When validation fails, only `unverifiedAssociatedRefs` and `unverifiedAssociatedRecords` are returned and no view or data is built. The response is empty (`{}`) when no record URI was usable or the record could not be resolved; clients should fall back to their own link-card rendering in that case and skip writing strongRefs to the post.
+        """Resolve one AT-URI record into the data needed to render an enhanced external embed. URL eligibility checks are not independent website confirmation. When validation passes, returns data, associatedRefs and associatedRecords, plus a legacy view for Standard.site records only. Failed validation returns validationErrors and, when available, unverifiedAssociatedRefs and unverifiedAssociatedRecords; no view or data is built. An empty response means no usable record URI was selected.
 
         Args:
             params: Parameters.
@@ -5451,37 +5451,6 @@ class AppBskyUnspeccedNamespace(AsyncNamespaceBase):
             **kwargs,
         )
         return get_response_model(response, models.AppBskyUnspeccedGetAtmosphereRecordViews.Response)
-
-    async def get_atmosphere_timeline(
-        self,
-        params: t.Optional[
-            t.Union[
-                models.AppBskyUnspeccedGetAtmosphereTimeline.Params,
-                models.AppBskyUnspeccedGetAtmosphereTimeline.ParamsDict,
-            ]
-        ] = None,
-        **kwargs: t.Any,
-    ) -> 'models.AppBskyUnspeccedGetAtmosphereTimeline.Response':
-        """Get the authenticated viewer's Atmosphere activity timeline. Groups contain visible activities from the returned page.
-
-        Args:
-            params: Parameters.
-            **kwargs: Arbitrary arguments to HTTP request.
-
-        Returns:
-            :obj:`models.AppBskyUnspeccedGetAtmosphereTimeline.Response`: Output model.
-
-        Raises:
-            :class:`atproto.exceptions.AtProtocolError`: Base exception.
-        """
-        params_model = get_or_create(params, models.AppBskyUnspeccedGetAtmosphereTimeline.Params)
-        response = await self._client.invoke_query(
-            'app.bsky.unspecced.getAtmosphereTimeline',
-            params=params_model,
-            output_encoding='application/json',
-            **kwargs,
-        )
-        return get_response_model(response, models.AppBskyUnspeccedGetAtmosphereTimeline.Response)
 
     async def get_atmosphere_timeline_v2(
         self,

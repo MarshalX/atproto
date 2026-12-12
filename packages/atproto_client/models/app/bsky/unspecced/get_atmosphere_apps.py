@@ -20,15 +20,15 @@ from atproto_client.models import base
 class Params(base.ParamsModelBase):
     """Parameters model for :obj:`app.bsky.unspecced.getAtmosphereApps`."""
 
-    category: te.Annotated[t.Optional[str], Field(max_length=100)] = (
-        None  #: Only return apps with this category (exact match). Omit to return all apps.
+    category: te.Annotated[t.Optional[t.Union[t.Literal['featured'], str]], Field(max_length=100)] = (
+        None  #: Use 'featured' to return up to 10 featured apps in curated order. Other values match the app card's category exactly. Omit to return all apps.
     )
 
 
 class ParamsDict(t.TypedDict):
     category: te.NotRequired[
-        t.Optional[str]
-    ]  #: Only return apps with this category (exact match). Omit to return all apps.
+        t.Optional[t.Union[t.Literal['featured'], str]]
+    ]  #: Use 'featured' to return up to 10 featured apps in curated order. Other values match the app card's category exactly. Omit to return all apps.
 
 
 class Response(base.ResponseModelBase):

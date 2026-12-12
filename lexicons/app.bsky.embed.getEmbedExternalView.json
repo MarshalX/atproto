@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "query",
-      "description": "Resolve one AT-URI record into the data needed to render an enhanced external embed. The records are validated against the requested `url` before any view is built. When validation passes, returns `data`, `associatedRefs` (strongRefs to embed into a post's external.associatedRefs) and the raw `associatedRecords`, plus a legacy `view` for Standard.site records only. When validation fails, only `unverifiedAssociatedRefs` and `unverifiedAssociatedRecords` are returned and no view or data is built. The response is empty (`{}`) when no record URI was usable or the record could not be resolved; clients should fall back to their own link-card rendering in that case and skip writing strongRefs to the post.",
+      "description": "Resolve one AT-URI record into the data needed to render an enhanced external embed. URL eligibility checks are not independent website confirmation. When validation passes, returns data, associatedRefs and associatedRecords, plus a legacy view for Standard.site records only. Failed validation returns validationErrors and, when available, unverifiedAssociatedRefs and unverifiedAssociatedRecords; no view or data is built. An empty response means no usable record URI was selected.",
       "parameters": {
         "type": "params",
         "required": ["url"],
@@ -22,7 +22,10 @@
           "uris": {
             "type": "array",
             "description": "Legacy input for Standard.site callers, ignored when `canonicalUri` is provided. A single record is selected from it: the first site.standard.document URI, otherwise the first site.standard.publication URI. Other entries are ignored; a document's publication is discovered from the document itself.",
-            "items": { "type": "string", "format": "at-uri" },
+            "items": {
+              "type": "string",
+              "format": "at-uri"
+            },
             "maxLength": 4
           }
         }
@@ -49,7 +52,10 @@
             },
             "associatedRefs": {
               "type": "array",
-              "items": { "type": "ref", "ref": "com.atproto.repo.strongRef" },
+              "items": {
+                "type": "ref",
+                "ref": "com.atproto.repo.strongRef"
+              },
               "description": "StrongRefs (URI+CID) of the Atmosphere records selected for persistence in a post, suitable for embedding into its external.associatedRefs: the canonical record, plus only the additional records the service chooses to persist for its collection. This can be a subset of the records used to render `data`, which may also draw on other hydrated records such as recommendations, subscriptions, or favorites. Present only when validation passed. Index-aligned with `associatedRecords`."
             },
             "associatedRecords": {
@@ -61,7 +67,10 @@
             },
             "unverifiedAssociatedRefs": {
               "type": "array",
-              "items": { "type": "ref", "ref": "com.atproto.repo.strongRef" },
+              "items": {
+                "type": "ref",
+                "ref": "com.atproto.repo.strongRef"
+              },
               "description": "StrongRefs (URI+CID) of the same persistence-selected Atmosphere records (the canonical record plus chosen additional records) when validation of the requested `url` failed. These must not be written to a post. Index-aligned with `unverifiedAssociatedRecords`."
             },
             "unverifiedAssociatedRecords": {
@@ -70,8 +79,36 @@
                 "type": "unknown",
                 "description": "The raw record data of the persistence-selected Atmosphere records, index-aligned with `unverifiedAssociatedRefs`. Present only when validation failed."
               }
+            },
+            "validationErrors": {
+              "type": "array",
+              "description": "Reasons the selected record could not be used for an enhanced external embed. These are enrichment validation failures, not XRPC request errors. An unchecked website association is not a compose-time validation error.",
+              "items": {
+                "type": "ref",
+                "ref": "#validationError"
+              }
             }
           }
+        }
+      }
+    },
+    "validationError": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Stable validation failure code. Additional codes may be introduced.",
+          "knownValues": [
+            "UnsupportedRecordType",
+            "RecordUnavailable",
+            "UrlMismatch",
+            "UntrustedDestination"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable explanation of the validation failure."
         }
       }
     }
