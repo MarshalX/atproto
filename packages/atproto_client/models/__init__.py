@@ -166,9 +166,6 @@ if t.TYPE_CHECKING:
         get_atmosphere_record_views as AppBskyUnspeccedGetAtmosphereRecordViews,
     )
     from atproto_client.models.app.bsky.unspecced import (
-        get_atmosphere_timeline as AppBskyUnspeccedGetAtmosphereTimeline,
-    )
-    from atproto_client.models.app.bsky.unspecced import (
         get_atmosphere_timeline_v2 as AppBskyUnspeccedGetAtmosphereTimelineV2,
     )
     from atproto_client.models.app.bsky.unspecced import get_config as AppBskyUnspeccedGetConfig
@@ -747,7 +744,6 @@ __all__ = [
     'AppBskyUnspeccedGetAtmosphereRecommendedActivity',
     'AppBskyUnspeccedGetAtmosphereRecordView',
     'AppBskyUnspeccedGetAtmosphereRecordViews',
-    'AppBskyUnspeccedGetAtmosphereTimeline',
     'AppBskyUnspeccedGetAtmosphereTimelineV2',
     'AppBskyUnspeccedGetConfig',
     'AppBskyUnspeccedGetOnboardingSuggestedStarterPacks',
@@ -1268,7 +1264,6 @@ class _Ids(_PermissionSetIds):
     AppBskyUnspeccedGetAtmosphereRecommendedActivity: str = 'app.bsky.unspecced.getAtmosphereRecommendedActivity'
     AppBskyUnspeccedGetAtmosphereRecordView: str = 'app.bsky.unspecced.getAtmosphereRecordView'
     AppBskyUnspeccedGetAtmosphereRecordViews: str = 'app.bsky.unspecced.getAtmosphereRecordViews'
-    AppBskyUnspeccedGetAtmosphereTimeline: str = 'app.bsky.unspecced.getAtmosphereTimeline'
     AppBskyUnspeccedGetAtmosphereTimelineV2: str = 'app.bsky.unspecced.getAtmosphereTimelineV2'
     AppBskyUnspeccedGetConfig: str = 'app.bsky.unspecced.getConfig'
     AppBskyUnspeccedGetOnboardingSuggestedStarterPacks: str = 'app.bsky.unspecced.getOnboardingSuggestedStarterPacks'

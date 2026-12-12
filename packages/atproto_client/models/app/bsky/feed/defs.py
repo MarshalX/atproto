@@ -50,7 +50,7 @@ class PostView(base.ModelBase):
     repost_count: t.Optional[int] = None  #: Repost count.
     threadgate: t.Optional['models.AppBskyFeedDefs.ThreadgateView'] = None  #: Threadgate.
     view_count: t.Optional[int] = (
-        None  #: Approximate number of times the post has been viewed. Only included in authenticated responses to the post's author when eligible to see the count. Counts less than 100 are omitted.
+        None  #: Approximate number of times the post has been viewed. Only included in authenticated responses to the post's author when eligible to see the count.
     )
     viewer: t.Optional['models.AppBskyFeedDefs.ViewerState'] = None  #: Viewer.
 
@@ -338,6 +338,8 @@ class Interaction(base.ModelBase):
             'models.AppBskyFeedDefs.InteractionReply',
             'models.AppBskyFeedDefs.InteractionQuote',
             'models.AppBskyFeedDefs.InteractionShare',
+            'models.AppBskyFeedDefs.InteractionFollow',
+            'models.AppBskyFeedDefs.InteractionUnspecced',
             str,
         ]
     ] = None  #: Event.
@@ -345,8 +347,14 @@ class Interaction(base.ModelBase):
         None  #: Context on a feed item that was originally supplied by the feed generator on getFeedSkeleton.
     )
     item: t.Optional[string_formats.AtUri] = None  #: Item.
+    payload: t.Optional['UnknownType'] = (
+        None  #: Additional data for the interaction, with an application-defined structure.
+    )
     req_id: te.Annotated[t.Optional[str], Field(max_length=100)] = (
         None  #: Unique identifier per request that may be passed back alongside interactions.
+    )
+    view_context: te.Annotated[t.Optional[t.Union[t.Literal['feed', 'thread'], str]], Field(max_length=64)] = (
+        None  #: The view in which the interaction occurred.
     )
 
     py_type: t.Literal['app.bsky.feed.defs#interaction'] = Field(
@@ -395,3 +403,9 @@ InteractionReply = t.Literal['app.bsky.feed.defs#interactionReply']  #: User rep
 InteractionQuote = t.Literal['app.bsky.feed.defs#interactionQuote']  #: User quoted the feed item
 
 InteractionShare = t.Literal['app.bsky.feed.defs#interactionShare']  #: User shared the feed item
+
+InteractionFollow = t.Literal['app.bsky.feed.defs#interactionFollow']  #: User followed the author of the feed item
+
+InteractionUnspecced = t.Literal[
+    'app.bsky.feed.defs#interactionUnspecced'
+]  #: Application-defined interaction with the feed item

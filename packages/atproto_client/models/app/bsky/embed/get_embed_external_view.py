@@ -65,6 +65,22 @@ class Response(base.ResponseModelBase):
     unverified_associated_refs: t.Optional[t.List['models.ComAtprotoRepoStrongRef.Main']] = (
         None  #: StrongRefs (URI+CID) of the same persistence-selected Atmosphere records (the canonical record plus chosen additional records) when validation of the requested `url` failed. These must not be written to a post. Index-aligned with `unverifiedAssociatedRecords`.
     )
+    validation_errors: t.Optional[t.List['models.AppBskyEmbedGetEmbedExternalView.ValidationError']] = (
+        None  #: Reasons the selected record could not be used for an enhanced external embed. These are enrichment validation failures, not XRPC request errors. An unchecked website association is not a compose-time validation error.
+    )
     view: t.Optional['models.AppBskyEmbedExternal.View'] = (
         None  #: Legacy hydrated view of the embed, returned for Standard.site records only. Present only when validation passed and the records supply enough information to populate the required `viewExternal` fields.
+    )
+
+
+class ValidationError(base.ModelBase):
+    """Definition model for :obj:`app.bsky.embed.getEmbedExternalView`."""
+
+    code: t.Union[
+        t.Literal['UnsupportedRecordType', 'RecordUnavailable', 'UrlMismatch', 'UntrustedDestination'], str
+    ]  #: Stable validation failure code. Additional codes may be introduced.
+    message: str  #: Human-readable explanation of the validation failure.
+
+    py_type: t.Literal['app.bsky.embed.getEmbedExternalView#validationError'] = Field(
+        default='app.bsky.embed.getEmbedExternalView#validationError', alias='$type', frozen=True
     )

@@ -11,7 +11,8 @@
           "category": {
             "type": "string",
             "maxLength": 100,
-            "description": "Only return apps with this category (exact match). Omit to return all apps."
+            "knownValues": ["featured"],
+            "description": "Use 'featured' to return up to 10 featured apps in curated order. Other values match the app card's category exactly. Omit to return all apps."
           }
         }
       },
@@ -24,7 +25,10 @@
             "apps": {
               "type": "array",
               "maxLength": 100,
-              "items": { "type": "ref", "ref": "#appCard" }
+              "items": {
+                "type": "ref",
+                "ref": "#appCard"
+              }
             }
           }
         }
@@ -33,9 +37,18 @@
     "appCard": {
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 4096 },
-        "title": { "type": "string", "maxLength": 4096 },
-        "description": { "type": "string", "maxLength": 4096 },
+        "id": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 4096
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4096
+        },
         "logo": {
           "type": "string",
           "format": "uri",
@@ -48,8 +61,15 @@
           "maxLength": 4096,
           "description": "The app's banner, using its account banner when available."
         },
-        "url": { "type": "string", "format": "uri", "maxLength": 4096 },
-        "category": { "type": "string", "maxLength": 100 },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 4096
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
         "profile": {
           "type": "ref",
           "ref": "app.bsky.actor.defs#profileViewDetailed",
