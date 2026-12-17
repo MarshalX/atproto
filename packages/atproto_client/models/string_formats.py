@@ -118,7 +118,7 @@ def is_valid_handle(v: str) -> bool:
     Returns:
         :obj:`True` if the handle is valid, :obj:`False` otherwise.
     """
-    return len(v) <= MAX_HANDLE_LENGTH and DOMAIN_RE.match(v) is not None
+    return len(v) <= MAX_HANDLE_LENGTH and DOMAIN_RE.fullmatch(v) is not None
 
 
 @only_validate_if_strict
@@ -202,7 +202,7 @@ def validate_did(v: str, _: ValidationInfo) -> str:
                 raise ValueError('Invalid DID: invalid percent-encoding')
 
     # Check against regex pattern
-    if not DID_RE.match(v):
+    if not DID_RE.fullmatch(v):
         raise ValueError('Invalid DID: must be in format did:method:identifier (e.g. did:plc:1234abcd)')
 
     return v
@@ -265,7 +265,7 @@ def validate_language(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If language code format is invalid
     """
-    if not LANG_RE.match(v):
+    if not LANG_RE.fullmatch(v):
         raise ValueError('Invalid language code: must be ISO language code (e.g. en or en-US)')
     return v
 
@@ -291,7 +291,7 @@ def validate_record_key(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If record key format is invalid
     """
-    if v in INVALID_RECORD_KEYS or not RKEY_RE.match(v):
+    if v in INVALID_RECORD_KEYS or not RKEY_RE.fullmatch(v):
         raise ValueError(
             'Invalid record key: must contain only alphanumeric, dot, underscore, colon, tilde, or hyphen characters'
         )
@@ -317,7 +317,7 @@ def validate_cid(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If CID format is invalid
     """
-    if not CID_RE.match(v):
+    if not CID_RE.fullmatch(v):
         raise ValueError('Invalid CID: must be a valid Content Identifier with minimum length 8')
     return v
 
@@ -359,7 +359,7 @@ def validate_at_uri(v: str, _: ValidationInfo) -> str:
         except InvalidAtUriError as e:
             raise ValueError(f'Invalid AT-URI: {e}') from None
 
-    if not AT_URI_RE.match(v):
+    if not AT_URI_RE.fullmatch(v):
         raise ValueError('Invalid AT-URI: invalid format')
 
     return v
@@ -512,7 +512,7 @@ def validate_tid(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If TID format is invalid
     """
-    if not TID_RE.match(v):
+    if not TID_RE.fullmatch(v):
         raise ValueError(f'Invalid TID: must be exactly {TID_LENGTH} lowercase letters/numbers')
     return v
 

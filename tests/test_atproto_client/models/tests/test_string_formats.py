@@ -128,6 +128,30 @@ def test_string_format_validation_with_valid(field_name: str, valid_value: str) 
     assert validated == valid_value
 
 
+@pytest.mark.parametrize(
+    'string_format,valid_value',
+    [
+        (string_formats.Handle, 'alice.bsky.social'),
+        (string_formats.Did, 'did:plc:z72i7hdynmk6r22z27h6tvur'),
+        (string_formats.Nsid, 'app.bsky.feed.post'),
+        (string_formats.Language, 'en'),
+        (string_formats.RecordKey, 'self'),
+        (string_formats.Cid, 'bafyreidfayvfuwqa7qlnopdjiqrxzs6blmoeu4rujcjtnci5beludirz2a'),
+        (string_formats.AtUri, 'at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3jzfcijpj2z2a'),
+        (string_formats.SpaceRef, 'at:space/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.group/default'),
+        (string_formats.DateTime, '2024-01-01T00:00:00Z'),
+        (string_formats.Tid, '3jzfcijpj2z2a'),
+    ],
+)
+def test_string_format_rejects_trailing_newline(string_format: t.Any, valid_value: str) -> None:
+    """A pattern ending in ``$`` also matches before a final newline, which must not be accepted."""
+    SomeTypeAdapter = TypeAdapter(string_format)
+    assert SomeTypeAdapter.validate_python(valid_value, context={_OPT_IN_KEY: True}) == valid_value
+
+    with pytest.raises(ValidationError):
+        SomeTypeAdapter.validate_python(f'{valid_value}\n', context={_OPT_IN_KEY: True})
+
+
 @pytest.mark.parametrize('valid_tid', ['a222222222222', 'j222222222222', 'aaaaaaaaaaaaa', '2222222222222'])
 def test_tid_valid_first_letters(valid_tid: str) -> None:
     """Test that TIDs starting with a-j (high bit of the 64-bit value is 0) are accepted.
