@@ -75,6 +75,7 @@ REDIRECTS = {
     'atproto/atproto_client.models.app.bsky.feed.repost.html': '/models/app/bsky/feed/repost/',
     'atproto/atproto_client.models.app.bsky.feed.search_posts.html': '/models/app/bsky/feed/searchPosts/',
     'atproto/atproto_client.models.app.bsky.feed.search_posts_v2.html': '/models/app/bsky/feed/searchPostsV2/',
+    'atproto/atproto_client.models.app.bsky.feed.search_topics.html': '/models/app/bsky/feed/searchTopics/',
     'atproto/atproto_client.models.app.bsky.feed.send_interactions.html': '/models/app/bsky/feed/sendInteractions/',
     'atproto/atproto_client.models.app.bsky.feed.threadgate.html': '/models/app/bsky/feed/threadgate/',
     'atproto/atproto_client.models.app.bsky.graph.block.html': '/models/app/bsky/graph/block/',

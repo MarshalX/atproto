@@ -66,6 +66,7 @@ ALIASES_DB = {
     'models.AppBskyFeedRepost': 'atproto_client.models.app.bsky.feed.repost',
     'models.AppBskyFeedSearchPosts': 'atproto_client.models.app.bsky.feed.search_posts',
     'models.AppBskyFeedSearchPostsV2': 'atproto_client.models.app.bsky.feed.search_posts_v2',
+    'models.AppBskyFeedSearchTopics': 'atproto_client.models.app.bsky.feed.search_topics',
     'models.AppBskyFeedSendInteractions': 'atproto_client.models.app.bsky.feed.send_interactions',
     'models.AppBskyFeedThreadgate': 'atproto_client.models.app.bsky.feed.threadgate',
     'models.AppBskyGraphBlock': 'atproto_client.models.app.bsky.graph.block',
