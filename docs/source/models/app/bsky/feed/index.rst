@@ -161,6 +161,12 @@ Posts, likes, reposts, threads, and feed generators.
 
       Find posts matching a search query or filters, returning search hits for matching post records.
 
+   .. grid-item-card:: :octicon:`search;1em;sd-mr-1` searchTopics
+      :link: /models/app/bsky/feed/searchTopics
+      :link-type: doc
+
+      Find topic suggestions for a prefix search term.
+
    .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` sendInteractions
       :link: /models/app/bsky/feed/sendInteractions
       :link-type: doc
@@ -202,5 +208,6 @@ Posts, likes, reposts, threads, and feed generators.
    repost </models/app/bsky/feed/repost>
    searchPosts </models/app/bsky/feed/searchPosts>
    searchPostsV2 </models/app/bsky/feed/searchPostsV2>
+   searchTopics </models/app/bsky/feed/searchTopics>
    sendInteractions </models/app/bsky/feed/sendInteractions>
    threadgate </models/app/bsky/feed/threadgate>

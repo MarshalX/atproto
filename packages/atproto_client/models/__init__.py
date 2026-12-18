@@ -73,6 +73,7 @@ if t.TYPE_CHECKING:
     from atproto_client.models.app.bsky.feed import repost as AppBskyFeedRepost
     from atproto_client.models.app.bsky.feed import search_posts as AppBskyFeedSearchPosts
     from atproto_client.models.app.bsky.feed import search_posts_v2 as AppBskyFeedSearchPostsV2
+    from atproto_client.models.app.bsky.feed import search_topics as AppBskyFeedSearchTopics
     from atproto_client.models.app.bsky.feed import send_interactions as AppBskyFeedSendInteractions
     from atproto_client.models.app.bsky.feed import threadgate as AppBskyFeedThreadgate
     from atproto_client.models.app.bsky.graph import block as AppBskyGraphBlock
@@ -680,6 +681,7 @@ __all__ = [
     'AppBskyFeedRepost',
     'AppBskyFeedSearchPosts',
     'AppBskyFeedSearchPostsV2',
+    'AppBskyFeedSearchTopics',
     'AppBskyFeedSendInteractions',
     'AppBskyFeedThreadgate',
     'AppBskyGraphBlock',
@@ -1192,6 +1194,7 @@ class _Ids(_PermissionSetIds):
     AppBskyFeedRepost: str = 'app.bsky.feed.repost'
     AppBskyFeedSearchPosts: str = 'app.bsky.feed.searchPosts'
     AppBskyFeedSearchPostsV2: str = 'app.bsky.feed.searchPostsV2'
+    AppBskyFeedSearchTopics: str = 'app.bsky.feed.searchTopics'
     AppBskyFeedSendInteractions: str = 'app.bsky.feed.sendInteractions'
     AppBskyFeedThreadgate: str = 'app.bsky.feed.threadgate'
     AppBskyGraphBlock: str = 'app.bsky.graph.block'

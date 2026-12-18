@@ -2664,6 +2664,31 @@ class AppBskyFeedNamespace(NamespaceBase):
         )
         return get_response_model(response, models.AppBskyFeedSearchPostsV2.Response)
 
+    def search_topics(
+        self,
+        params: t.Optional[
+            t.Union[models.AppBskyFeedSearchTopics.Params, models.AppBskyFeedSearchTopics.ParamsDict]
+        ] = None,
+        **kwargs: t.Any,
+    ) -> 'models.AppBskyFeedSearchTopics.Response':
+        """Find topic suggestions for a prefix search term. Expected use is for auto-completion during topic selection.
+
+        Args:
+            params: Parameters.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.AppBskyFeedSearchTopics.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        params_model = get_or_create(params, models.AppBskyFeedSearchTopics.Params)
+        response = self._client.invoke_query(
+            'app.bsky.feed.searchTopics', params=params_model, output_encoding='application/json', **kwargs
+        )
+        return get_response_model(response, models.AppBskyFeedSearchTopics.Response)
+
     def send_interactions(
         self,
         data: t.Union[models.AppBskyFeedSendInteractions.Data, models.AppBskyFeedSendInteractions.DataDict],
