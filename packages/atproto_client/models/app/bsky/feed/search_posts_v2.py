@@ -73,6 +73,9 @@ class Params(base.ParamsModelBase):
     thread_root_uri: t.Optional[string_formats.AtUri] = (
         None  #: Include only posts in the thread rooted at this post URI.
     )
+    topics: t.Optional[t.List[te.Annotated[str, Field(min_length=1, max_length=1000)]]] = (
+        None  #: Include posts whose declared topic matches any of these values.
+    )
     until: t.Optional[str] = (
         None  #: Include posts indexed before this timestamp. Defaults to the current time. Can be a datetime, or just an ISO date (YYYY-MM-DD).
     )
@@ -141,6 +144,9 @@ class ParamsDict(t.TypedDict):
     thread_root_uri: te.NotRequired[
         t.Optional[string_formats.AtUri]
     ]  #: Include only posts in the thread rooted at this post URI.
+    topics: te.NotRequired[
+        t.Optional[t.List[te.Annotated[str, Field(min_length=1, max_length=1000)]]]
+    ]  #: Include posts whose declared topic matches any of these values.
     until: te.NotRequired[
         t.Optional[str]
     ]  #: Include posts indexed before this timestamp. Defaults to the current time. Can be a datetime, or just an ISO date (YYYY-MM-DD).

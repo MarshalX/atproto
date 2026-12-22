@@ -11,11 +11,11 @@ Feed.
 .. grid:: 1 2 2 3
    :gutter: 3
 
-   .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getPosts
+   .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` getPosts
       :link: /models/internal/bsky/feed/getPosts
       :link-type: doc
 
-      Get post views for a list of posts (by AT-URI).
+      [NOTE: internal definition, should not be relied on by non-Bluesky services] Get post views for a list of posts by AT-URI for internal services.
 
 .. toctree::
    :hidden:

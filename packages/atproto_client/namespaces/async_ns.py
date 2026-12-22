@@ -1108,7 +1108,7 @@ class AppBskyContactNamespace(AsyncNamespaceBase):
         data: t.Union[models.AppBskyContactSendNotification.Data, models.AppBskyContactSendNotification.DataDict],
         **kwargs: t.Any,
     ) -> 'models.AppBskyContactSendNotification.Response':
-        """System endpoint to send notifications related to contact imports. Requires role authentication.
+        """[DEPRECATION NOTICE: This has been deprecated, use internal.bsky.contact.sendNotification instead] System endpoint to send notifications related to contact imports. Requires internal service authentication.
 
         Args:
             data: Input data.
@@ -2663,6 +2663,31 @@ class AppBskyFeedNamespace(AsyncNamespaceBase):
             'app.bsky.feed.searchPostsV2', params=params_model, output_encoding='application/json', **kwargs
         )
         return get_response_model(response, models.AppBskyFeedSearchPostsV2.Response)
+
+    async def search_topics(
+        self,
+        params: t.Optional[
+            t.Union[models.AppBskyFeedSearchTopics.Params, models.AppBskyFeedSearchTopics.ParamsDict]
+        ] = None,
+        **kwargs: t.Any,
+    ) -> 'models.AppBskyFeedSearchTopics.Response':
+        """Find topic suggestions for a prefix search term. Expected use is for auto-completion during topic selection.
+
+        Args:
+            params: Parameters.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.AppBskyFeedSearchTopics.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        params_model = get_or_create(params, models.AppBskyFeedSearchTopics.Params)
+        response = await self._client.invoke_query(
+            'app.bsky.feed.searchTopics', params=params_model, output_encoding='application/json', **kwargs
+        )
+        return get_response_model(response, models.AppBskyFeedSearchTopics.Response)
 
     async def send_interactions(
         self,
@@ -11536,19 +11561,20 @@ class InternalBskyNamespace(AsyncNamespaceBase):
     def __init__(self, client: 'AsyncXrpcClient') -> None:
         super().__init__(client)
         self.actor = InternalBskyActorNamespace(self._client)
+        self.contact = InternalBskyContactNamespace(self._client)
         self.feed = InternalBskyFeedNamespace(self._client)
 
 
 class InternalBskyActorNamespace(AsyncNamespaceBase):
     async def get_profiles(
         self,
-        params: t.Union[models.InternalBskyActorGetProfiles.Params, models.InternalBskyActorGetProfiles.ParamsDict],
+        data: t.Union[models.InternalBskyActorGetProfiles.Data, models.InternalBskyActorGetProfiles.DataDict],
         **kwargs: t.Any,
     ) -> 'models.InternalBskyActorGetProfiles.Response':
-        """Get detailed profile views of multiple actors, hydrating social proof (known followers) only for a subset of them. Intended for internal service-to-service use.
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Get detailed profile views of multiple actors for internal services, hydrating social proof only for the requested subset.
 
         Args:
-            params: Parameters.
+            data: Input data.
             **kwargs: Arbitrary arguments to HTTP request.
 
         Returns:
@@ -11557,23 +11583,58 @@ class InternalBskyActorNamespace(AsyncNamespaceBase):
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        params_model = get_or_create(params, models.InternalBskyActorGetProfiles.Params)
-        response = await self._client.invoke_query(
-            'internal.bsky.actor.getProfiles', params=params_model, output_encoding='application/json', **kwargs
+        data_model = get_or_create(data, models.InternalBskyActorGetProfiles.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.actor.getProfiles',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
         )
         return get_response_model(response, models.InternalBskyActorGetProfiles.Response)
+
+
+class InternalBskyContactNamespace(AsyncNamespaceBase):
+    async def send_notification(
+        self,
+        data: t.Union[
+            models.InternalBskyContactSendNotification.Data, models.InternalBskyContactSendNotification.DataDict
+        ],
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyContactSendNotification.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Send a contact import notification. Requires internal service authentication.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyContactSendNotification.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyContactSendNotification.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.contact.sendNotification',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyContactSendNotification.Response)
 
 
 class InternalBskyFeedNamespace(AsyncNamespaceBase):
     async def get_posts(
         self,
-        params: t.Union[models.InternalBskyFeedGetPosts.Params, models.InternalBskyFeedGetPosts.ParamsDict],
+        data: t.Union[models.InternalBskyFeedGetPosts.Data, models.InternalBskyFeedGetPosts.DataDict],
         **kwargs: t.Any,
     ) -> 'models.InternalBskyFeedGetPosts.Response':
-        """Get post views for a list of posts (by AT-URI). Intended for internal service-to-service use.
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Get post views for a list of posts by AT-URI for internal services.
 
         Args:
-            params: Parameters.
+            data: Input data.
             **kwargs: Arbitrary arguments to HTTP request.
 
         Returns:
@@ -11582,9 +11643,13 @@ class InternalBskyFeedNamespace(AsyncNamespaceBase):
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        params_model = get_or_create(params, models.InternalBskyFeedGetPosts.Params)
-        response = await self._client.invoke_query(
-            'internal.bsky.feed.getPosts', params=params_model, output_encoding='application/json', **kwargs
+        data_model = get_or_create(data, models.InternalBskyFeedGetPosts.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.feed.getPosts',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
         )
         return get_response_model(response, models.InternalBskyFeedGetPosts.Response)
 

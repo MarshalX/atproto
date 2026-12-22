@@ -17,27 +17,18 @@ if t.TYPE_CHECKING:
 from atproto_client.models import base
 
 
-class Params(base.ParamsModelBase):
-    """Parameters model for :obj:`internal.bsky.feed.getPosts`."""
+class Data(base.DataModelBase):
+    """Input data model for :obj:`internal.bsky.feed.getPosts`."""
 
-    uris: t.List[string_formats.AtUri] = Field(max_length=200)  #: List of post AT-URIs to return hydrated views for.
-    include3p_blocks: te.Annotated[
-        t.Optional[bool],
-        Field(validation_alias='include3pBlocks', serialization_alias='include3pBlocks', alias_priority=2),
-    ] = None  #: Include quoted posts even when the quoting and quoted authors block each other, rather than replacing them with a blocked embed. For service-to-service moderation use only.
-    include_takedowns: t.Optional[bool] = (
-        False  #: Include taken-down posts in the response rather than omitting them. For service-to-service moderation use only.
-    )
+    uris: t.List[string_formats.AtUri] = Field(max_length=200)  #: Uris.
+    moderation_options: t.Optional['models.InternalBskyModerationDefs.ModerationOptions'] = None  #: Moderation options.
 
 
-class ParamsDict(t.TypedDict):
-    uris: t.List[string_formats.AtUri]  #: List of post AT-URIs to return hydrated views for.
-    include3p_blocks: te.NotRequired[
-        t.Optional[bool]
-    ]  #: Include quoted posts even when the quoting and quoted authors block each other, rather than replacing them with a blocked embed. For service-to-service moderation use only.
-    include_takedowns: te.NotRequired[
-        t.Optional[bool]
-    ]  #: Include taken-down posts in the response rather than omitting them. For service-to-service moderation use only.
+class DataDict(t.TypedDict):
+    uris: t.List[string_formats.AtUri]  #: Uris.
+    moderation_options: te.NotRequired[
+        t.Optional['models.InternalBskyModerationDefs.ModerationOptions']
+    ]  #: Moderation options.
 
 
 class Response(base.ResponseModelBase):

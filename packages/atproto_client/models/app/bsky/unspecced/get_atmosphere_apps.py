@@ -49,6 +49,9 @@ class AppCard(base.ModelBase):
     logo: te.Annotated[t.Optional[string_formats.Uri], Field(max_length=4096)] = (
         None  #: The app's logo, using its account avatar when available.
     )
+    overlay_color: te.Annotated[t.Optional[str], Field(max_length=4096)] = (
+        None  #: Hex color (#rrggbb) to show behind the app's avatar.
+    )
     profile: t.Optional['models.AppBskyActorDefs.ProfileViewDetailed'] = (
         None  #: The app's optional Bluesky account profile. Omitted when no profile is configured or the profile is unavailable.
     )

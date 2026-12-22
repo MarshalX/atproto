@@ -25,6 +25,7 @@ class ProfileViewBasic(base.ModelBase):
     handle: string_formats.Handle  #: Handle.
     associated: t.Optional['models.AppBskyActorDefs.ProfileAssociated'] = None  #: Associated.
     avatar: t.Optional[string_formats.Uri] = None  #: Avatar.
+    banner: t.Optional[string_formats.Uri] = None  #: Banner.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
     debug: t.Optional['UnknownType'] = None  #: Debug information for internal development.
     display_name: te.Annotated[t.Optional[str], Field(max_length=640)] = None  #: Display name.
@@ -46,6 +47,7 @@ class ProfileView(base.ModelBase):
     handle: string_formats.Handle  #: Handle.
     associated: t.Optional['models.AppBskyActorDefs.ProfileAssociated'] = None  #: Associated.
     avatar: t.Optional[string_formats.Uri] = None  #: Avatar.
+    banner: t.Optional[string_formats.Uri] = None  #: Banner.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
     debug: t.Optional['UnknownType'] = None  #: Debug information for internal development.
     description: te.Annotated[t.Optional[str], Field(max_length=2560)] = None  #: Description.
