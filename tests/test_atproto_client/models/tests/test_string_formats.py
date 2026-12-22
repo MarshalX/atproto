@@ -297,3 +297,39 @@ def test_at_identifier_type(
         get_or_create({'at_identifier': invalid_data[string_format_name]}, FooModel, strict_string_format=True)
     assert 'Invalid handle' in str(exc_info.value)
     assert 'Invalid DID' in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    'valid_uri',
+    [
+        'https://example.com/path?query=1#fragment',
+        'https://example.com/a%20b',
+        'did:plc:asdf123',
+        'mailto:user@example.com',
+    ],
+)
+def test_uri_valid(valid_uri: str) -> None:
+    """Test that URIs with and without an authority are accepted."""
+    UriTypeAdapter = TypeAdapter(string_formats.Uri)
+    assert UriTypeAdapter.validate_python(valid_uri, context={_OPT_IN_KEY: True}) == valid_uri
+
+
+@pytest.mark.parametrize(
+    'invalid_uri',
+    [
+        'https://example.com/path\n',
+        'https://example.com/path\r\n',
+        '\nhttps://example.com',
+        'https://exa\nmple.com',
+        'https://example.com/a\tb',
+        'https://example.com/a b',
+        'https://example.com/a\u00a0b',
+    ],
+)
+def test_uri_rejects_whitespace(invalid_uri: str) -> None:
+    """Test that whitespace is rejected anywhere in a URI."""
+    UriTypeAdapter = TypeAdapter(string_formats.Uri)
+    assert UriTypeAdapter.validate_python(invalid_uri) == invalid_uri
+
+    with pytest.raises(ValidationError, match='not contain whitespace'):
+        UriTypeAdapter.validate_python(invalid_uri, context={_OPT_IN_KEY: True})

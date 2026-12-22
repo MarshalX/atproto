@@ -529,7 +529,7 @@ def validate_uri(v: str, _: ValidationInfo) -> str:
 
     - Max 8KB length
 
-    - No spaces allowed
+    - No whitespace allowed
 
     - Must follow RFC-3986 format
 
@@ -542,8 +542,8 @@ def validate_uri(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If URI format is invalid
     """
-    if len(v) >= MAX_URI_LENGTH or ' ' in v:
-        raise ValueError(f'Invalid URI: must be under {MAX_URI_LENGTH} chars and not contain spaces')
+    if len(v) >= MAX_URI_LENGTH or re.search(r'\s', v):
+        raise ValueError(f'Invalid URI: must be under {MAX_URI_LENGTH} chars and not contain whitespace')
     parsed = urlparse(v)
     if not (
         parsed.scheme
