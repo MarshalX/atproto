@@ -73,6 +73,7 @@ if t.TYPE_CHECKING:
     from atproto_client.models.app.bsky.feed import repost as AppBskyFeedRepost
     from atproto_client.models.app.bsky.feed import search_posts as AppBskyFeedSearchPosts
     from atproto_client.models.app.bsky.feed import search_posts_v2 as AppBskyFeedSearchPostsV2
+    from atproto_client.models.app.bsky.feed import search_topics as AppBskyFeedSearchTopics
     from atproto_client.models.app.bsky.feed import send_interactions as AppBskyFeedSendInteractions
     from atproto_client.models.app.bsky.feed import threadgate as AppBskyFeedThreadgate
     from atproto_client.models.app.bsky.graph import block as AppBskyGraphBlock
@@ -455,7 +456,9 @@ if t.TYPE_CHECKING:
     )
     from atproto_client.models.com.germnetwork import declaration as ComGermnetworkDeclaration
     from atproto_client.models.internal.bsky.actor import get_profiles as InternalBskyActorGetProfiles
+    from atproto_client.models.internal.bsky.contact import send_notification as InternalBskyContactSendNotification
     from atproto_client.models.internal.bsky.feed import get_posts as InternalBskyFeedGetPosts
+    from atproto_client.models.internal.bsky.moderation import defs as InternalBskyModerationDefs
     from atproto_client.models.network.bsky.jetstream import get_block as NetworkBskyJetstreamGetBlock
     from atproto_client.models.network.bsky.jetstream import get_segment as NetworkBskyJetstreamGetSegment
     from atproto_client.models.network.bsky.jetstream import (
@@ -680,6 +683,7 @@ __all__ = [
     'AppBskyFeedRepost',
     'AppBskyFeedSearchPosts',
     'AppBskyFeedSearchPostsV2',
+    'AppBskyFeedSearchTopics',
     'AppBskyFeedSendInteractions',
     'AppBskyFeedThreadgate',
     'AppBskyGraphBlock',
@@ -978,7 +982,9 @@ __all__ = [
     'ComAtprotoTempRevokeAccountCredentials',
     'ComGermnetworkDeclaration',
     'InternalBskyActorGetProfiles',
+    'InternalBskyContactSendNotification',
     'InternalBskyFeedGetPosts',
+    'InternalBskyModerationDefs',
     'NetworkBskyJetstreamGetBlock',
     'NetworkBskyJetstreamGetSegment',
     'NetworkBskyJetstreamGetZstdDictionary',
@@ -1192,6 +1198,7 @@ class _Ids(_PermissionSetIds):
     AppBskyFeedRepost: str = 'app.bsky.feed.repost'
     AppBskyFeedSearchPosts: str = 'app.bsky.feed.searchPosts'
     AppBskyFeedSearchPostsV2: str = 'app.bsky.feed.searchPostsV2'
+    AppBskyFeedSearchTopics: str = 'app.bsky.feed.searchTopics'
     AppBskyFeedSendInteractions: str = 'app.bsky.feed.sendInteractions'
     AppBskyFeedThreadgate: str = 'app.bsky.feed.threadgate'
     AppBskyGraphBlock: str = 'app.bsky.graph.block'
@@ -1502,7 +1509,9 @@ class _Ids(_PermissionSetIds):
     ComAtprotoTempRevokeAccountCredentials: str = 'com.atproto.temp.revokeAccountCredentials'
     ComGermnetworkDeclaration: str = 'com.germnetwork.declaration'
     InternalBskyActorGetProfiles: str = 'internal.bsky.actor.getProfiles'
+    InternalBskyContactSendNotification: str = 'internal.bsky.contact.sendNotification'
     InternalBskyFeedGetPosts: str = 'internal.bsky.feed.getPosts'
+    InternalBskyModerationDefs: str = 'internal.bsky.moderation.defs'
     NetworkBskyJetstreamGetBlock: str = 'network.bsky.jetstream.getBlock'
     NetworkBskyJetstreamGetSegment: str = 'network.bsky.jetstream.getSegment'
     NetworkBskyJetstreamGetZstdDictionary: str = 'network.bsky.jetstream.getZstdDictionary'

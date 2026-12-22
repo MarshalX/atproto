@@ -15,6 +15,7 @@
         },
         "pronouns": { "type": "string" },
         "avatar": { "type": "string", "format": "uri" },
+        "banner": { "type": "string", "format": "uri" },
         "associated": { "type": "ref", "ref": "#profileAssociated" },
         "viewer": { "type": "ref", "ref": "#viewerState" },
         "labels": {
@@ -48,6 +49,7 @@
           "maxLength": 2560
         },
         "avatar": { "type": "string", "format": "uri" },
+        "banner": { "type": "string", "format": "uri" },
         "associated": { "type": "ref", "ref": "#profileAssociated" },
         "indexedAt": { "type": "string", "format": "datetime" },
         "createdAt": { "type": "string", "format": "datetime" },

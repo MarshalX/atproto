@@ -51,7 +51,7 @@ Contact discovery between actors.
       :link: /models/app/bsky/contact/sendNotification
       :link-type: doc
 
-      System endpoint to send notifications related to contact imports.
+      [DEPRECATION NOTICE: This has been deprecated, use internal.bsky.contact.sendNotification instead] System endpoint to send notifications related to contact imports.
 
    .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` startPhoneVerification
       :link: /models/app/bsky/contact/startPhoneVerification

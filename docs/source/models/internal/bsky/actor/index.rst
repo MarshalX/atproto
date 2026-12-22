@@ -11,11 +11,11 @@ Internal actor endpoints.
 .. grid:: 1 2 2 3
    :gutter: 3
 
-   .. grid-item-card:: :octicon:`search;1em;sd-mr-1` getProfiles
+   .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` getProfiles
       :link: /models/internal/bsky/actor/getProfiles
       :link-type: doc
 
-      Get detailed profile views of multiple actors, hydrating social proof (known followers) only for a subset of them.
+      [NOTE: internal definition, should not be relied on by non-Bluesky services] Get detailed profile views of multiple actors for internal services, hydrating social proof only for the requested subset.
 
 .. toctree::
    :hidden:
