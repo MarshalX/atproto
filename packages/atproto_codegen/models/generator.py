@@ -28,6 +28,7 @@ from atproto_codegen.record_templates import (
     RECORD_LIST_RESPONSE_MODEL_TEMPLATE,
 )
 from atproto_codegen.utils import (
+    RESERVED_CLASS_NAMES,
     append_code,
     camel_case_split,
     capitalize_first_symbol,
@@ -40,10 +41,11 @@ from atproto_codegen.utils import (
     get_module_path_parts,
     get_record_model_name,
     join_code,
+    normalize_name,
     resolve_ref,
+    to_comment_text,
     to_docstring_text,
     to_identifier,
-    to_one_line,
     to_pascal_case,
     write_code,
 )
@@ -472,15 +474,15 @@ def _add_dot_to_end_if_not_exist(description: str) -> str:
 
 def _get_def_comment(name: str, description: t.Optional[str]) -> str:
     """Return the one-line description of a definition, made up from its name if it has none."""
-    description = to_one_line(description or '')
-    return description or gen_description_by_camel_case_name(name)
+    description = to_comment_text(description or '')
+    return description or to_comment_text(gen_description_by_camel_case_name(name)) or 'No description'
 
 
 def _get_field_docstring(field_name: str, field_type: _FieldTypeDef) -> str:
     field_desc = capitalize_first_symbol(_get_def_comment(field_name, field_type.description))
 
     if isinstance(field_type, models.LexArray) and field_type.items.description:
-        items_desc = capitalize_first_symbol(to_one_line(field_type.items.description))
+        items_desc = capitalize_first_symbol(to_comment_text(field_type.items.description))
         if items_desc:
             field_desc = f'{_add_dot_to_end_if_not_exist(field_desc)} {items_desc}'
 
@@ -518,22 +520,23 @@ def _get_python_reserved_names() -> t.Sequence[str]:
     return keyword.kwlist
 
 
-#: Names the generated modules import. A field of the same name would shadow them in the class body.
-_MODULE_RESERVED_NAMES = frozenset({'base', 'bytes_type', 'models', 'string_formats', 't', 'te', 'unknown_union'})
+#: Names that annotations use. A field of the same name would replace them in the class body with its default,
+#: and pydantic evaluates a string that it finds in place of a type.
+_ANNOTATION_NAMES = frozenset(
+    {'base', 'bool', 'bytes_type', 'int', 'models', 'str', 'string_formats', 't', 'te', 'unknown_union'}
+)
 
 _TYPE_PROPERTY = '$type'
 _FIELD_PREFIX = 'field'
 
 
 def _is_reserved_variable_name(name: str) -> bool:
-    return (
-        name in _get_pydantic_reserved_names() or name in _get_python_reserved_names() or name in _MODULE_RESERVED_NAMES
-    )
+    return name in _get_pydantic_reserved_names() or name in _get_python_reserved_names() or name in _ANNOTATION_NAMES
 
 
 def _get_field_name(property_name: str) -> str:
     """Return the attribute name a lexicon property is generated as."""
-    name = to_identifier(convert_camel_case_to_snake_case(property_name)).rstrip('_')
+    name = to_identifier(convert_camel_case_to_snake_case(normalize_name(property_name))).rstrip('_')
     if not name or name.startswith('_'):
         # a leading underscore makes a private attribute out of a pydantic field
         name = f'{_FIELD_PREFIX}{name}'
@@ -705,7 +708,7 @@ def _register_inline_model(
     """Queue an inline object for generation and return the path to its model."""
     registered = _inline_models.setdefault(nsid, {})
     if requested_name not in registered:
-        taken = {model.name for model in registered.values()} | _MODULE_CLASS_NAMES
+        taken = {model.name for model in registered.values()} | _MODULE_CLASS_NAMES | RESERVED_CLASS_NAMES
         taken.update(get_def_model_name(def_name, nsid) for def_name in builder.get_defs(nsid))
 
         name = requested_name

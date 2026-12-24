@@ -5,6 +5,7 @@ import subprocess
 import sys
 import sysconfig
 import typing as t
+import unicodedata
 from functools import cache
 from pathlib import Path
 
@@ -114,14 +115,22 @@ def _write_code(filepath: Path, code: str, *, append: bool = False) -> None:
         f.write(code)
 
 
+def normalize_name(name: str) -> str:
+    """Bring a lexicon name to the form in which Python compares identifiers.
+
+    Checks against reserved names need it: Python reads some other characters as plain letters.
+    """
+    return unicodedata.normalize('NFKC', name)
+
+
 def to_identifier(name: str) -> str:
     """Turn a lexicon name into a valid Python identifier that is not a keyword.
 
-    Mirrored by ``atproto_client.models.models_loader._to_module_name``, which locates the generated
+    Mirrored for NSIDs by ``atproto_client.models.models_loader._to_module_name``, which locates the generated
     modules at runtime. Keep the two in sync!
     """
-    identifier = re.sub(r'\W', '_', name)
-    if not identifier or identifier[0].isdigit():
+    identifier = ''.join(char if f'_{char}'.isidentifier() else '_' for char in normalize_name(name))
+    if not identifier[:1].isidentifier():
         identifier = f'_{identifier}'
     if keyword.iskeyword(identifier):
         identifier = f'{identifier}_'
@@ -135,14 +144,16 @@ def to_pascal_case(parts: t.Iterable[str]) -> str:
     return ''.join(word.capitalize() for word in words)
 
 
-def to_one_line(text: str) -> str:
-    """Collapse whitespace so that the text can not leave the comment it is written into."""
-    return ' '.join(text.split())
+def to_comment_text(text: str) -> str:
+    """Make the text safe to place after ``#``, where it neither ends the comment nor starts a directive of the docs."""
+    line = ' '.join(text.split())
+    line = ''.join(char for char in line if unicodedata.category(char) not in _CONTROL_AND_SURROGATE)
+    return f'\\{line}' if line.startswith('..') else line
 
 
 def to_docstring_text(text: str) -> str:
     """Make the text safe to place between triple double quotes."""
-    return to_one_line(text).replace('\\', '\\\\').replace('"""', '\\"\\"\\"')
+    return to_comment_text(text).replace('\\', '\\\\').replace('"""', '\\"\\"\\"')
 
 
 def get_module_path_parts(nsid: NSID) -> t.List[str]:
@@ -233,8 +244,10 @@ def capitalize_first_symbol(string: str) -> str:
     return string
 
 
+_CONTROL_AND_SURROGATE = frozenset({'Cc', 'Cs'})
+
 #: Names every generated model module resolves annotations with. A class of the same name would replace them.
-_RESERVED_CLASS_NAMES = frozenset({'BlobRef', 'CIDType', 'Field', 'UnknownInputType', 'UnknownType'})
+RESERVED_CLASS_NAMES = frozenset({'BlobRef', 'CIDType', 'Field', 'UnknownInputType', 'UnknownType'})
 
 
 _RECORD_CLASS_NAMES = frozenset({'Record', 'GetRecordResponse', 'ListRecordsResponse', 'CreateRecordResponse'})
@@ -256,8 +269,11 @@ def get_def_model_name(method_name: str, nsid: t.Optional[NSID] = None) -> str:
         method_name: Name of the definition.
         nsid: Lexicon of the definition. Given, the name is kept apart from the classes its module defines.
     """
-    name = to_identifier(capitalize_first_symbol(method_name))
-    if name in _RESERVED_CLASS_NAMES:
+    name = to_identifier(capitalize_first_symbol(normalize_name(method_name)))
+    if name.startswith('__'):
+        # such names configure the module itself
+        name = f'{_DEF_SUFFIX}{name}'
+    if name in RESERVED_CLASS_NAMES:
         name = f'{name}_'
 
     main = builder.get_defs(nsid).get('main') if nsid is not None else None
