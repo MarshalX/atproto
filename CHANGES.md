@@ -1,5 +1,35 @@
 # Change Log
 
+## Version 0.0.76
+
+**24.12.2026**
+
+**🔒 [Spaces](https://atproto.blue/guides/spaces/): `SpaceClient` reads and writes permissioned data, the records that only the accounts a space admits can read. Verified, with credentials renewed for you, sync and async. In beta, like the protocol**
+
+**🚗 Repo sync for `CAR`: keep a saved repository up to date with `CAR.diff` and `CAR.apply` instead of downloading it again, with every update verified**
+
+**❗ Breaking changes**
+
+* `CID` is no longer equal to its string; compare with `CID(s)` by [@MarshalX](https://github.com/MarshalX) in [#781](https://github.com/MarshalX/atproto/pull/781)
+* Remove `CID.from_decoded_bytes` and the `CID(version=..., ...)` constructor by [@MarshalX](https://github.com/MarshalX) in [#781](https://github.com/MarshalX/atproto/pull/781)
+* Rename fields `str`, `int` and `bool` of generated packages to `str_`, `int_` and `bool_` by [@MarshalX](https://github.com/MarshalX) in [#793](https://github.com/MarshalX/atproto/pull/793)
+
+**What's Changed**
+
+* Add Spaces support for permissioned data: `SpaceClient`, `SpaceManager` and `SpaceReader` by [@MarshalX](https://github.com/MarshalX) in [#782](https://github.com/MarshalX/atproto/pull/782)
+* Add repo sync and verified record reads to `CAR` by [@MarshalX](https://github.com/MarshalX) in [#786](https://github.com/MarshalX/atproto/pull/786)
+* Add `mime_type` argument to `upload_blob` by [@MarshalX](https://github.com/MarshalX) in [#785](https://github.com/MarshalX/atproto/pull/785)
+* Use the native `CID` type of libipld 4.0: DAG-CBOR links decode to `CID`, and firehose parsing is about 33% faster by [@MarshalX](https://github.com/MarshalX) in [#781](https://github.com/MarshalX/atproto/pull/781)
+* Allow SDK usage with `cryptography` up to v51 by [@itzzdev09](https://github.com/itzzdev09) in [#783](https://github.com/MarshalX/atproto/pull/783)
+* Spotlight Atmosphere lexicons in the README and docs by [@MarshalX](https://github.com/MarshalX) in [#778](https://github.com/MarshalX/atproto/pull/778)
+* Add independence disclaimer to docs footer by [@MarshalX](https://github.com/MarshalX) in [#788](https://github.com/MarshalX/atproto/pull/788)
+* Update lexicons: add `app.bsky.feed.searchTopics`, `app.bsky.feed.getPostVersions`, `app.bsky.unspecced.getAtmosphereRecommendations` and more; remove `app.bsky.unspecced.getAtmosphereTimeline` by [@MarshalX](https://github.com/MarshalX) in [#780](https://github.com/MarshalX/atproto/pull/780), [#784](https://github.com/MarshalX/atproto/pull/784), [#787](https://github.com/MarshalX/atproto/pull/787), [#789](https://github.com/MarshalX/atproto/pull/789) and [#791](https://github.com/MarshalX/atproto/pull/791)
+* Fix the code generator running text of lexicons as code by [@MarshalX](https://github.com/MarshalX) in [#793](https://github.com/MarshalX/atproto/pull/793)
+* Fix `verify_signature` accepting signatures padded with leading zero bytes by [@MarshalX](https://github.com/MarshalX) in [#786](https://github.com/MarshalX/atproto/pull/786)
+* Fix blob uploads with OAuth scopes by [@MarshalX](https://github.com/MarshalX) in [#785](https://github.com/MarshalX/atproto/pull/785)
+* Fix strict string format validation accepting trailing newlines by [@itzzdev09](https://github.com/itzzdev09) in [#790](https://github.com/MarshalX/atproto/pull/790)
+* Fix strict URI validation accepting whitespace by [@MarshalX](https://github.com/MarshalX) in [#792](https://github.com/MarshalX/atproto/pull/792)
+
 ## Version 0.0.75
 
 **14.11.2026**
