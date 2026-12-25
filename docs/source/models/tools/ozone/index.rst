@@ -23,11 +23,11 @@ Ozone, the moderation tooling of the network.
 
       Account hosting history.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` inbox
+   .. grid-item-card:: :octicon:`inbox;1em;sd-mr-1` inbox
       :link: /models/tools/ozone/inbox/index
       :link-type: doc
 
-      Inbox.
+      Reports, appeals, and notifications of a user of a moderation service.
 
    .. grid-item-card:: :octicon:`shield;1em;sd-mr-1` moderation
       :link: /models/tools/ozone/moderation/index

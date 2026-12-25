@@ -1,3 +1,8 @@
+---
+description: "Write your first Bluesky bot in Python: log in with an app password, send a post with a link, like it, and read a timeline. Sync and async examples."
+seo_title: "Bluesky API in Python: quickstart with the atproto SDK"
+---
+
 # Quickstart
 
 Log in, post, and read something back. Five minutes.

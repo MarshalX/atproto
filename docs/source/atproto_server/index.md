@@ -1,3 +1,7 @@
+---
+description: "Reference of the AT Protocol server toolkit for Python: XrpcServer, AsyncXrpcServer, authentication, feed generators and labelers."
+---
+
 # Server
 
 The service side of the SDK: XRPC servers for any lexicon, authentication of the calls that arrive, and ready-made feed generators and labelers.

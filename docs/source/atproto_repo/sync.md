@@ -1,3 +1,7 @@
+---
+description: "Follow AT Protocol repositories in Python: verify every commit of the firehose, detect gaps, and download a repository again when needed."
+---
+
 # Following repositories
 
 A tracker turns events of a firehose into verified changes of records. It remembers the state of every repository, notices gaps, and fetches a repository again to close them.

@@ -1,3 +1,8 @@
+---
+description: "Index Bluesky and AT Protocol records with Python: handlers for creates, updates and deletes from Jetstream, a verified firehose or Tap, with retries and saved positions."
+seo_title: "Build a Bluesky indexer in Python"
+---
+
 # Building an indexer
 
 An indexer keeps your own database in step with the network: it calls your functions for every record that is created, updated or deleted, and for every account that changes. Feed generators, search engines, bots and app views are built on one.

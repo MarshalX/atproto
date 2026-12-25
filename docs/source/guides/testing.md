@@ -1,3 +1,8 @@
+---
+description: "Test Bluesky bots, firehose consumers and XRPC servers in Python without a network: a PDS in memory, accounts, expired sessions and events."
+seo_title: "Test Bluesky bots in Python without a network"
+---
+
 # Testing without a network
 
 `atproto_testing` contains a PDS that lives in the memory of your test. Bots, scripts and firehose consumers run against it with the clients you already use, and no request leaves the process.

@@ -1,3 +1,7 @@
+---
+description: "Reference of AT Protocol cryptography in Python: verification of signatures, did:key with P-256 and secp256k1, multibase, JWK and JWS."
+---
+
 # Crypto
 
 Signature verification and key parsing. This package exists so that a service can check that a request really came from the account that claims to have sent it: you resolve the issuer's signing key from its DID document, and verify the signature against it.

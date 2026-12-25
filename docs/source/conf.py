@@ -10,11 +10,16 @@
 # add these directories to sys.path here. If the directory is relative to the
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 
+import html
+import json
 import os
 import sys
 import typing as t
 from pathlib import Path
+from urllib.parse import urljoin
 
+from docutils import nodes
+from sphinx import addnodes
 from sphinxawesome_theme.postprocess import Icons
 
 if t.TYPE_CHECKING:
@@ -54,6 +59,7 @@ extensions = [
     'myst_parser',
     'sphinxcontrib.autodoc_pydantic',
     'sphinxcontrib.googleanalytics',
+    'sphinx_llm.txt',
 ]
 
 templates_path = ['_templates']
@@ -152,6 +158,9 @@ html_permalinks_icon = Icons.permalinks_icon
 html_css_files = [
     'css/custom.css',
 ]
+html_js_files = [
+    ('js/copy-page.js', {'defer': 'defer'}),
+]
 
 html_theme_options = {
     'show_prev_next': True,
@@ -222,6 +231,16 @@ html_theme_options = {
 # -- Sitemap ---------------------------------------------------
 sitemap_locales = [None]
 sitemap_url_scheme = '{link}'
+sitemap_excludes = ['llms-txt/', 'search/', 'genindex/']
+
+# -- llms.txt and a Markdown copy of every page, such as /guides/firehose.md ----
+llms_txt_override_source = 'llms-txt'
+llms_txt_suffix_mode = 'url-suffix'
+llms_txt_nested_enabled = False
+llms_txt_full_build = True
+# most of the reference is generated from lexicons, which would make up most of llms-full.txt
+llms_txt_exclude = ['models/*/**', 'atproto_client/namespace', 'change_log']
+LLMS_MARKDOWN_BUILDER = 'llms-markdown'
 
 # -- Favicons ---------------------------------------------------
 favicons = [
@@ -253,16 +272,24 @@ favicons = [
 # -- Read The docs ---------------------------------------------------
 
 # Define the canonical URL if you are using a custom domain on Read the Docs
-html_baseurl = os.environ.get('READTHEDOCS_CANONICAL_URL', 'https://atproto.blue/')
+SITE_URL = 'https://atproto.blue/'
+html_baseurl = os.environ.get('READTHEDOCS_CANONICAL_URL', SITE_URL)
 
 # Tell Jinja2 templates the build is running on Read the Docs
 if os.environ.get('READTHEDOCS', '') == 'True':
     html_context = {'READTHEDOCS': True}
 
 # -- OpenGraph ---------------------------------------------------
-ogp_site_url = 'https://atproto.blue/'
-# Social preview of GitHub Repo. I guess it's lifetime link until edit/delete action,
-ogp_image = 'https://repository-images.githubusercontent.com/569485568/9d743322-10a2-4290-9a05-a88348cce2b6'
+ogp_site_url = SITE_URL
+ogp_image = f'{SITE_URL}_static/img/og-image.png'
+ogp_image_alt = 'The AT Protocol SDK for Python'
+ogp_custom_meta_tags = (
+    '<meta property="og:locale" content="en_US">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta property="og:image:width" content="1280">',
+    '<meta property="og:image:height" content="640">',
+)
+ogp_social_cards = {'enable': False}
 ogp_type = 'article'
 ogp_enable_meta_description = True
 
@@ -315,6 +342,138 @@ def disable_search_index(app: 'Sphinx') -> None:
 
     if isinstance(app.builder, StandaloneHTMLBuilder):
         app.builder.search = False
+
+
+def _get_first_paragraph(node: nodes.Node) -> str:
+    for child in node.children:
+        text = ' '.join(child.astext().split()) if isinstance(child, nodes.paragraph) else ''
+        if text and not text.startswith('Bases: '):
+            return text if text.endswith(('.', '!', '?')) else f'{text}.'
+
+    return ''
+
+
+def _describe_reference(pagename: str, title: str, doctree: nodes.document) -> str:
+    """Describe a page of the reference by its first words, or by the docstring of its first object."""
+    section = next(iter(doctree.findall(nodes.section)), doctree)
+    objects = (desc[-1] for desc in doctree.findall(addnodes.desc) if desc['domain'] == 'py')
+    text = _get_first_paragraph(section) or next(filter(None, map(_get_first_paragraph, objects)), '')
+    if len(text) > 200:
+        text = f'{text[:200].rsplit(" ", 1)[0]}...'
+
+    suffix = 'Reference of the AT Protocol (Bluesky) SDK for Python.'
+    # modules of the SDK itself lie directly in `models`
+    if pagename.startswith('models/') and pagename.count('/') > 1:
+        suffix = 'Typed Python models of this AT Protocol lexicon.'
+
+    return f'{title}: {text} {suffix}' if text else f'{title}. {suffix}'
+
+
+def _get_structured_data(
+    pagename: str, page_url: str, title: str, description: str, parents: t.List[t.Dict[str, str]]
+) -> t.Dict[str, t.Any]:
+    """Describe the main page as a library in JSON-LD, and any other page by its breadcrumbs."""
+    if pagename == master_doc:
+        return {
+            '@context': 'https://schema.org',
+            '@type': 'SoftwareSourceCode',
+            'name': 'atproto',
+            'alternateName': [project, 'The AT Protocol SDK for Python', 'Bluesky SDK for Python'],
+            'description': description,
+            'url': SITE_URL,
+            'codeRepository': 'https://github.com/MarshalX/atproto',
+            'programmingLanguage': 'Python',
+            'license': 'https://opensource.org/license/mit',
+            'inLanguage': language,
+            'author': {'@type': 'Person', 'name': 'Ilya (Marshal)', 'url': 'https://github.com/MarshalX'},
+        }
+
+    crumbs = [(project, SITE_URL)]
+    crumbs.extend(
+        (nodes.unescape(html.unescape(parent['title'])), urljoin(page_url, parent['link'])) for parent in parents
+    )
+    crumbs.append((title, page_url))
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': [
+            {'@type': 'ListItem', 'position': position, 'name': name, 'item': url}
+            for position, (name, url) in enumerate(crumbs, 1)
+        ],
+    }
+
+
+def add_page_metadata(
+    app: 'Sphinx',
+    pagename: str,
+    _templatename: str,
+    context: t.Dict[str, t.Any],
+    doctree: t.Optional[nodes.document],
+) -> None:
+    """Add the description, the title and JSON-LD for search engines and link previews.
+
+    ``description`` and ``seo_title`` come from the front matter of the page.
+    """
+    if doctree is None:
+        return
+
+    meta: t.Dict[str, str] = context['meta'] or {}
+    context['meta'] = meta
+
+    heading = html.unescape(nodes.unescape(context.get('title', project)))
+    description = meta.get('description') or _describe_reference(pagename, heading, doctree)
+    title = meta.get('seo_title') or heading
+    if meta.get('seo_title'):
+        meta['og:title'] = title
+        context['seo_title'] = title
+
+    meta['og:description'] = description
+
+    page_url = urljoin(SITE_URL, app.builder.get_target_uri(pagename))
+    structured_data = _get_structured_data(pagename, page_url, title, description, context.get('parents') or [])
+    escaped_data = json.dumps(structured_data, ensure_ascii=False).replace('</', '<\\/')
+
+    metatags: str = context['metatags']
+    context['metatags'] = (
+        f'{metatags}'
+        f'<meta name="description" content="{html.escape(description)}" />\n'
+        f'<script type="application/ld+json">{escaped_data}</script>\n'
+    )
+
+
+def _get_design_components(root: nodes.Element, component: str) -> t.List[nodes.container]:
+    return [node for node in root.findall(nodes.container) if node.get('design_component') == component]
+
+
+def _flatten_card(card: nodes.container) -> t.List[nodes.Node]:
+    """Turn a card into its title, which is a link, and its text."""
+    title = next(iter(_get_design_components(card, 'card-title')), None)
+    links = [node for node in card.findall(nodes.reference) if 'sd-stretched-link' in node['classes']]
+
+    label: nodes.Element = nodes.strong(text=title.astext().strip() if title else '')
+    if links:
+        target = {key: links[0][key] for key in ('refuri', 'refid', 'internal') if key in links[0]}
+        label = nodes.reference('', '', label, **target)
+
+    body = next(iter(_get_design_components(card, 'card-body')), None)
+    text = [child.deepcopy() for child in body.children if child is not title] if body else []
+    return [nodes.paragraph('', '', label), *text]
+
+
+def simplify_for_markdown(app: 'Sphinx', doctree: nodes.document, _docname: str) -> None:
+    """Simplify the nodes that the Markdown builder of llms.txt loses or cannot write."""
+    if app.builder.name != LLMS_MARKDOWN_BUILDER:
+        return
+
+    for node in [node for kind in (nodes.raw, nodes.meta, addnodes.toctree) for node in doctree.findall(kind)]:
+        if node.parent is not None:
+            node.parent.remove(node)
+    for abbreviation in list(doctree.findall(nodes.abbreviation)):
+        abbreviation.replace_self(nodes.Text(abbreviation.astext()))
+    for caption in list(doctree.findall(nodes.caption)):
+        caption.replace_self(nodes.paragraph('', '', nodes.literal(text=caption.astext())))
+    for card in _get_design_components(doctree, 'card'):
+        card.replace_self(_flatten_card(card))
 
 
 def prepare_model_modules(_app: 'Sphinx') -> None:
@@ -386,6 +545,9 @@ def setup(app: 'Sphinx') -> None:
     # around Napoleon, which connects at the default priority
     app.connect('autodoc-process-docstring', stash_inline_docs, priority=400)
     app.connect('autodoc-process-docstring', restore_inline_docs, priority=600)
+    app.connect('doctree-resolved', simplify_for_markdown)
+    # before the OpenGraph extension, which connects at the default priority
+    app.connect('html-page-context', add_page_metadata, priority=400)
     app.connect('build-finished', scope_pygments_to_theme)
     app.connect('doctree-read', resolve_internal_aliases)
     app.connect('missing-reference', resolve_intersphinx_aliases)

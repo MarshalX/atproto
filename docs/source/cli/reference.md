@@ -1,3 +1,7 @@
+---
+description: "Python API of the code generator behind the atp command: configuration, generators of models, namespaces and clients, errors and formatting."
+---
+
 # Code generator reference
 
 The API behind the [`atp` CLI](index.md). Reach for this when generation is a step in a build script rather than something you type, or when you want to know exactly what a flag does.

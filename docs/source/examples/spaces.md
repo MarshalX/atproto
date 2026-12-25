@@ -1,3 +1,8 @@
+---
+description: "A Python example of AT Protocol Spaces: private bookmarks in a personal space. In beta."
+seo_title: "AT Protocol Spaces example in Python"
+---
+
 # Spaces
 
 Records with an access perimeter, kept apart from the public repository. For the prose on scopes, members, verification and syncing a space, see [Spaces](../guides/spaces.md).

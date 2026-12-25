@@ -1,3 +1,7 @@
+---
+description: "Reference of the Python indexer of AT Protocol records: Indexer, its events, and the sources JetstreamSource, VerifiedFirehose and TapSource."
+---
+
 # Indexer
 
 Calls your functions for the records and accounts of the network. It keeps the events of one account in order, retries functions that fail, and remembers its position between runs. See [Building an indexer](../guides/indexer.md).

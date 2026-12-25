@@ -1,0 +1,31 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "The AT Protocol SDK for Python",
+  "description": "Python SDK for the AT Protocol and Bluesky: typed clients, OAuth, Firehose and Jetstream, XRPC servers, feed generators, labelers and indexers. Sync and async.",
+  "folders": [
+    "docs/source",
+    "examples"
+  ],
+  "excludeFolders": [
+    "docs/source/_static",
+    "docs/source/_templates",
+    "docs/source/models"
+  ],
+  "excludeFiles": [
+    "llms-txt.md",
+    "change_log.md",
+    "licence.md",
+    "security.md"
+  ],
+  "rules": [
+    "Install with `pip install atproto`, import from `atproto`. Import servers, indexers, repositories and testing tools from `atproto_server`, `atproto_indexer`, `atproto_repo` and `atproto_testing`: they come with the same package.",
+    "Sync code uses `Client`, async code uses `AsyncClient`. The methods are the same, async ones are awaited.",
+    "Log in with an app password from an environment variable: `client.login(handle, app_password)`. For users of an application, use OAuth.",
+    "Logins are rate limited. Save `client.export_session_string()` and pass it as `client.login(session_string=...)`.",
+    "Every method of the protocol is available by its NSID in snake_case: `client.app.bsky.graph.get_follows(models.AppBskyGraphGetFollows.Params(actor=handle))`. A dict with the same fields works too.",
+    "Models are named after the NSID: `models.AppBskyFeedPost.Record`. Fields are in snake_case.",
+    "Build links, mentions and hashtags with `client_utils.TextBuilder`. Markdown in the text of a post is not rendered.",
+    "Direct messages need `client.with_bsky_chat_proxy()` and an app password with access to them.",
+    "To follow new records, use `JetstreamClient` or `atproto_indexer.Indexer`."
+  ]
+}

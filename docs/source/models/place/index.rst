@@ -1,7 +1,7 @@
 place
 =====
 
-Place.
+Lexicons of Streamplace, a service for live video.
 
 .. automodule:: atproto_client.models.place
    :members:
@@ -11,11 +11,11 @@ Place.
 .. grid:: 1 2 2 3
    :gutter: 3
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` stream
+   .. grid-item-card:: :octicon:`device-camera-video;1em;sd-mr-1` stream
       :link: /models/place/stream/index
       :link-type: doc
 
-      Stream.
+      Streamplace: livestreams, their chat, and badges.
 
 .. toctree::
    :hidden:

@@ -1,3 +1,8 @@
+---
+description: "Resolve Bluesky handles to DIDs and DIDs to documents in Python: DNS and HTTPS lookups, did:plc and did:web, PDS endpoints, signing keys and caching."
+seo_title: "Resolve Bluesky handles and DIDs in Python"
+---
+
 # Resolving identities
 
 The AT Protocol has two identifiers. A handle is a DNS name that can change; a DID is a stable identifier that cannot. Records, sessions and tokens all use DIDs, so most of what you do with identity is turning a handle into a DID, and a DID into the document that says where the account lives and which key it signs with.

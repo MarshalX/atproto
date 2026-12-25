@@ -1,3 +1,8 @@
+---
+description: "Send requests to other services through a PDS with the atproto-proxy header, and choose the labelers whose labels Bluesky returns, in Python."
+seo_title: "Service proxying and labelers in the Python atproto SDK"
+---
+
 # Proxies and labelers
 
 Some services are not reached directly. You send the request to your PDS with a header naming the service you actually want, and the PDS forwards it, signing a service token on your behalf. That is how direct messages and moderation tooling work: one client, one session, different destinations.

@@ -1,3 +1,8 @@
+---
+description: "A complete Python example of AT Protocol OAuth: log in from the command line through the browser, save the session and use it again."
+seo_title: "Bluesky OAuth example in Python"
+---
+
 # OAuth
 
 Logging in with OAuth instead of a password. For the prose on clients, scopes, session storage and token refresh, see [OAuth](../guides/oauth.md).

@@ -1,3 +1,7 @@
+---
+description: "Reference of the websocket connection used by the Python streaming clients of the AT Protocol."
+---
+
 # Websocket client
 
 The connection layer under every subscription client, and under Jetstream. It owns the lifecycle (dial, receive loop, callback dispatch, reconnect) and leaves frame decoding to its subclasses, which implement `_decode_frame` and `_handle_frame_decoding_error`.

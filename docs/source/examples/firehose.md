@@ -1,3 +1,8 @@
+---
+description: "Python examples of the AT Protocol firehose: subscribe to repositories and labels, decode commits in several processes, handle errors and stop the client."
+seo_title: "Bluesky firehose examples in Python"
+---
+
 # Firehose
 
 The firehose is the whole network's event stream, delivered as signed, verifiable [CAR](#atproto_core.car.car.CAR) blocks over a websocket. For the prose, see [Firehose](../guides/firehose.md); if you do not need cryptographic verifiability, [Jetstream](jetstream.md) is cheaper to consume.

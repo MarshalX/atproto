@@ -1,7 +1,7 @@
 internal.bsky.contact
 =====================
 
-Contact.
+Internal endpoints of contact discovery.
 
 .. automodule:: atproto_client.models.internal.bsky.contact
    :members:

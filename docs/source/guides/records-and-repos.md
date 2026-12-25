@@ -1,3 +1,8 @@
+---
+description: "Create, read, update, list and delete AT Protocol records in Python: namespaces for every lexicon, records of any type, batch writes and AT-URIs."
+seo_title: "AT Protocol records and repositories in Python"
+---
+
 # Records and repositories
 
 The high-level client (`send_post`, `like`, `get_profile`) is sugar. Each of those methods builds a model and calls an XRPC method underneath. It covers the common Bluesky cases and nothing else, so as soon as you touch a lexicon it does not know about, you drop a level.

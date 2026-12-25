@@ -1,3 +1,8 @@
+---
+description: "Exceptions of the Python AT Protocol SDK: network and XRPC errors, expired logins, rate limits, timeouts, retries, and data that does not match a lexicon."
+seo_title: "Bluesky API errors, timeouts and rate limits in Python"
+---
+
 # Error handling
 
 Every exception the SDK raises inherits from [AtProtocolError](#atproto_core.exceptions.AtProtocolError). One `except` clause catches everything the SDK can throw:

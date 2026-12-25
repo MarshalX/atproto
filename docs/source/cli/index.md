@@ -1,3 +1,8 @@
+---
+description: "The atp command of the Python AT Protocol SDK: generate models and clients from lexicons, install lexicons from the network, start new services and run indexers."
+seo_title: "atp: command line tool of the Python atproto SDK"
+---
+
 # The atp CLI
 
 Installing the SDK also installs a command-line tool that runs the code generator and [installs lexicons](#atp-lex) for it. The generator is the one the SDK uses on itself: the models, namespaces, and clients under `atproto_client/` are all produced by it from the JSON lexicons in `lexicons/`.

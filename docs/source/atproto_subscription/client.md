@@ -1,3 +1,7 @@
+---
+description: "Reference of the subscription clients that the Python streaming clients are built on: starting, stopping, reconnecting and handling errors."
+---
+
 # Subscription client
 
 [SubscriptionClient](#atproto_subscription.client.SubscriptionClient) and [AsyncSubscriptionClient](#atproto_subscription.client.AsyncSubscriptionClient) add XRPC frame decoding to the reconnecting [websocket client](websocket.md), which is where [start](#atproto_subscription.websocket.WebsocketClient.start), [stop](#atproto_subscription.websocket.WebsocketClient.stop) and [update_params](#atproto_subscription.websocket.WebsocketClientBase.update_params) are documented.

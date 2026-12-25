@@ -1,3 +1,8 @@
+---
+description: "Generate typed Pydantic models and a Python client from your own AT Protocol lexicons with atp gen custom, and use them together with the SDK."
+seo_title: "Python code from custom AT Protocol lexicons"
+---
+
 # Custom lexicons
 
 The models, namespaces, and clients that ship with this SDK are not hand-written. They are generated from the JSON lexicons in `lexicons/`, the ones `atproto.com` and `bsky.app` publish.

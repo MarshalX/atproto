@@ -1,3 +1,8 @@
+---
+description: "Reference of the Bluesky clients for Python: Client and AsyncClient, the namespaces of every XRPC method, the request layer, and helpers for rich text."
+seo_title: "Client and AsyncClient: Python API reference"
+---
+
 # Client (API)
 
 The reference for `atproto_client`: the clients, the generated namespaces, and the utilities around them. If you are looking for how to *do* something rather than for a signature, the [guides](../guides/index.md) are the better entry point.

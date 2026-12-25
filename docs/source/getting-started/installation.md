@@ -1,3 +1,8 @@
+---
+description: "Install the AT Protocol SDK for Python with pip install atproto: supported Python versions, what the package contains, optional extras for Redis and zstd, and pinning."
+seo_title: "Install the Python SDK for Bluesky and the AT Protocol"
+---
+
 # Installation
 
 ```bash

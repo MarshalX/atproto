@@ -1,7 +1,7 @@
 tools.ozone.inbox
 =================
 
-Inbox.
+Reports, appeals, and notifications of a user of a moderation service.
 
 .. automodule:: atproto_client.models.tools.ozone.inbox
    :members:

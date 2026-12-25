@@ -1,3 +1,8 @@
+---
+description: "AT Protocol Spaces in Python: private records, members, credentials, blobs, and syncing permissioned data. The API is in beta."
+seo_title: "AT Protocol Spaces: permissioned data in Python"
+---
+
 # Spaces
 
 A space holds records with an access perimeter: bookmarks and drafts that only their owner reads, gated content, private posts, a group forum. The records still live with the accounts that wrote them, each on its own PDS, but apart from the public repository, and they are served only to those the space admits.

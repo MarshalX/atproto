@@ -1,3 +1,8 @@
+---
+description: "Validate AT Protocol strings in Python: handles, DIDs, NSIDs, AT-URIs, CIDs, TIDs, record keys, datetimes and languages, and turn on strict validation of models."
+seo_title: "Validate handles, DIDs, AT-URIs and TIDs in Python"
+---
+
 # String formats
 
 The AT Protocol defines several string formats that are used throughout the protocol. This page describes these formats and how to validate them in your code.

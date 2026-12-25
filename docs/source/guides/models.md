@@ -1,3 +1,8 @@
+---
+description: "Work with the Pydantic models generated from AT Protocol lexicons: find a model by NSID, build and convert it, check the type of a record, and handle unknown data."
+seo_title: "AT Protocol models in Python: Pydantic types of lexicons"
+---
+
 # Working with models
 
 Models are the dataclasses behind every namespace call: the input of a procedure, the parameters of a query, the output either returns, and every type the lexicons describe. They are generated from the lexicons, so there is one for each definition and no hand-written surface to learn.

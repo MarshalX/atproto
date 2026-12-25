@@ -48,11 +48,11 @@ One page per NSID, generated from the lexicons the network publishes.
 
       Infrastructure services behind the network.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` place
+   .. grid-item-card:: :octicon:`device-camera-video;1em;sd-mr-1` place
       :link: /models/place/index
       :link-type: doc
 
-      Place.
+      Lexicons of Streamplace, a service for live video.
 
    .. grid-item-card:: :octicon:`browser;1em;sd-mr-1` site
       :link: /models/site/index
@@ -60,11 +60,11 @@ One page per NSID, generated from the lexicons the network publishes.
 
       Websites published on atproto.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` social
+   .. grid-item-card:: :octicon:`image;1em;sd-mr-1` social
       :link: /models/social/index
       :link-type: doc
 
-      Social.
+      Lexicons of Grain, a service for sharing photos.
 
    .. grid-item-card:: :octicon:`tools;1em;sd-mr-1` tools
       :link: /models/tools/index

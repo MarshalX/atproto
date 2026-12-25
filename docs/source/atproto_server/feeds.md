@@ -1,3 +1,7 @@
+---
+description: "Reference of FeedGenerator, the ready-made router for custom Bluesky feeds in Python."
+---
+
 # Feeds
 
 Routers that serve feeds. See [Building a feed generator](../guides/feed-generator.md).

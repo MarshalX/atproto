@@ -1,3 +1,8 @@
+---
+description: "Build a custom Bluesky feed in Python from start to end: the skeleton endpoint, cursors, service authentication, interactions, collecting posts and publishing."
+seo_title: "Build a custom Bluesky feed generator in Python"
+---
+
 # Building a feed generator
 
 A feed generator is a service you run that answers one question: *given a cursor and a limit, which posts belong in this feed?* Bluesky calls your endpoint, you return a list of post URIs, and the app hydrates and renders them. You never serve post content, only an ordering.

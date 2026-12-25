@@ -1,7 +1,7 @@
 place.stream.chat
 =================
 
-Chat.
+Chat of a livestream: profiles and pinned messages.
 
 .. automodule:: atproto_client.models.place.stream.chat
    :members:
