@@ -316,7 +316,8 @@ def test_busy_host_is_known_without_another_lookup(
     for _ in range(3):
         assert driver.synchronize() == []
 
-    assert time.monotonic() - started_at >= 0.6
+    # three pauses of 0.2 s, each up to 16 ms shorter by the clock of Windows
+    assert time.monotonic() - started_at >= 0.5
     assert len(scenario.world.lookups) == 1
     assert scenario.world.requests == []
 
