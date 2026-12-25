@@ -302,6 +302,7 @@ autodoc_member_order = 'bysource'
 # the adapters are documented without their frameworks, which are optional
 autodoc_mock_imports = [
     'aiohttp',
+    'asgiref',
     'blacksheep',
     'bottle',
     'django',
@@ -309,6 +310,7 @@ autodoc_mock_imports = [
     'fastapi',
     'flask',
     'litestar',
+    'multidict',
     'ninja',
     'pyramid',
     'quart',
