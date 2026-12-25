@@ -1,3 +1,7 @@
+---
+description: "Reference of the websocket runtime behind the Firehose and Jetstream clients for Python: reconnects, cursors, queues and frames."
+---
+
 # Subscription
 
 The runtime behind every AT Protocol subscription: a reconnecting websocket client, the XRPC frame format, and the callback loop that hands decoded frames to your code. It is lexicon-agnostic: it knows how a subscription behaves, not what any particular one carries.

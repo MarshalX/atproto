@@ -1,3 +1,8 @@
+---
+description: "Read Jetstream in Python: every Bluesky event as JSON, filters by collection and account, cursors, reconnects, compression, and replay of the archive."
+seo_title: "Bluesky Jetstream client for Python"
+---
+
 # Jetstream
 
 [Jetstream](https://github.com/bluesky-social/jetstream) is a streaming service for the AT Protocol network. Unlike the [firehose](firehose.md), it delivers records as plain JSON, filters server-side, and needs no CAR or DAG-CBOR decoding. The public service is documented at [bsky.network/docs/jetstream](https://bsky.network/docs/jetstream).

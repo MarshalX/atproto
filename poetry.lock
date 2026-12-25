@@ -6623,19 +6623,19 @@ theme-sbt = ["sphinx-book-theme (>=1.1,<2.0)"]
 
 [[package]]
 name = "sphinx-docsearch"
-version = "0.3.0"
+version = "0.3.1"
 description = "A Sphinx extension for replacing the built-in search with Algolia DocSearch"
 optional = false
 python-versions = ">=3.9"
 groups = ["docs"]
 markers = "python_version >= \"3.12\""
 files = [
-    {file = "sphinx_docsearch-0.3.0-py3-none-any.whl", hash = "sha256:fa7abbdfcf5f65c529bb49be0e663fb4687982fa0f32d614e2ad1687f6a65d23"},
-    {file = "sphinx_docsearch-0.3.0.tar.gz", hash = "sha256:24e131a6cd1c7f3bb28080576a31f767c7bb8d84a9dc947de1fa1ed7aaf69e70"},
+    {file = "sphinx_docsearch-0.3.1-py3-none-any.whl", hash = "sha256:3f982fdf9c1d78b9fc618a887c74a6a0e57db2130c74def4b99e5274b0bb274c"},
+    {file = "sphinx_docsearch-0.3.1.tar.gz", hash = "sha256:b7c7f1a3ebab20964ca0fa611d16a563ade5fee69182193fc5afb755d06bddf6"},
 ]
 
 [package.dependencies]
-sphinx = ">=7,<10"
+sphinx = ">7,<10"
 
 [[package]]
 name = "sphinx-favicon"
@@ -6677,6 +6677,48 @@ files = [
 sphinx = ">=1.8"
 
 [[package]]
+name = "sphinx-llm"
+version = "1.1.0"
+description = ""
+optional = false
+python-versions = ">=3.9"
+groups = ["docs"]
+markers = "python_version >= \"3.12\""
+files = [
+    {file = "sphinx_llm-1.1.0-py3-none-any.whl", hash = "sha256:40cfadbfeb4483f4fd5b6c1c0b1a48152847f30febfa94fc413bbbe09c137953"},
+    {file = "sphinx_llm-1.1.0.tar.gz", hash = "sha256:5f3b41c0d7888c75a6fe9f92b1a965c50ee233eaf38673c0ef3501072599c617"},
+]
+
+[package.dependencies]
+markdown-it-py = ">=3"
+sphinx = ">=5"
+sphinx-markdown-builder = ">=0.6.8"
+
+[package.extras]
+gen = ["openai (>=1.0.0)"]
+
+[[package]]
+name = "sphinx-markdown-builder"
+version = "0.6.11"
+description = "A Sphinx extension to add markdown generation support."
+optional = false
+python-versions = ">=3.7"
+groups = ["docs"]
+markers = "python_version >= \"3.12\""
+files = [
+    {file = "sphinx_markdown_builder-0.6.11-py3-none-any.whl", hash = "sha256:acfb94d6ee66c7a47da0ca0420578fa16f115812af25b8fd21755d5909aacf51"},
+    {file = "sphinx_markdown_builder-0.6.11.tar.gz", hash = "sha256:ba3bf33e0e42ff30ae686ac73957a95e6d045790dcfbaca012dd8ae01794e577"},
+]
+
+[package.dependencies]
+docutils = "*"
+sphinx = ">=5.1.0"
+tabulate = "*"
+
+[package.extras]
+dev = ["black", "bumpver", "coveralls", "flake8", "isort", "pip-tools", "pylint", "pytest", "pytest-cov", "sphinx (>=9.0.4)", "sphinxcontrib-plantuml", "sphinxcontrib.httpdomain"]
+
+[[package]]
 name = "sphinx-reredirects"
 version = "1.1.0"
 description = "The extension for Sphinx documentation projects that handle redirects for moved pages. It generates HTML pages with meta refresh redirects to the new page location to prevent 404 errors if you rename or move your documents."
@@ -6713,15 +6755,15 @@ dev = ["build", "flake8", "pre-commit", "pytest", "sphinx", "sphinx-last-updated
 
 [[package]]
 name = "sphinxawesome-theme"
-version = "6.0.2"
+version = "6.0.5"
 description = "An awesome theme for the Sphinx documentation generator"
 optional = false
 python-versions = ">=3.10"
 groups = ["docs"]
 markers = "python_version >= \"3.12\""
 files = [
-    {file = "sphinxawesome_theme-6.0.2-py3-none-any.whl", hash = "sha256:a35dcabe3b0906aff270e1d18948f93040769e76551a2eb26cf26b29e06d1e51"},
-    {file = "sphinxawesome_theme-6.0.2.tar.gz", hash = "sha256:984c1a107584eb6a913ba4c2e4c74b23212fbffeee9ef60688810b46823ade25"},
+    {file = "sphinxawesome_theme-6.0.5-py3-none-any.whl", hash = "sha256:c18e60b06f164f181e3ef7540a4a237f1cf4e82d8909a964e5c65e6e8293f51c"},
+    {file = "sphinxawesome_theme-6.0.5.tar.gz", hash = "sha256:ed3d82b7f0e30e3d6f38f5245d89775e9472a80a45ffd73d6a0a4b9d05ac5736"},
 ]
 
 [package.dependencies]
@@ -6963,6 +7005,22 @@ typing-extensions = {version = ">=4.10.0", markers = "python_version < \"3.13\""
 
 [package.extras]
 full = ["httpx (>=0.27.0,<0.29.0)", "httpx2 (>=2.0.0)", "itsdangerous", "jinja2", "opentelemetry-api", "python-multipart (>=0.0.18)", "pyyaml"]
+
+[[package]]
+name = "tabulate"
+version = "0.10.0"
+description = "Pretty-print tabular data"
+optional = false
+python-versions = ">=3.10"
+groups = ["docs"]
+markers = "python_version >= \"3.12\""
+files = [
+    {file = "tabulate-0.10.0-py3-none-any.whl", hash = "sha256:f0b0622e567335c8fabaaa659f1b33bcb6ddfe2e496071b743aa113f8774f2d3"},
+    {file = "tabulate-0.10.0.tar.gz", hash = "sha256:e2cfde8f79420f6deeffdeda9aaec3b6bc5abce947655d17ac662b126e48a60d"},
+]
+
+[package.extras]
+widechars = ["wcwidth"]
 
 [[package]]
 name = "taskgroup"
@@ -8786,4 +8844,4 @@ zstd = ["zstandard"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.9,<3.16"
-content-hash = "6c74c327f0ab635f5402dbdda08f14847ed153a4715775c4a353a5289d52982a"
+content-hash = "35ca585eebdee965c150d57e6110ee855eaba0251cf356e06a9baf8563c2a24d"

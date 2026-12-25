@@ -1,3 +1,8 @@
+---
+description: "Python examples for Bluesky: reuse of sessions, pagination, link cards, direct messages, lists, profiles, proxies, custom requests and errors."
+seo_title: "Advanced Bluesky API examples in Python"
+---
+
 # Advanced usage
 
 Longer examples that go past the high-level client: session handling, pagination, the embed models, transport configuration, and error handling.

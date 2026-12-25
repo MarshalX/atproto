@@ -1,3 +1,8 @@
+---
+description: "Serve AT Protocol XRPC methods inside of Flask, Django, FastAPI, Starlette, aiohttp, Falcon, Sanic, Tornado and other Python web frameworks."
+seo_title: "XRPC server in Flask, Django and FastAPI"
+---
+
 # Using a web framework
 
 A server can live inside of an application that you already have. `mount_xrpc(app, server)` adds its methods, its health check and paths such as `/.well-known/did.json`. Your own routes stay as they are.

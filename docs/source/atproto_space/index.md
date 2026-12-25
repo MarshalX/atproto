@@ -1,3 +1,7 @@
+---
+description: "Reference of the Spaces clients for Python: SpaceClient, SpaceManager and SpaceReader for permissioned data of the AT Protocol. In beta."
+---
+
 # Spaces
 
 Client for [Spaces](https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data), the permissioned data of the AT Protocol: records with an access perimeter, such as bookmarks, drafts, private posts and group forums. This package requests and renews space credentials, sends each request to the server that holds the data, and verifies what comes back.

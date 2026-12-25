@@ -1,3 +1,8 @@
+---
+description: "Runnable Python examples for Bluesky and the AT Protocol: bots, posts with images and video, direct messages, Firehose, Jetstream, OAuth, labelers and indexers."
+seo_title: "Bluesky API examples in Python"
+---
+
 # Examples
 
 Every example on these pages is a real file in the [`examples/`](https://github.com/MarshalX/atproto/tree/main/examples) directory of the repository, included here verbatim. Clone the repo and run any of them directly.

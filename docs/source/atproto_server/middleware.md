@@ -1,3 +1,7 @@
+---
+description: "Reference of middleware for the Python XRPC server: CORS, caching, rate limits, access logs, metrics and tracing."
+---
+
 # Middleware
 
 Ready-made middleware. The same object works in `XrpcServer` and in `AsyncXrpcServer`. How to combine it, and how to write your own, is in [Building a server](../guides/server.md#middleware).

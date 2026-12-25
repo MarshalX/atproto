@@ -1,3 +1,7 @@
+---
+description: "Reference of the Jetstream clients for Python: JetstreamClient and AsyncJetstreamClient, filters, event models, and replay of the archive."
+---
+
 # Jetstream (data streaming)
 
 [Jetstream](https://github.com/bluesky-social/jetstream) delivers the same events as the firehose as plain JSON, filtered server-side, with no CAR or DAG-CBOR decoding. This package holds the client, its models, and the archive replay.

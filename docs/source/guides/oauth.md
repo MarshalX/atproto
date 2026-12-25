@@ -1,3 +1,8 @@
+---
+description: "AT Protocol OAuth in Python: log users in to Bluesky from a command line tool or a web service, choose scopes, store sessions, refresh tokens and log out."
+seo_title: "Bluesky OAuth in Python: login for apps and websites"
+---
+
 # OAuth
 
 OAuth lets a user authorize your application without giving it a password. The user signs in on their own server, approves a list of permissions, and your application receives tokens that are bound to a key only it holds. App passwords are the older mechanism, described in [Authentication](authentication.md).

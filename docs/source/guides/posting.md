@@ -1,3 +1,8 @@
+---
+description: "Post to Bluesky from Python: text, links, mentions and hashtags, replies, images, video, quotes, link cards, and deleting a post."
+seo_title: "How to post to Bluesky with Python: text, images, video"
+---
+
 # Posting
 
 Everything you publish is a record in your repository. This page covers the sugar the client puts on top of `app.bsky.feed.post` (plain text, rich text, images, video, embeds) and how to delete what you created.

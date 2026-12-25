@@ -17,23 +17,23 @@ Internal Bluesky lexicons.
 
       Internal actor endpoints.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` contact
+   .. grid-item-card:: :octicon:`lock;1em;sd-mr-1` contact
       :link: /models/internal/bsky/contact/index
       :link-type: doc
 
-      Contact.
+      Internal endpoints of contact discovery.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` feed
+   .. grid-item-card:: :octicon:`lock;1em;sd-mr-1` feed
       :link: /models/internal/bsky/feed/index
       :link-type: doc
 
-      Feed.
+      Internal feed endpoints.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` moderation
+   .. grid-item-card:: :octicon:`lock;1em;sd-mr-1` moderation
       :link: /models/internal/bsky/moderation/index
       :link-type: doc
 
-      Moderation.
+      Internal moderation endpoints.
 
 .. toctree::
    :hidden:

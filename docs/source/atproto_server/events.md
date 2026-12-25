@@ -1,3 +1,7 @@
+---
+description: "Streams of events from a Python XRPC server: sequences, storage of events, cursors, and subscriptions over websockets."
+---
+
 # Events
 
 A numbered log of events behind a subscription of your own: clients that reconnect continue where they stopped. See [Building a labeler](../guides/labelers.md), whose stream of labels is built on it.

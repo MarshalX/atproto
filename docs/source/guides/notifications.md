@@ -1,3 +1,8 @@
+---
+description: "Read Bluesky notifications in Python: list likes, replies, follows and mentions, count the unread ones, mark them as seen, and poll without hitting limits."
+seo_title: "Bluesky notifications in Python"
+---
+
 # Notifications
 
 Likes, replies, follows and mentions arrive as notifications from the AppView. The SDK exposes the `app.bsky.notification` namespace; there is no higher-level wrapper on the client, so you call the namespace methods directly.

@@ -1,3 +1,7 @@
+---
+description: "Reference of XrpcServer, AsyncXrpcServer and routers: handlers of queries, procedures and subscriptions, and running the server."
+---
+
 # Servers and routers
 
 There are two servers with the same methods. `XrpcServer` is for ordinary functions and WSGI, `AsyncXrpcServer` for `async def` and ASGI. How to use them is in [Building a server](../guides/server.md).

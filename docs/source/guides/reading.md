@@ -1,3 +1,8 @@
+---
+description: "Read Bluesky with Python: the home timeline, custom feeds, threads, single posts, profiles, likes and reposts, pagination with cursors, and bsky.app links."
+seo_title: "Read Bluesky timelines, posts and profiles in Python"
+---
+
 # Reading
 
 Fetching feeds, posts, threads and profiles. Almost everything on this page is an AppView query (`app.bsky.*`), so it runs against a Bluesky-style AppView rather than against a bare PDS.

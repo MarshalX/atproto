@@ -1,3 +1,8 @@
+---
+description: "Like, repost, follow, mute and block on Bluesky from Python, manage lists and starter packs, and update your own profile."
+seo_title: "Bluesky likes, follows, blocks and lists in Python"
+---
+
 # Social graph
 
 Likes, reposts, follows, mutes, blocks, lists and starter packs. Some of these have client methods; the rest you write as records through the `app.bsky.graph` namespace.

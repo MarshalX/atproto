@@ -1,3 +1,8 @@
+---
+description: "Build a Bluesky labeler in Python: sign and serve labels, stream them to subscribers, receive moderation reports, and declare the service in the DID document."
+seo_title: "Build a Bluesky labeler in Python"
+---
+
 # Building a labeler
 
 A labeler is a service that publishes *labels*: short signed statements about accounts and records, such as "this post is spam". People who subscribe to your labeler see its labels in their app, and can send you reports.

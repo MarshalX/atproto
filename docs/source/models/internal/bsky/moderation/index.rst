@@ -1,7 +1,7 @@
 internal.bsky.moderation
 ========================
 
-Moderation.
+Internal moderation endpoints.
 
 .. automodule:: atproto_client.models.internal.bsky.moderation
    :members:

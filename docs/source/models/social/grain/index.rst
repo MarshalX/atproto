@@ -1,7 +1,7 @@
 social.grain
 ============
 
-Grain.
+Grain: photos, galleries, and favorites.
 
 .. automodule:: atproto_client.models.social.grain
    :members:
@@ -11,11 +11,11 @@ Grain.
 .. grid:: 1 2 2 3
    :gutter: 3
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` gallery
+   .. grid-item-card:: :octicon:`image;1em;sd-mr-1` gallery
       :link: /models/social/grain/gallery/index
       :link-type: doc
 
-      Gallery.
+      Galleries of Grain and the photos in them.
 
    .. grid-item-card:: :octicon:`code;1em;sd-mr-1` defs
       :link: /models/social/grain/defs

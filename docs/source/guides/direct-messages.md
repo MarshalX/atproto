@@ -1,3 +1,8 @@
+---
+description: "Send and read Bluesky direct messages in Python: access of the app password, the chat proxy, conversations, messages, reactions and pagination."
+seo_title: "Bluesky direct messages (DMs) in Python"
+---
+
 # Direct messages
 
 Bluesky direct messages launched on 22 May 2024, and the Python SDK has supported them since day one. You can list conversations, start new ones, send and read messages, react to them, and everything else the apps do.

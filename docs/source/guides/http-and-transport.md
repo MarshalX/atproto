@@ -1,3 +1,8 @@
+---
+description: "Configure the HTTP client of the Python AT Protocol SDK: timeouts, retries, proxies and headers of httpx, the base URL, and calls of any XRPC method by its NSID."
+seo_title: "HTTP settings and raw XRPC calls in the Python atproto SDK"
+---
+
 # HTTP and transport
 
 Underneath the models and namespaces there is one HTTP client. Everything the SDK sends goes through a [Request](#atproto_client.request.Request) (or an [AsyncRequest](#atproto_client.request.AsyncRequest)), which wraps `httpx` and turns responses into either a [Response](#atproto_client.request.Response) or an exception.

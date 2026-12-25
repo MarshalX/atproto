@@ -1,7 +1,7 @@
 social.grain.gallery
 ====================
 
-Gallery.
+Galleries of Grain and the photos in them.
 
 .. automodule:: atproto_client.models.social.grain.gallery
    :members:

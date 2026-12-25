@@ -1,7 +1,7 @@
 internal.bsky.feed
 ==================
 
-Feed.
+Internal feed endpoints.
 
 .. automodule:: atproto_client.models.internal.bsky.feed
    :members:

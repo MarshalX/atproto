@@ -1,3 +1,8 @@
+---
+description: "Handles, DIDs, PDSs, records, collections, lexicons, NSIDs and AT-URIs: the terms of the AT Protocol and what each of them is called in the Python SDK."
+seo_title: "AT Protocol concepts for Python developers"
+---
+
 # Concepts
 
 The AT Protocol's vocabulary shows up in every method name and model in this SDK. This page is a short translation of that vocabulary into Python, enough to read the rest of the documentation, with a link to the real specification for each term.

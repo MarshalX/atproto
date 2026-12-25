@@ -1,3 +1,8 @@
+---
+description: "Python examples of Jetstream: print new Bluesky posts, filter events, resume from a cursor, and backfill the archive before going live."
+seo_title: "Bluesky Jetstream examples in Python"
+---
+
 # Jetstream
 
 Jetstream delivers the same events as the firehose as plain JSON, filtered server-side, with no CAR or DAG-CBOR decoding. For the prose on filtering, cursors, compression and the metered archive, see [Jetstream](../guides/jetstream.md).

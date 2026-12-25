@@ -1,3 +1,8 @@
+---
+description: "Python examples of AT Protocol services: a labeler that signs labels, and an indexer that keeps Bluesky posts in SQLite."
+seo_title: "Labeler and indexer examples in Python"
+---
+
 # Servers and indexers
 
 Programs that run all the time. For the prose, see [Building a server](../guides/server.md), [Building a labeler](../guides/labelers.md) and [Building an indexer](../guides/indexer.md). Servers inside of web frameworks are in [Using a web framework](../guides/server-frameworks.md), one example for each.

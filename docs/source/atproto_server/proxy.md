@@ -1,3 +1,7 @@
+---
+description: "Reference of request proxying in the Python XRPC server: passing calls to other AT Protocol services."
+---
+
 # Proxy
 
 Passes calls of methods that the server does not have to the service that the client names in the `atproto-proxy` header, and signs them for the caller.

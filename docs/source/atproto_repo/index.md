@@ -1,3 +1,7 @@
+---
+description: "Reference of AT Protocol repositories in Python: records in a signed Merkle Search Tree, writes, commits, CAR export and verification."
+---
+
 # Repository
 
 A repository holds all public records of an account in a signed Merkle tree. This package reads and writes repositories, and verifies what others send: record proofs, and the events of the firehose as Sync 1.1 defines them.

@@ -1,3 +1,7 @@
+---
+description: "Reference of the identity resolvers for Python: IdResolver, handle and DID resolvers, AT Protocol data of an account, and caches."
+---
+
 # Identity (DID and Handle resolvers)
 
 The AT Protocol has two identifiers: handles, which are DNS names, and DIDs, which are stable W3C identifiers. This package resolves between them, fetches DID documents, and caches the results.

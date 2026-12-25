@@ -1,3 +1,7 @@
+---
+description: "Reference of the frames of AT Protocol event streams in Python: headers, messages and errors."
+---
+
 # Frame models
 
 The wire format of AT Protocol XRPC subscriptions: each frame is two concatenated DAG-CBOR items, a header and a body. [Frame.from_bytes](#atproto_subscription.frames.Frame.from_bytes) decodes one into a [MessageFrame](#atproto_subscription.frames.MessageFrame) or an [ErrorFrame](#atproto_subscription.frames.ErrorFrame), depending on the `op` field of its [header](#atproto_subscription.frames.FrameHeader).

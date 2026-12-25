@@ -1,3 +1,7 @@
+---
+description: "Reference of the AT Protocol firehose clients for Python: FirehoseSubscribeReposClient, FirehoseSubscribeLabelsClient, their async versions and message parsers."
+---
+
 # Firehose (data streaming)
 
 The firehose clients and the deployment values they carry: today's relay host, the reconnect timeout, and the per-lexicon message parsers. The subscription machinery underneath them lives in [atproto_subscription](../atproto_subscription/index.md).

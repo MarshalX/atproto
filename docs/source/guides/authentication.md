@@ -1,3 +1,8 @@
+---
+description: "Log in to Bluesky from Python with an app password, handle email 2FA, save and reuse the session, and stay inside of the login rate limits."
+seo_title: "Bluesky login in Python: app passwords and sessions"
+---
+
 # Authentication
 
 The AT Protocol has two kinds of authentication: client-server and service-to-service. This page covers client-server authentication: logging a client in, and keeping it logged in. For the service-to-service side, where your server verifies a token another service sent it, see [Building a feed generator](feed-generator.md).

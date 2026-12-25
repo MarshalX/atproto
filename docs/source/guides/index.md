@@ -1,3 +1,8 @@
+---
+description: "Guides to the AT Protocol SDK for Python: posting to Bluesky, OAuth, Firehose and Jetstream, feed generators, labelers, servers, indexers, errors and testing."
+seo_title: "Guides: Bluesky and AT Protocol in Python"
+---
+
 # Guides
 
 Task-oriented documentation. If you are looking for the signature of a particular method, you want the [API reference](../atproto_client/index.md) instead.

@@ -1,3 +1,8 @@
+---
+description: "Build an AT Protocol XRPC server in Python: typed handlers, service authentication, errors, rate limits, middleware, subscriptions, tests and deployment."
+seo_title: "Build an AT Protocol (XRPC) server in Python"
+---
+
 # Building a server
 
 An XRPC server answers calls of lexicon methods: an API of your own, or methods of `app.bsky` and `com.atproto` that you implement yourself. You write one function for each method. The server parses and checks what comes in, authenticates the caller, and turns results and exceptions into responses.

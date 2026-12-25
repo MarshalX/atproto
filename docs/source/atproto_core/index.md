@@ -1,3 +1,7 @@
+---
+description: "Reference of the core AT Protocol types in Python: AtUri, NSID, CID, CAR files, DAG-CBOR and DID documents."
+---
+
 # Core
 
 The pieces of the AT Protocol that are neither a client nor a server: identifier types, the binary formats repositories are stored and streamed in, and the DID document. Every other package in the SDK depends on this one, and most of it is re-exported from `atproto` directly.

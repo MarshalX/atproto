@@ -1,3 +1,7 @@
+---
+description: "Authentication of requests to a Python XRPC server: service tokens, bearer tokens, admin passwords, OAuth login for websites, and verifiers of your own."
+---
+
 # Authentication
 
 Pass an object of these classes as `auth=` to a method, or as `prefix_auth=` to a router or a server. The credentials that it returns are in `ctx.auth`. Examples are in [Building a server](../guides/server.md#authentication).

@@ -1,7 +1,7 @@
 place.stream.badge
 ==================
 
-Badge.
+Badges that Streamplace shows in a chat.
 
 .. automodule:: atproto_client.models.place.stream.badge
    :members:

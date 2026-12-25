@@ -1,3 +1,7 @@
+---
+description: "Reference of the lexicon tools for Python: parser, catalogs and stores of lexicons, and validation of AT Protocol data."
+---
+
 # Lexicon
 
 A lexicon is the schema of an AT Protocol record, query, procedure or subscription: a JSON document describing what a `app.bsky.feed.post` contains or what `com.atproto.repo.createRecord` takes and returns. The format is the protocol's. See [atproto.com/specs/lexicon](https://atproto.com/specs/lexicon).

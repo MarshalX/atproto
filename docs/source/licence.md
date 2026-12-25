@@ -1,3 +1,7 @@
+---
+description: "The AT Protocol SDK for Python is free software under the MIT license."
+---
+
 # Licence
 
 MIT License. File in repository: [LICENSE](https://github.com/MarshalX/atproto/blob/main/LICENSE)

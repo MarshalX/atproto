@@ -1,3 +1,8 @@
+---
+description: "Read the AT Protocol firehose in Python: subscribe to repository commits and labels, decode CAR blocks into records, resume from a cursor and keep up with the network."
+seo_title: "Bluesky firehose in Python: subscribe and decode commits"
+---
+
 # Firehose
 
 The firehose is the network's event stream. A relay aggregates every commit from every PDS it crawls and republishes them over one websocket, so you see each created, deleted, liked and reposted record as it happens. A second stream carries labels from moderation services.

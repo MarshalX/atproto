@@ -1,7 +1,7 @@
 place.stream
 ============
 
-Stream.
+Streamplace: livestreams, their chat, and badges.
 
 .. automodule:: atproto_client.models.place.stream
    :members:
@@ -11,17 +11,17 @@ Stream.
 .. grid:: 1 2 2 3
    :gutter: 3
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` badge
+   .. grid-item-card:: :octicon:`verified;1em;sd-mr-1` badge
       :link: /models/place/stream/badge/index
       :link-type: doc
 
-      Badge.
+      Badges that Streamplace shows in a chat.
 
-   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` chat
+   .. grid-item-card:: :octicon:`comment-discussion;1em;sd-mr-1` chat
       :link: /models/place/stream/chat/index
       :link-type: doc
 
-      Chat.
+      Chat of a livestream: profiles and pinned messages.
 
    .. grid-item-card:: :octicon:`code;1em;sd-mr-1` defs
       :link: /models/place/stream/defs

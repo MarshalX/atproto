@@ -1,3 +1,8 @@
+---
+description: "Short Python programs for Bluesky: send a post, a reply, rich text, images and video, like, repost, delete, read a timeline and process notifications."
+seo_title: "Basic Bluesky API examples in Python"
+---
+
 # Basics
 
 The shortest complete programs in the repository. Each one logs in and does a single thing.

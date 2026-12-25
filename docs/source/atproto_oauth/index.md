@@ -1,3 +1,7 @@
+---
+description: "Reference of the AT Protocol OAuth client for Python: OAuthClient, OAuthSession, scopes, and login through the browser."
+---
+
 # OAuth
 
 OAuth client for the AT Protocol: public, confidential and loopback clients, with PAR, PKCE and DPoP as the [OAuth specification](https://atproto.com/specs/oauth) requires.
