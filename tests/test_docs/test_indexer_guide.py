@@ -31,14 +31,8 @@ def _run_example(text: str) -> t.Dict[str, t.Any]:
 
 def _handle(indexer: Indexer, *events: RepoEvent) -> None:
     """Run the indexer of an example until the events are handled."""
-    indexer._source = ListSource(*events, AccountEvent('did:web:last.test', active=True))
+    indexer._source = ListSource(*events, on_finished=indexer.stop)
     indexer._dispatcher._delays = []
-
-    @indexer.on_account
-    def stop(event: AccountEvent) -> None:
-        if event.did == 'did:web:last.test':
-            indexer.stop()
-
     indexer.run()
 
 

@@ -49,7 +49,8 @@ def bob(rkey: str) -> RecordEvent:
 class ListSource:
     """Gives each event as its own delivery, and then nothing until the stop."""
 
-    def __init__(self, *events: RepoEvent) -> None:
+    def __init__(self, *events: RepoEvent, on_finished: t.Callable[[], None] = lambda: None) -> None:
+        self.on_finished = on_finished
         self.deliveries = [(number, [event]) for number, event in enumerate(events, start=1)]
         self.emitted: t.List[int] = []
         self.confirmed: t.List[int] = []
@@ -82,6 +83,8 @@ class _ListConnection(Connection):
     @te.override
     def confirm(self, delivery: t.Any) -> None:
         self._source.confirmed.append(delivery.position)
+        if len(self._source.confirmed) == len(self._source.deliveries):
+            self._source.on_finished()
 
     @te.override
     def save_cursor(self, cursor: int) -> None:
