@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# a new push to a pull request makes the run of the previous one useless
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   unit_tests:
     strategy:
@@ -83,8 +88,12 @@ jobs:
           "import sys, atproto, atproto_firehose, atproto_jetstream, blake3, cryptography.hazmat.bindings._rust;
           assert not sys._is_gil_enabled(), 'GIL is enabled'"
 
+      # Without the GIL, several processes on Windows take longer than a single one.
       - name: Run Tests.
-        run: poetry run pytest
+        timeout-minutes: 15
+        run: >
+          poetry run pytest --dist loadscope
+          -n ${{ matrix.os == 'windows-latest' && endsWith(matrix.python-version, 't') && '0' || 'auto' }}
 
       - name: Byte-compile the examples.
         run: poetry run python -m compileall -q examples
@@ -152,7 +161,8 @@ jobs:
           "$PYTHON" -c "import websockets; print('websockets', websockets.__version__)"
 
       - name: Run Tests.
-        run: poetry run pytest
+        timeout-minutes: 15
+        run: poetry run pytest -n auto --dist loadscope
 
   server_frameworks:
     name: server frameworks, ${{matrix.versions}} versions (py${{matrix.python-version}})
@@ -215,8 +225,9 @@ jobs:
           pyramid.config, rest_framework, sanic, starlette, tornado${{ matrix.versions == 'locked' && ', quart' || '' }}"
 
       - name: Run Tests.
+        timeout-minutes: 15
         run: >
-          poetry run pytest tests/test_atproto_server
+          poetry run pytest -n auto --dist loadscope tests/test_atproto_server
           ${{ matrix.versions == 'oldest' && '-k "not quart"' || '' }}
 
       # The oldest Quart needs a newer Flask than the oldest one.
@@ -224,7 +235,7 @@ jobs:
         if: matrix.versions == 'oldest'
         run: |
           .venv/bin/python -m pip install quart==0.19.9 "Flask>=3" "Werkzeug>=3"
-          poetry run pytest tests/test_atproto_server -k quart
+          poetry run pytest -n auto --dist loadscope tests/test_atproto_server -k quart
 
   redis:
     name: Redis ${{matrix.server}}, redis-py ${{matrix.client}} (py${{matrix.python-version}})
@@ -283,6 +294,7 @@ jobs:
         run: .venv/bin/python -m pip install "redis==${{matrix.client}}"
 
       - name: Run Tests.
+        timeout-minutes: 15
         run: poetry run pytest tests/test_redis_server.py
         env:
           ATPROTO_TEST_REDIS_URL: redis://127.0.0.1:6379/0

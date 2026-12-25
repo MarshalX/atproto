@@ -79,8 +79,8 @@ def test_chunked_size_limit(app: RunningApp, nsid: str) -> None:
 
         try:
             status = _read_status(connection)
-        except ConnectionResetError:
-            # Windows drops an answer that was not read before the connection was reset
+        except (ConnectionResetError, ConnectionAbortedError):
+            # Windows drops an answer that was not read before the connection was closed
             if sys.platform != 'win32':
                 raise
         else:

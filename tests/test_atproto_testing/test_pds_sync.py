@@ -260,7 +260,7 @@ def _get_params(uri: str) -> t.Dict[str, str]:
 
 def test_verified_firehose_follows_it(pds: MemoryPds, alice: Account) -> None:
     seen: t.List[t.Tuple[str, str]] = []
-    is_done = threading.Event()
+    finished_accounts = threading.Semaphore(0)
 
     with pds.serve() as url:
         tracker = RepoTracker(
@@ -273,7 +273,7 @@ def test_verified_firehose_follows_it(pds: MemoryPds, alice: Account) -> None:
         def save_post(event: t.Any) -> None:
             seen.append((event.action, event.uri))
             if event.uri.endswith('/last'):
-                is_done.set()
+                finished_accounts.release()
 
         @indexer.on_delete(POST)
         def drop_post(event: t.Any) -> None:
@@ -285,7 +285,9 @@ def test_verified_firehose_follows_it(pds: MemoryPds, alice: Account) -> None:
             uris = _make_history(Client(url), alice)
             bob = pds.create_account('bob.test')
             create_post(login(pds, bob), bob, 'Hello', rkey='last')
-            assert is_done.wait(_TIMEOUT)
+            create_post(login(pds, alice), alice, 'Hello', rkey='last')
+            # only the events of one account come in order
+            assert all(finished_accounts.acquire(timeout=_TIMEOUT) for _ in range(2))
         finally:
             indexer.stop()
             thread.join(_TIMEOUT)

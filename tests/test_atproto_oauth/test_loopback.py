@@ -144,6 +144,21 @@ def test_callback_server_serves_only_the_registered_path_once() -> None:
         assert callback_server.wait(0) == {'code': 'first', 'state': 's'}
 
 
+def test_callback_server_refuses_another_redirect_while_the_page_is_rendered() -> None:
+    statuses: t.List[int] = []
+
+    def page(params: t.Mapping[str, str]) -> str:
+        if params['code'] == 'first':
+            statuses.append(get(f'{callback_server.redirect_uri}?code=second'))
+
+        return 'Done'
+
+    with LoopbackCallbackServer(['http://127.0.0.1/'], page) as callback_server:
+        assert get(f'{callback_server.redirect_uri}?code=first') == 200
+        assert statuses == [404]
+        assert callback_server.wait(0) == {'code': 'first'}
+
+
 def test_callback_server_keeps_a_registered_port_and_ipv6_host() -> None:
     with LoopbackCallbackServer(['http://127.0.0.1/']) as picked:
         port = urlsplit(picked.redirect_uri).port

@@ -22,6 +22,7 @@ from tests.test_atproto_oauth.test_client import login
 _AUTHKEY = b'test'
 _REFRESHES = 5
 _TIMEOUT = 30
+_LEASE = 30
 
 _Response = t.Tuple[int, t.List[t.Tuple[str, str]], bytes]
 _Respond = t.Callable[[str, str, t.List[t.Tuple[str, str]], bytes], _Response]
@@ -95,7 +96,7 @@ def _refresh(address: str, path: str, lease: float, barrier: t.Any, tokens: t.An
 
 
 def _crash_holding_the_lock(path: str) -> None:
-    lock = SQLiteStorage(path, lease=1).lock(DID)
+    lock = SQLiteStorage(path, lease=_LEASE).lock(DID)
     lock.__enter__()
     os._exit(3)
 
@@ -172,17 +173,19 @@ def test_processes_refresh_once_and_share_the_tokens(
     assert _join(*processes) == [0, 0]
 
 
-def test_crashed_holder_does_not_block_the_session(server: _Server, path: str, storage: SQLiteStorage) -> None:
+def test_crashed_holder_does_not_block_the_session(
+    server: _Server, path: str, storage: SQLiteStorage, monkeypatch: pytest.MonkeyPatch
+) -> None:
     process = _spawn.Process(target=_crash_holding_the_lock, args=(path,))
     process.start()
     assert _join(process) == [3]
-    assert storage._leases.acquire(DID, 'other', 1) is False
+    assert storage._leases.acquire(DID, 'other', _LEASE) is False
 
-    started_at = time.monotonic()
+    real_time = time.time
+    monkeypatch.setattr('atproto_oauth.stores.sqlite.time.time', lambda: real_time() + _LEASE)
     before = _get_session(storage)
     _create_client(server.respond, storage).restore(DID, refresh=True)
 
-    assert time.monotonic() - started_at < 5
     assert _get_session(storage) != before
 
 

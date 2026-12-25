@@ -1,11 +1,11 @@
 import asyncio
-import time
 import typing as t
 from dataclasses import replace
 
 import httpx
 import pytest
 from atproto_client import models
+from atproto_core._effects import Sleep
 from atproto_repo import CommitDiff, CreateRecord, DeleteRecord, RepoWriter, UpdateRecord
 from atproto_repo.sync import (
     AccountEvent,
@@ -306,17 +306,22 @@ def test_busy_host_is_known_without_another_lookup(
     scenario: Scenario, repo: Repo, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(_identity, '_REFRESH_INTERVAL', 0)
-    monkeypatch.setattr(_fetch, '_BUSY_PAUSE', 0.2)
+    pauses: t.List[float] = []
+
+    def pause(seconds: float) -> Sleep:
+        pauses.append(seconds)
+        return Sleep(0)
+
+    monkeypatch.setattr(_fetch, 'Sleep', pause)
     repo.create('a')
     driver = scenario.start(max_per_host=1)
     hosts = driver.tracker._flows._fetcher._hosts
     assert not hosts.enter(PDS)
 
-    started_at = time.monotonic()
     for _ in range(3):
         assert driver.synchronize() == []
 
-    assert time.monotonic() - started_at >= 0.6
+    assert pauses == [_fetch._BUSY_PAUSE] * 3
     assert len(scenario.world.lookups) == 1
     assert scenario.world.requests == []
 

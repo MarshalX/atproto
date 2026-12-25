@@ -17,7 +17,7 @@ GENEROUS: t.Final = Limits(handler_timeout=2)
 
 
 def _wait(ctx: Context[t.Any]) -> t.Dict[str, str]:
-    give_up_at = time.monotonic() + 5
+    give_up_at = time.monotonic() + 30
     while not ctx.cancelled and time.monotonic() < give_up_at:
         time.sleep(0.005)
 
@@ -31,13 +31,19 @@ def test_synchronous_handler_learns_that_it_is_late(is_async: bool) -> None:
         errors.append(error)
 
     server = create_server(is_async, on_error=on_error)
-    server.add(lexicons.WAIT, _wait, limits=FAST)
+    noticed: t.List[bool] = []
 
-    started_at = time.monotonic()
+    def wait(ctx: Context[t.Any]) -> t.Dict[str, str]:
+        result = _wait(ctx)
+        noticed.append(ctx.cancelled)
+        return result
+
+    server.add(lexicons.WAIT, wait, limits=FAST)
+
     response = send(server, WAIT)
     assert response.status == 504
     assert read_json(response) == {'error': 'UpstreamTimeout', 'message': 'Method took too long'}
-    assert time.monotonic() - started_at < 3
+    assert noticed == [True]
     assert len(errors) == 1
 
 

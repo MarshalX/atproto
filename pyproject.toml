@@ -88,6 +88,7 @@ docs = [
 test = [
     "pytest>=8.4.2,<9",
     "pytest-asyncio>=1.2.0",
+    "pytest-xdist>=3.8.0",
     # the jetstream tests build their fixtures with it
     "zstandard (>=0.24.0,<0.26.0)",
     # the server tests run the ASGI and the WSGI application on a real port with them
@@ -196,6 +197,10 @@ strict-partial-subtyping = true
 explicit-any = "ignore"
 implicit-bool = "ignore"
 unused-call-result = "ignore"
+
+[tool.pytest.ini_options]
+# prints where every thread is when a test hangs
+faulthandler_timeout = 120
 
 [tool.ruff]
 line-length = 120

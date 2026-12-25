@@ -247,8 +247,10 @@ def test_token_info() -> None:
     assert 'access' not in repr(TokenInfo.from_token_set(expired))
 
 
-def test_memory_store() -> None:
-    store: MemoryStore[str] = MemoryStore(ttl=0.05, max_size=2)
+def test_memory_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 100.0
+    monkeypatch.setattr('atproto_oauth.stores.memory.time.monotonic', lambda: now)
+    store: MemoryStore[str] = MemoryStore(ttl=60, max_size=2)
     store.set('a', '1')
     store.set('b', '2')
     store.set('c', '3')
@@ -259,7 +261,8 @@ def test_memory_store() -> None:
     store.delete('missing')
     assert store.get('b') is None
 
-    time.sleep(0.1)
+    assert store.get('c') == '3'
+    now += 61
     assert store.get('c') is None
 
 
