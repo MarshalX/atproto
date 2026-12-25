@@ -2,8 +2,8 @@ import json
 import typing as t
 
 import pytest
-from atproto_core.car._mst import Node, Walker, _is_valid_key, key_layer
 from atproto_core.cid import CID
+from atproto_repo._mst import Node, Walker, is_valid_key, key_layer
 
 from tests.interop_test_files import MST_TEST_FILES_DIR
 
@@ -27,7 +27,7 @@ def test_key_heights(case: t.Dict[str, t.Any]) -> None:
 
 @pytest.mark.parametrize('key', _example_keys())
 def test_example_keys(key: str) -> None:
-    assert _is_valid_key(key)
+    assert is_valid_key(key)
     assert key_layer(key.encode()) == int(key[1])
 
 
@@ -51,7 +51,7 @@ _SPLIT_TWO_LAYERS_DOWN = [
     '3jqfcqzm4fg2j',
     '3jqfcqzm4fh2j',
 ]
-_KNOWN_TREES: t.Dict[str, t.Tuple[t.List[str], str]] = {
+KNOWN_TREES: t.Dict[str, t.Tuple[t.List[str], str]] = {
     'empty': ([], 'bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm'),
     'trivial': (['3jqfcqzm3fo2j'], 'bafyreibj4lsc3aqnrvphp5xmrnfoorvru4wynt6lwidqbm2623a6tatzdu'),
     'singlelayer2': (['3jqfcqzm3fx2j'], 'bafyreih7wfei65pxzhauoibu3ls7jgmkju4bspy4t2ha2qdjnzqvoy33ai'),
@@ -92,12 +92,12 @@ _KNOWN_TREES: t.Dict[str, t.Tuple[t.List[str], str]] = {
 
 # trees before and after a change of their top layer
 LAYER_CHANGES = [
-    (_KNOWN_TREES[f'{case}, before'][0], _KNOWN_TREES[f'{case}, after'][0])
+    (KNOWN_TREES[f'{case}, before'][0], KNOWN_TREES[f'{case}, after'][0])
     for case in ('trim top', 'split two layers down', 'two layers higher')
-] + [(_KNOWN_TREES['empty'][0], _KNOWN_TREES['singlelayer2'][0])]
+] + [(KNOWN_TREES['empty'][0], KNOWN_TREES['singlelayer2'][0])]
 
 
-@pytest.mark.parametrize(('rkeys', 'root'), _KNOWN_TREES.values(), ids=_KNOWN_TREES.keys())
+@pytest.mark.parametrize(('rkeys', 'root'), KNOWN_TREES.values(), ids=KNOWN_TREES.keys())
 def test_known_trees(rkeys: t.List[str], root: str) -> None:
     entries = {f'com.example.record/{rkey}': _VALUE for rkey in rkeys}
     blocks: t.Dict[CID, t.Any] = {}

@@ -5,7 +5,7 @@ import os
 import typing as t
 
 import libipld
-from atproto_core.car._mst import key_layer
+from atproto_repo._mst import key_layer
 
 _CID_V1 = b'\x01'
 _DAG_CBOR = b'\x71'

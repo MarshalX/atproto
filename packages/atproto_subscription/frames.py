@@ -68,28 +68,39 @@ _FRAME_TYPE_BY_OP: dict[int, FrameType] = {frame_type.value: frame_type for fram
 
 def parse_frame_header(raw_header: dict[str, Any]) -> FrameHeader:
     try:
-        header_op = int(raw_header.get('op', 0))
-        frame_type = _FRAME_TYPE_BY_OP.get(header_op)
+        frame_type = _FRAME_TYPE_BY_OP.get(raw_header['op'])
         if frame_type is None:
             raise FrameDecodingError('Invalid frame type')
 
-        if frame_type is FrameType.MESSAGE:
-            return MessageFrameHeader(op=frame_type, t=raw_header.get('t'))
-        return ErrorFrameHeader(op=frame_type)
-    except (ValueError, AtProtocolError) as e:
+        if frame_type is FrameType.ERROR:
+            return ErrorFrameHeader(op=frame_type)
+
+        message_type = raw_header.get('t')
+        if message_type is not None and not isinstance(message_type, str):
+            raise FrameDecodingError('Invalid message type')
+
+        return MessageFrameHeader(op=frame_type, t=message_type)
+    except (KeyError, TypeError, AtProtocolError) as e:
         raise FrameDecodingError('Invalid frame header') from e
 
 
 def parse_frame(header: FrameHeader, raw_body: dict[str, Any]) -> Union['ErrorFrame', 'MessageFrame']:
-    try:
-        if isinstance(header, ErrorFrameHeader):
-            body = ErrorFrameBody(**raw_body)
-            return ErrorFrame(header, body)
-        if isinstance(header, MessageFrameHeader):
-            return MessageFrame(header, raw_body)
-        raise FrameDecodingError('Invalid frame type')
-    except AtProtocolError as e:
-        raise FrameDecodingError('Invalid frame body') from e
+    if not isinstance(raw_body, dict):
+        raise FrameDecodingError('Frame body is not a map')
+    if isinstance(header, MessageFrameHeader):
+        return MessageFrame(header, raw_body)
+    if isinstance(header, ErrorFrameHeader):
+        return ErrorFrame(header, _parse_error_body(raw_body))
+
+    raise FrameDecodingError('Invalid frame type')
+
+
+def _parse_error_body(raw_body: dict[str, Any]) -> ErrorFrameBody:
+    error, message = raw_body.get('error'), raw_body.get('message')
+    if not isinstance(error, str):
+        raise FrameDecodingError('Error frame has no name of the error')
+
+    return ErrorFrameBody(error, message if isinstance(message, str) else None)
 
 
 _HeaderT = te.TypeVar('_HeaderT', bound=FrameHeader, default=FrameHeader)

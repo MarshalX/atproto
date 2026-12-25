@@ -2,10 +2,12 @@ import typing as t
 
 import dns.asyncresolver
 import dns.resolver
-import httpx
+from atproto_core._safe_http import AsyncHttpClient, HttpClient, HttpRequestError, HttpResponse
+from atproto_core._syntax import is_handle
 from dns.exception import DNSException
 from dns.rdtypes.txtbase import TXTBase
 
+from atproto_identity._http import DEFAULT_TIMEOUT
 from atproto_identity.exceptions import DidNotFoundError
 
 _ATPROTO_SUBDOMAIN = '_atproto'
@@ -24,7 +26,7 @@ class _HandleResolverBase:
                 continue
 
             for item in answer.strings:
-                value = item.decode('UTF-8')
+                value = item.decode('UTF-8', errors='replace')
                 if value.startswith(_ATPROTO_TXT_PREFIX):
                     return value[_ATPROTO_TXT_PREFIX_LEN:]
 
@@ -35,8 +37,15 @@ class _HandleResolverBase:
         return f'{_ATPROTO_SUBDOMAIN}.{handle}'
 
     @staticmethod
-    def _get_did_from_text_response(text: str) -> t.Optional[str]:
-        lines = text.splitlines()
+    def _get_well_known_url(handle: str) -> str:
+        return f'https://{handle}{_ATPROTO_WELL_KNOWN_PATH}'
+
+    @staticmethod
+    def _get_did_from_response(response: HttpResponse) -> t.Optional[str]:
+        if not response.is_success:
+            return None
+
+        lines = response.content.decode('UTF-8', errors='replace').splitlines()
         if not lines:
             return None
 
@@ -53,18 +62,23 @@ class HandleResolver(_HandleResolverBase):
     Args:
         timeout: Request timeout.
         backup_nameservers: Backup nameservers (for DNS resolve).
+        allow_private_network: Also request handles that are hosts of a private network.
     """
 
     def __init__(
         self,
         timeout: t.Optional[float] = None,
         backup_nameservers: t.Optional[t.List[str]] = None,
+        *,
+        allow_private_network: bool = False,
     ) -> None:
         self._timeout = timeout
         self._backup_nameservers = backup_nameservers  # TODO(MarshalX): implement
 
         self._dns_resolver = dns.resolver
-        self._http_client = httpx.Client()
+        self._http_client = HttpClient(
+            timeout=DEFAULT_TIMEOUT if timeout is None else timeout, allow_private_network=allow_private_network
+        )
 
     def resolve(self, handle: str) -> t.Optional[str]:
         """Resolve handle to DID.
@@ -117,6 +131,9 @@ class HandleResolver(_HandleResolverBase):
         Returns:
             :obj:`str`: DID or ``None`` if handle not found.
         """
+        if not is_handle(handle):
+            return None
+
         try:
             answers = self._dns_resolver.resolve(self._get_qname(handle), _ATPROTO_RECORD_TYPE, lifetime=self._timeout)
         except DNSException:
@@ -133,12 +150,15 @@ class HandleResolver(_HandleResolverBase):
         Returns:
             :obj:`str`: DID or ``None`` if handle not found.
         """
-        try:
-            response = self._http_client.get(f'https://{handle}{_ATPROTO_WELL_KNOWN_PATH}', timeout=self._timeout)
-            response.raise_for_status()
-            return self._get_did_from_text_response(response.text)
-        except httpx.HTTPError:
+        if not is_handle(handle):
             return None
+
+        try:
+            response = self._http_client.request('GET', self._get_well_known_url(handle))
+        except HttpRequestError:
+            return None
+
+        return self._get_did_from_response(response)
 
 
 class AsyncHandleResolver(_HandleResolverBase):
@@ -147,18 +167,23 @@ class AsyncHandleResolver(_HandleResolverBase):
     Args:
         timeout: Request timeout.
         backup_nameservers: Backup nameservers (for DNS resolve).
+        allow_private_network: Also request handles that are hosts of a private network.
     """
 
     def __init__(
         self,
         timeout: t.Optional[float] = None,
         backup_nameservers: t.Optional[t.List[str]] = None,
+        *,
+        allow_private_network: bool = False,
     ) -> None:
         self._timeout = timeout
         self._backup_nameservers = backup_nameservers  # TODO(MarshalX): implement
 
         self._dns_resolver = dns.asyncresolver
-        self._http_client = httpx.AsyncClient()
+        self._http_client = AsyncHttpClient(
+            timeout=DEFAULT_TIMEOUT if timeout is None else timeout, allow_private_network=allow_private_network
+        )
 
     async def resolve(self, handle: str) -> t.Optional[str]:
         """Resolve handle to DID.
@@ -211,6 +236,9 @@ class AsyncHandleResolver(_HandleResolverBase):
         Returns:
             :obj:`str`: DID or ``None`` if handle not found.
         """
+        if not is_handle(handle):
+            return None
+
         try:
             answers = await self._dns_resolver.resolve(
                 self._get_qname(handle), _ATPROTO_RECORD_TYPE, lifetime=self._timeout
@@ -229,9 +257,12 @@ class AsyncHandleResolver(_HandleResolverBase):
         Returns:
             :obj:`str`: DID or ``None`` if handle not found.
         """
-        try:
-            response = await self._http_client.get(f'https://{handle}{_ATPROTO_WELL_KNOWN_PATH}', timeout=self._timeout)
-            response.raise_for_status()
-            return self._get_did_from_text_response(response.text)
-        except httpx.HTTPError:
+        if not is_handle(handle):
             return None
+
+        try:
+            response = await self._http_client.request('GET', self._get_well_known_url(handle))
+        except HttpRequestError:
+            return None
+
+        return self._get_did_from_response(response)

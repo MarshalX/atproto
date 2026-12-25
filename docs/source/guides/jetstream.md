@@ -10,6 +10,19 @@ Only the Jetstream v2 wire is supported. The legacy v1 hosts (`jetstream1.*`, `j
 Jetstream carries no repository signatures or MST proofs, so its data cannot be cryptographically verified. Use [FirehoseSubscribeReposClient](#atproto_firehose.FirehoseSubscribeReposClient) when verifiability matters.
 :::
 
+## Client or indexer?
+
+The client on this page gives you every event as it arrives. Storing the cursor and handling failures are up to you. An [indexer](indexer.md) is built on top of it: you register a function for each type of record, and the indexer keeps the events of one account in order, calls failed functions again and stores the position.
+
+| You want to | Use |
+|---|---|
+| Build a feed, a bot or a search over posts | [Indexer](#atproto_indexer.Indexer) with [JetstreamSource](#atproto_indexer.JetstreamSource) |
+| Follow some thousand accounts and check their signatures | `Indexer` with [VerifiedFirehose](#atproto_indexer.VerifiedFirehose) |
+| Have a complete and verified copy of many repositories | `Indexer` with [TapSource](#atproto_indexer.TapSource), which reads from Tap, a separate program that you run |
+| Count events, replay the archive, or process events in your own way | [JetstreamClient](#atproto_jetstream.JetstreamClient), described on this page |
+
+Your functions stay the same when you change the source. [Choose a source](indexer.md#choose-a-source) compares the three in detail.
+
 ## Subscribing
 
 Both clients are present in two variants: sync and async. You write a callback; the client calls it for every event.
@@ -52,7 +65,7 @@ The three filters are independent and combined with AND. Each matches everything
 
 ## Cursor and reconnects
 
-The cursor is tracked for you. Reconnects resume from the last delivered event, and events the server replays are dropped before reaching your callback, so you never see a gap or a duplicate.
+The cursor is tracked for you. Reconnects resume from the last delivered event, and events the server replays are dropped before reaching your callback.
 
 Persist [cursor](#atproto_jetstream.JetstreamClient.cursor) to resume across restarts:
 
@@ -63,6 +76,10 @@ Persist [cursor](#atproto_jetstream.JetstreamClient.cursor) to resume across res
 
 :::{note}
 Cursors are instance-local and are not portable between servers or between Jetstream versions.
+:::
+
+:::{warning}
+A public host can have several servers behind it, and they may number their events differently. If a reconnect reaches another server, events can be missed. [JetstreamSource](#atproto_indexer.JetstreamSource) of the [indexer](indexer.md) avoids this: without an `api_key`, it stores a time instead of a number.
 :::
 
 ## Compression

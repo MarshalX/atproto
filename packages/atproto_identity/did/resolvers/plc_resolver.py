@@ -1,12 +1,18 @@
 import typing as t
 
 import httpx
+from atproto_core._guarded_transport import get_time_left
 
-from atproto_identity.did.resolvers.base_resolver import AsyncBaseResolver, BaseResolver
+from atproto_identity._http import NOT_FOUND_STATUS_CODES, REQUEST_ERRORS
+from atproto_identity.did.resolvers.base_resolver import AsyncBaseResolver, BaseResolver, ensure_did
 from atproto_identity.exceptions import DidPlcResolverError
 
 if t.TYPE_CHECKING:
     from atproto_identity.cache.base_cache import AsyncDidBaseCache, DidBaseCache
+
+
+def _limit_timeout(timeout: t.Optional[float]) -> t.Optional[float]:
+    return None if timeout is None else get_time_left(timeout)
 
 
 class DidPlcResolver(BaseResolver):
@@ -24,15 +30,17 @@ class DidPlcResolver(BaseResolver):
         self._client = httpx.Client()
 
     def resolve_without_validation(self, did: str) -> t.Optional[t.Dict[str, t.Any]]:
-        try:
-            response = self._client.get(f'{self._plc_url}/{did}', timeout=self._timeout)
+        ensure_did(did)
 
-            if response.status_code == 404:
+        try:
+            response = self._client.get(f'{self._plc_url}/{did}', timeout=_limit_timeout(self._timeout))
+
+            if response.status_code in NOT_FOUND_STATUS_CODES:
                 return None
 
             response.raise_for_status()
             return self._decode_did_doc_json(did, response.content)
-        except httpx.HTTPError as e:
+        except REQUEST_ERRORS as e:
             raise DidPlcResolverError(f'Error resolving DID {did}') from e
 
 
@@ -51,13 +59,15 @@ class AsyncDidPlcResolver(AsyncBaseResolver):
         self._client = httpx.AsyncClient()
 
     async def resolve_without_validation(self, did: str) -> t.Optional[t.Dict[str, t.Any]]:
-        try:
-            response = await self._client.get(f'{self._plc_url}/{did}', timeout=self._timeout)
+        ensure_did(did)
 
-            if response.status_code == 404:
+        try:
+            response = await self._client.get(f'{self._plc_url}/{did}', timeout=_limit_timeout(self._timeout))
+
+            if response.status_code in NOT_FOUND_STATUS_CODES:
                 return None
 
             response.raise_for_status()
             return self._decode_did_doc_json(did, response.content)
-        except httpx.HTTPError as e:
+        except REQUEST_ERRORS as e:
             raise DidPlcResolverError(f'Error resolving DID {did}') from e

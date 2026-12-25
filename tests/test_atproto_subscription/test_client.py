@@ -13,6 +13,7 @@ import ssl
 import threading
 import time
 import typing as t
+from concurrent.futures import ThreadPoolExecutor
 
 import libipld
 import pytest
@@ -158,6 +159,19 @@ async def test_error_frame_raises_firehose_error(runner: t.Any, server: Firehose
 
     assert isinstance(outcome.exception, SubscriptionError)
     assert outcome.exception.args[0].error == 'ConsumerTooSlow'
+    assert outcome.exception.args[0].message == 'you are too slow'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('runner', RUNNERS)
+async def test_error_frame_with_issues_raises_subscription_error(runner: t.Any, server: FirehoseTestServer) -> None:
+    method = server.new_method('error_frame_with_issues')
+    outcome = await _run(runner, server, method)
+
+    assert isinstance(outcome.exception, SubscriptionError)
+    assert outcome.exception.args[0].error == 'InvalidRequest'
+    assert outcome.exception.args[0].message == 'x'
+    assert server.state(method).connections == 1
 
 
 @pytest.mark.asyncio
@@ -351,6 +365,12 @@ async def test_reconnects_when_network_is_unreachable(runner: t.Any, server: Fir
 
     assert outcome.exception is None
     assert len(outcome.frames) == 1
+
+
+def test_async_client_is_created_without_an_event_loop() -> None:
+    """Python 3.9 has no current loop in a new thread, nor after ``asyncio.run``."""
+    with ThreadPoolExecutor() as executor:
+        executor.submit(_AsyncWebsocketClient, 'com.atproto.sync.subscribeRepos', 'ws://localhost').result()
 
 
 def test_unexpected_exception_keeps_its_message() -> None:

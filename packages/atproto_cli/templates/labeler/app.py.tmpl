@@ -1,0 +1,38 @@
+import json
+import os
+import sqlite3
+from contextlib import closing
+
+from atproto import models
+from atproto_crypto.jwk import load_private_jwk
+from atproto_server import AsyncXrpcServer, Context
+from atproto_server.auth import ServiceCredentials
+from atproto_server.labels import AsyncLabeler, SQLiteLabelStore
+
+DATABASE = os.environ.get('DATABASE', 'labels.db')
+REPORTS_DATABASE = os.environ.get('REPORTS_DATABASE', 'reports.db')
+
+labeler = AsyncLabeler(
+    os.environ['LABELER_DID'],
+    load_private_jwk(json.loads(os.environ['LABELER_KEY'])),
+    SQLiteLabelStore(DATABASE),
+)
+
+
+@labeler.create_report
+def save_report(data: models.ComAtprotoModerationCreateReport.Data, ctx: Context[ServiceCredentials]) -> int:
+    with closing(sqlite3.connect(REPORTS_DATABASE)) as connection, connection:
+        connection.execute('CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, reporter TEXT, report TEXT)')
+        cursor = connection.execute(
+            'INSERT INTO reports (reporter, report) VALUES (?, ?)', (ctx.auth.did, data.model_dump_json(by_alias=True))
+        )
+        return cursor.lastrowid or 0
+
+
+server = AsyncXrpcServer()
+server.include(labeler)
+
+app = server.asgi()
+
+if __name__ == '__main__':
+    server.run(port=int(os.environ.get('PORT', '8000')))

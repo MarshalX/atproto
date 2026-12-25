@@ -1,0 +1,42 @@
+# Labeler
+
+| File          | What is in it                              |
+| ------------- | ------------------------------------------ |
+| `app.py`      | The server. It stores reports in SQLite    |
+| `label.py`    | Command that adds a label or takes it back |
+| `test_app.py` | Tests, which need no network               |
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+```
+
+Create the key that signs the labels. Do it once and keep the output secret:
+
+```bash
+python -c 'import json; from atproto_crypto.jwk import generate_p256_jwk; print(json.dumps(generate_p256_jwk()))'
+```
+
+The account declares the labels, so the DID needs a repository. We recommend an account with a `did:plc`. To try it on
+your machine, any DID such as `did:plc:abc` will do.
+
+```bash
+export LABELER_DID='the DID of the account of the labeler'
+export LABELER_KEY='the output of the previous command'
+python app.py
+```
+
+In another terminal, with the same two variables:
+
+```bash
+python label.py add did:plc:abc spam
+curl 'http://127.0.0.1:8000/xrpc/com.atproto.label.queryLabels?uriPatterns=*'
+```
+
+Run the tests with `python -m pytest`.
+
+## Publish it
+
+The service must be reachable over HTTPS, and people find it through the account of the labeler:
+[Building a labeler](https://atproto.blue/en/latest/guides/labelers.html#tell-the-network-about-it).

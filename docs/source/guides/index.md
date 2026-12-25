@@ -177,11 +177,46 @@ Configuring `httpx`: timeouts, retries, proxies, and the low-level invoke method
 ::::{grid} 1 2 2 2
 :gutter: 3
 
+:::{grid-item-card} {octicon}`plug;1em;sd-mr-1` Building a server
+:link: server
+:link-type: doc
+
+Serving lexicon methods: handlers, authentication, errors, limits, middleware, tests, and deployment.
+:::
+
+:::{grid-item-card} {octicon}`stack;1em;sd-mr-1` Using a web framework
+:link: server-frameworks
+:link-type: doc
+
+Mounting a server in Flask, Django, FastAPI and other frameworks, with an example for each.
+:::
+
 :::{grid-item-card} {octicon}`server;1em;sd-mr-1` Building a feed generator
 :link: feed-generator
 :link-type: doc
 
-A complete service, end to end: firehose ingest, the skeleton endpoint, service auth, and publishing the feed.
+A complete service, end to end: collecting posts, the skeleton endpoint, service auth, and publishing the feed.
+:::
+
+:::{grid-item-card} {octicon}`tag;1em;sd-mr-1` Building a labeler
+:link: labelers
+:link-type: doc
+
+Signing and serving labels, receiving reports, and streams of your own events.
+:::
+
+:::{grid-item-card} {octicon}`database;1em;sd-mr-1` Building an indexer
+:link: indexer
+:link-type: doc
+
+Keeping a database in step with the network: sources, failures, invalid records, and deployment.
+:::
+
+:::{grid-item-card} {octicon}`beaker;1em;sd-mr-1` Testing without a network
+:link: testing
+:link-type: doc
+
+A PDS in memory for tests of bots, firehose consumers, and servers.
 :::
 
 :::{grid-item-card} {octicon}`file-code;1em;sd-mr-1` Custom lexicons
@@ -216,5 +251,10 @@ jetstream
 error-handling
 proxies-and-labelers
 http-and-transport
+server
+server-frameworks
 feed-generator
+labelers
+indexer
+testing
 ```

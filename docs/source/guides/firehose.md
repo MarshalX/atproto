@@ -4,6 +4,19 @@ The firehose is the network's event stream. A relay aggregates every commit from
 
 The wire format is described in the [event stream specification](https://atproto.com/specs/event-stream); the public relay is documented at [bsky.network/docs/relay](https://bsky.network/docs/relay).
 
+## Client or indexer?
+
+The client on this page gives you every message as it arrives. Decoding records, storing the cursor and handling failures are up to you. An [indexer](indexer.md) is built on top of it: you register a function for each type of record, and the indexer keeps the events of one account in order, calls failed functions again and stores the position.
+
+| You want to | Use |
+|---|---|
+| Build a feed, a bot or a search over posts | [Indexer](#atproto_indexer.Indexer) with [JetstreamSource](#atproto_indexer.JetstreamSource) |
+| Follow some thousand accounts and check their signatures | `Indexer` with [VerifiedFirehose](#atproto_indexer.VerifiedFirehose) |
+| Have a complete and verified copy of many repositories | `Indexer` with [TapSource](#atproto_indexer.TapSource), which reads from Tap, a separate program that you run |
+| Read labels or raw blocks, mirror repositories, or process messages in your own way | the clients on this page |
+
+Your functions stay the same when you change the source. [Choose a source](indexer.md#choose-a-source) compares the three in detail.
+
 ## Subscribing to repository events
 
 You write a callback; the client calls it for every message frame it receives. [parse_subscribe_repos_message](#atproto_firehose.parse_subscribe_repos_message) turns the frame into the model for its type.

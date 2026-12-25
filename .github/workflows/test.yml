@@ -152,3 +152,136 @@ jobs:
 
       - name: Run Tests.
         run: poetry run pytest
+
+  server_frameworks:
+    name: server frameworks, ${{matrix.versions}} versions (py${{matrix.python-version}})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # poetry.lock holds the newest version of each framework that a Python supports.
+        # The oldest versions run only on old Pythons: Bottle 0.12 imports modules that 3.12 and 3.13 removed.
+        include:
+          - { versions: oldest, python-version: "3.9" }
+          - { versions: locked, python-version: "3.9" }
+          - { versions: locked, python-version: "3.12" }  # the oldest for Django 6
+          - { versions: locked, python-version: "3.15" }
+
+    runs-on: ubuntu-24.04
+
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
+    steps:
+      - name: Checkout repository.
+        uses: actions/checkout@v5
+
+      # Poetry itself requires Python 3.10+, but the project is tested down to 3.9.
+      # Poetry is installed with its own interpreter and creates the venv with the active one.
+      - name: Set up Python for Poetry.
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Setup Poetry.
+        uses: snok/install-poetry@v1
+        with:
+          version: 2.4.1
+          # virtualenv 21.16 and packaging 26.4 require Python 3.10+, which breaks the 3.9 jobs
+          plugins: virtualenv<21.16 packaging<26.4
+
+      - name: Set up Python.
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{matrix.python-version}}
+
+      - name: Install dependencies.
+        run: poetry install --without docs --with frameworks
+
+      # The lower bounds of the frameworks group. Werkzeug and setuptools have to be as old as Flask and Pyramid.
+      - name: Install the oldest versions.
+        if: matrix.versions == 'oldest'
+        run: >
+          .venv/bin/python -m pip install
+          aiohttp==3.11.11 blacksheep==2.0.0 bottle==0.12.1 Django==4.2 django-ninja==1.0 djangorestframework==3.14.0
+          falcon==4.0.0 fastapi==0.109.0 Flask==2.0.0 litestar==2.9.0 pyramid==2.0 sanic==25.3.0 starlette==0.35.0
+          tornado==6.0 Werkzeug==2.0.0 "setuptools<82"
+
+      # The tests skip a framework that is not installed.
+      - name: Check that every framework is installed.
+        run: >
+          .venv/bin/python -c "import aiohttp, blacksheep, bottle, django, falcon, fastapi, flask, litestar,
+          pyramid.config, rest_framework, sanic, starlette, tornado${{ matrix.versions == 'locked' && ', quart' || '' }}"
+
+      - name: Run Tests.
+        run: >
+          poetry run pytest tests/test_atproto_server
+          ${{ matrix.versions == 'oldest' && '-k "not quart"' || '' }}
+
+      # The oldest Quart needs a newer Flask than the oldest one.
+      - name: Run Tests with the oldest Quart.
+        if: matrix.versions == 'oldest'
+        run: |
+          .venv/bin/python -m pip install quart==0.19.9 "Flask>=3" "Werkzeug>=3"
+          poetry run pytest tests/test_atproto_server -k quart
+
+  redis:
+    name: Redis ${{matrix.server}}, redis-py ${{matrix.client}} (py${{matrix.python-version}})
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { server: "6.2", client: "5.0.1", python-version: "3.9" }
+          - { server: "8", client: locked, python-version: "3.14" }
+
+    runs-on: ubuntu-24.04
+
+    services:
+      redis:
+        image: redis:${{matrix.server}}
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
+    steps:
+      - name: Checkout repository.
+        uses: actions/checkout@v5
+
+      # Poetry itself requires Python 3.10+, but the project is tested down to 3.9.
+      # Poetry is installed with its own interpreter and creates the venv with the active one.
+      - name: Set up Python for Poetry.
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Setup Poetry.
+        uses: snok/install-poetry@v1
+        with:
+          version: 2.4.1
+          # virtualenv 21.16 and packaging 26.4 require Python 3.10+, which breaks the 3.9 jobs
+          plugins: virtualenv<21.16 packaging<26.4
+
+      - name: Set up Python.
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{matrix.python-version}}
+
+      - name: Install dependencies.
+        run: poetry install --without docs
+
+      - name: Install the oldest redis-py.
+        if: matrix.client != 'locked'
+        run: .venv/bin/python -m pip install "redis==${{matrix.client}}"
+
+      - name: Run Tests.
+        run: poetry run pytest tests/test_redis_server.py
+        env:
+          ATPROTO_TEST_REDIS_URL: redis://127.0.0.1:6379/0

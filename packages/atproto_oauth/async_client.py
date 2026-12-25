@@ -4,7 +4,7 @@ import typing as t
 import webbrowser
 
 import typing_extensions as te
-from atproto_core._effects import run_flow_async
+from atproto_core._effects import Flow, run_flow_async
 from atproto_core._locks import KeyedLocks
 
 from atproto_oauth._base import (
@@ -27,6 +27,8 @@ if t.TYPE_CHECKING:
     from atproto_oauth._flow import RefreshMode
     from atproto_oauth.models import OAuthSessionData, TokenSet
 
+T = t.TypeVar('T')
+
 AsyncLockFactory = t.Callable[[str], t.AsyncContextManager[t.Any]]
 AsyncSessionUpdatedCallback = t.Callable[[str, 'OAuthSessionData'], t.Optional[t.Awaitable[None]]]
 AsyncSessionDeletedCallback = t.Callable[[str, BaseException], t.Optional[t.Awaitable[None]]]
@@ -40,6 +42,7 @@ class _AsyncClientOptions(te.TypedDict, total=False):
     id_resolver: 'AsyncIdResolver'
     transport: 'httpx.AsyncBaseTransport'
     allow_http: bool
+    allow_private_network: bool
     lock: AsyncLockFactory
     on_session_updated: AsyncSessionUpdatedCallback
     on_session_deleted: AsyncSessionDeletedCallback
@@ -51,7 +54,7 @@ class AsyncOAuthClient(_OAuthClientBase):
     """OAuth client of the AT Protocol.
 
     Use :py:meth:`loopback`, :py:meth:`public` or :py:meth:`confidential` to create one
-    without writing the client metadata by hand.
+    without writing the client metadata by hand. Use a client in one event loop at a time.
 
     Args:
         client_metadata: Client metadata document.
@@ -63,6 +66,8 @@ class AsyncOAuthClient(_OAuthClientBase):
         id_resolver: Identity resolver.
         transport: ``httpx`` transport for requests to the PDS and the authorization server.
         allow_http: Accept ``http`` URLs and loopback hosts. For development environments.
+        allow_private_network: Also request handles, ``did:web`` hosts, PDSs and authorization servers
+            of a private network. An ``id_resolver`` of your own has the same option.
         lock: Returns an asynchronous context manager that is exclusive for a DID across processes.
             Without it, concurrent token refreshes are only prevented within this client.
         on_session_updated: Called with the DID and the session data after a session is stored.
@@ -70,6 +75,7 @@ class AsyncOAuthClient(_OAuthClientBase):
             An exception it raises propagates; the session stays stored.
             May be a coroutine function.
         on_session_deleted: Called with the DID and the cause after a session is deleted.
+            May rarely be called twice for one deletion.
             May be a coroutine function.
             Runs under the lock of the account as well.
         state_ttl: Seconds an authorization request may take.
@@ -121,6 +127,7 @@ class AsyncOAuthClient(_OAuthClientBase):
         id_resolver: t.Optional['AsyncIdResolver'] = None,
         transport: t.Optional['httpx.AsyncBaseTransport'] = None,
         allow_http: bool = False,
+        allow_private_network: bool = False,
         lock: t.Optional[AsyncLockFactory] = None,
         on_session_updated: t.Optional[AsyncSessionUpdatedCallback] = None,
         on_session_deleted: t.Optional[AsyncSessionDeletedCallback] = None,
@@ -130,25 +137,27 @@ class AsyncOAuthClient(_OAuthClientBase):
         if id_resolver is None:
             from atproto_identity.resolver import AsyncIdResolver
 
-            id_resolver = AsyncIdResolver()
+            id_resolver = AsyncIdResolver(allow_localhost=allow_http, allow_private_network=allow_private_network)
 
         if state_store is None:
             state_store = MemoryStore(ttl=state_ttl, max_size=DEFAULT_MAX_PENDING_AUTHORIZATIONS)
 
-        http = AsyncHttpClient(transport, allow_http, timeout)
+        http = AsyncHttpClient(transport, allow_http, timeout, allow_private_network=allow_private_network)
         super().__init__(
             client_metadata,
             keys,
             state_store,
             session_store if session_store is not None else MemoryStore(),
-            AsyncOAuthResolver(id_resolver, http, allow_http),
+            AsyncOAuthResolver(id_resolver, http, allow_http, allow_private_network=allow_private_network),
             http,
             lock,
             on_session_updated,
             on_session_deleted,
             state_ttl,
         )
+        self._loop: t.Optional[asyncio.AbstractEventLoop] = None
         self._locks: KeyedLocks[asyncio.Lock] = KeyedLocks(asyncio.Lock)
+        self._tasks: t.Set[asyncio.Task[t.Any]] = set()
 
     @property
     def resolver(self) -> AsyncOAuthResolver:
@@ -157,7 +166,15 @@ class AsyncOAuthClient(_OAuthClientBase):
         return resolver
 
     async def close(self) -> None:
-        """Close the HTTP client."""
+        """Finish the logins and token refreshes whose callers were cancelled, then close the HTTP client.
+
+        Await it before the event loop ends. A refresh that the end of the loop interrupts can lose the session.
+        """
+        loop = asyncio.get_running_loop()
+        tasks = [task for task in self._tasks if task.get_loop() is loop]
+        if tasks:
+            await asyncio.wait(tasks)
+
         await self._http.close()
 
     async def authorize(
@@ -200,11 +217,23 @@ class AsyncOAuthClient(_OAuthClientBase):
         Raises:
             :class:`atproto_oauth.exceptions.OAuthCallbackError`: The authorization failed.
         """
-        new = await run_flow_async(self._callback_flow(dict(params)))
-        async with self._session_lock(new.did):
-            await run_flow_async(self._adopt_session_flow(new))
+        # tokens that nobody stores would stay valid
+        return await self._run_to_end(self._complete_callback(dict(params)))
 
-        return OAuthCallbackResult(AsyncOAuthSession(self, new.data), new.app_state)
+    async def _complete_callback(self, params: t.Dict[str, str]) -> OAuthCallbackResult[AsyncOAuthSession]:
+        new = await run_flow_async(self._callback_flow(params))
+        is_locked = False
+        try:
+            async with self._session_lock(new.did):
+                is_locked = True
+                data = await run_flow_async(self._adopt_session_flow(new))
+        except BaseException:
+            if not is_locked:
+                await run_flow_async(self._revoke_session_tokens_flow(new.data, new.server, new.key))
+
+            raise
+
+        return OAuthCallbackResult(AsyncOAuthSession(self, data), new.app_state)
 
     async def login_with_browser(
         self,
@@ -271,22 +300,58 @@ class AsyncOAuthClient(_OAuthClientBase):
         Args:
             did: DID of the account.
         """
-        async with self._session_lock(did):
-            await run_flow_async(self._revoke_stored_session_flow(did))
+        await self._run_locked(did, self._revoke_stored_session_flow(did))
 
     async def _get_session(
         self, did: str, refresh: 'RefreshMode' = 'auto', rejected: t.Optional['TokenSet'] = None
     ) -> 'OAuthSessionData':
-        async with self._session_lock(did):
-            return await run_flow_async(self._get_session_flow(did, refresh, rejected))
+        fresh = await run_flow_async(self._read_fresh_session_flow(did, refresh, rejected))
+        if fresh is not None:
+            return fresh
+
+        return await self._run_locked(did, self._get_session_flow(did, refresh, rejected))
 
     async def _drop_rejected_session(self, did: str, rejected: 'TokenSet') -> None:
-        async with self._session_lock(did):
-            await run_flow_async(self._drop_rejected_session_flow(did, rejected))
+        await self._run_locked(did, self._drop_rejected_session_flow(did, rejected))
+
+    async def _run_locked(self, did: str, flow: Flow[T]) -> T:
+        """Run a flow under the lock of an account. A cancelled caller stops waiting, but a started flow ends."""
+        is_started = False
+
+        async def run() -> T:
+            nonlocal is_started
+            async with self._session_lock(did):
+                is_started = True
+                return await run_flow_async(flow)
+
+        return await self._run_to_end(run(), lambda: is_started)
+
+    async def _run_to_end(self, work: t.Coroutine[t.Any, t.Any, T], must_end: t.Callable[[], bool] = lambda: True) -> T:
+        """Run a coroutine that ends even when the caller is cancelled, unless it need not end yet."""
+        self._forget_closed_loop()
+        task = asyncio.ensure_future(work)
+        # the event loop itself keeps only a weak reference
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if not must_end():
+                task.cancel()
+
+            raise
+
+    def _forget_closed_loop(self) -> None:
+        """Drop the locks that tasks of a closed event loop hold forever."""
+        if self._loop is None or self._loop.is_closed():
+            self._loop = asyncio.get_running_loop()
+            self._locks = KeyedLocks(asyncio.Lock)
+            self._tasks = set()
 
     @contextlib.asynccontextmanager
     async def _session_lock(self, did: str) -> t.AsyncGenerator[None, None]:
-        lock = self._locks.enter(did)
+        locks = self._locks
+        lock = locks.enter(did)
         try:
             async with lock:
                 if self._lock is None:
@@ -295,4 +360,4 @@ class AsyncOAuthClient(_OAuthClientBase):
                     async with self._lock(did):
                         yield
         finally:
-            self._locks.leave(did)
+            locks.leave(did)

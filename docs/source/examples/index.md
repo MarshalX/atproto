@@ -53,11 +53,19 @@ Log in from the command line with a loopback client and reuse the session.
 Keep private bookmarks in a personal space. In beta.
 :::
 
+:::{grid-item-card} {octicon}`plug;1em;sd-mr-1` Servers and indexers
+:link: services
+:link-type: doc
+
+A labeler, and an indexer that keeps posts in SQLite.
+:::
+
 ::::
 
-Two more live elsewhere because they need their surrounding prose:
+More live elsewhere because they need their surrounding prose:
 
 - [Custom lexicons](../cli/custom-lexicons.md): generating and using a package from your own lexicon files.
+- [Using a web framework](../guides/server-frameworks.md): a server in each of the supported frameworks.
 - [Building a feed generator](../guides/feed-generator.md): a complete service, walked through end to end.
 
 ```{toctree}
@@ -70,4 +78,5 @@ firehose
 jetstream
 oauth
 spaces
+services
 ```

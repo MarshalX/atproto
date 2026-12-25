@@ -80,7 +80,7 @@ _Name = te.Annotated[str, AfterValidator(_check_name)]
 def _check_listed_properties(listed: t.Optional[t.List[str]], properties: t.Dict[str, t.Any], field: str) -> None:
     for name in listed or []:
         if name not in properties:
-            raise ValueError(f"'{field}' lists '{name}', which is not defined in 'properties'")
+            raise ValueError(f"'{field}' lists {name!r}, which is not defined in 'properties'")
 
 
 class LexBase(BaseModel):
@@ -162,7 +162,7 @@ class LexRef(LexPrimitiveBase):
 
 
 class LexRefUnion(LexPrimitiveBase):
-    type: te.Literal['union'] = Field(default=LexPrimitiveType.UNION, frozen=True)
+    type: te.Literal['union'] = Field(frozen=True)
 
     refs: t.List[str]
     closed: t.Optional[bool] = False
@@ -208,7 +208,7 @@ class LexToken(LexDefinitionBase):
 
 
 class LexObject(LexDefinitionBase):
-    type: te.Literal['object'] = Field(default=LexDefinitionType.OBJECT, frozen=True)
+    type: te.Literal['object'] = Field(frozen=True)
 
     required: t.Optional[t.List[str]] = None
     nullable: t.Optional[t.List[str]] = None
@@ -239,7 +239,7 @@ class LexRecord(LexDefinitionBase):
 
 
 class LexXrpcParameters(LexDefinitionBase):
-    type: te.Literal['params'] = Field(default=LexDefinitionType.PARAMS, frozen=True)
+    type: te.Literal['params'] = Field(frozen=True)
 
     required: t.Optional[t.List[str]] = None
     properties: t.Dict[
@@ -306,7 +306,7 @@ class LexXrpcProcedure(LexDefinitionBase):
 class LexPermission(LexDefinitionBase):
     model_config = ConfigDict(extra='allow', populate_by_name=True, strict=True)
 
-    type: te.Literal['permission'] = Field(default=LexDefinitionType.PERMISSION, frozen=True)
+    type: te.Literal['permission'] = Field(frozen=True)
     resource: str = Field(min_length=1)
 
 
@@ -406,7 +406,7 @@ class LexiconDoc(LexBase):
     def _check_defs(self) -> te.Self:
         for name, definition in self.defs.items():
             if not name or any(char in name for char in _DEF_NAME_FORBIDDEN_CHARS):
-                raise ValueError(f"Invalid definition name '{name}'")
+                raise ValueError(f'Invalid definition name {name!r}')
             if name != _MAIN_DEF_NAME and isinstance(definition, LexMainDefinition):
-                raise ValueError(f"Definition '{name}' of type '{definition.type}' is allowed only as 'main'")
+                raise ValueError(f"Definition {name!r} of type '{definition.type}' is allowed only as 'main'")
         return self

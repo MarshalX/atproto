@@ -46,6 +46,10 @@ class _DpopAuth(httpx.Auth):
             )
 
             response: httpx.Response = yield request
+            # the other origin got neither the proof nor the token
+            if get_origin(str(response.url)) != origin:
+                return None
+
             nonces.update(origin, response.headers.get('dpop-nonce'))
 
             www_authenticate = response.headers.get('www-authenticate')
@@ -165,6 +169,16 @@ class _SessionBase:
     def pds_endpoint(self) -> str:
         """URL of the account's PDS, as of the last time the tokens were loaded."""
         return self._data.token_set.aud
+
+    @property
+    def allow_http(self) -> bool:
+        """Whether requests may use ``http`` URLs and loopback hosts, as set on the OAuth client."""
+        return bool(self._client._resolver._allow_http)
+
+    @property
+    def allow_private_network(self) -> bool:
+        """Whether requests may go to a private network, as set on the OAuth client."""
+        return bool(self._client._resolver._allow_private_network)
 
     @property
     def permissions(self) -> ScopePermissionsTransition:

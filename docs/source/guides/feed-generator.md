@@ -2,248 +2,161 @@
 
 A feed generator is a service you run that answers one question: *given a cursor and a limit, which posts belong in this feed?* Bluesky calls your endpoint, you return a list of post URIs, and the app hydrates and renders them. You never serve post content, only an ordering.
 
-This is the most complete thing you can build with this SDK, and the only place that uses all of it at once: the firehose to ingest, `atproto_core` to decode commits, `atproto_client` to publish the feed record, and `atproto_server` plus `atproto_identity` to authenticate inbound requests.
-
 :::{tip}
-There is a complete, working implementation to clone and modify: [MarshalX/bluesky-feed-generator](https://github.com/MarshalX/bluesky-feed-generator). Everything below walks through how it works. Read [the protocol-level overview](https://github.com/bluesky-social/feed-generator#overview) for the parts that are not Python.
+There is a complete, working implementation to clone and modify: [MarshalX/bluesky-feed-generator](https://github.com/MarshalX/bluesky-feed-generator). Read [the protocol-level overview](https://github.com/bluesky-social/feed-generator#overview) for the parts that are not Python.
 :::
 
-## The four pieces
-
-1. **Ingest.** Subscribe to the firehose, decode commits, keep the posts you care about.
-2. **Serve.** Answer `app.bsky.feed.getFeedSkeleton` with URIs and a cursor.
-3. **Identify.** Publish a DID document so the network knows who you are, and optionally verify the tokens it sends you.
-4. **Publish.** Write an `app.bsky.feed.generator` record to your own repository so the feed appears in the app.
-
-## 1. Ingest from the firehose
-
-The firehose delivers signed commits. Each carries a CAR file of blocks, and each operation in the commit names a CID you look up in those blocks to get the record.
+## Serve a feed
 
 ```python
-from atproto import CAR, AtUri, models
+from atproto import models
+from atproto_server import Context, XrpcServer
+from atproto_server.feeds import FeedGenerator
 
-_INTERESTED_RECORDS = {
-    models.AppBskyFeedLike: models.ids.AppBskyFeedLike,
-    models.AppBskyFeedPost: models.ids.AppBskyFeedPost,
-    models.AppBskyGraphFollow: models.ids.AppBskyGraphFollow,
-}
+feeds = FeedGenerator(service_did='did:web:feed.example.com')
 
 
-def _get_ops_by_type(commit: models.ComAtprotoSyncSubscribeRepos.Commit) -> defaultdict:
-    operation_by_type = defaultdict(lambda: {'created': [], 'deleted': []})
+@feeds.feed('at://did:plc:abc/app.bsky.feed.generator/cats')
+def cats(
+    params: models.AppBskyFeedGetFeedSkeleton.ServerParams, ctx: Context
+) -> models.AppBskyFeedGetFeedSkeleton.Response:
+    posts, cursor = find_cat_posts(params.cursor, params.limit)
+    return models.AppBskyFeedGetFeedSkeleton.Response(
+        feed=[models.AppBskyFeedDefs.SkeletonFeedPost(post=uri) for uri in posts],
+        cursor=cursor,
+    )
 
-    car = CAR.from_bytes(commit.blocks)
-    for op in commit.ops:
-        uri = AtUri.from_str(f'at://{commit.repo}/{op.path}')
 
-        if op.action == 'create':
-            record_raw_data = car.blocks.get(op.cid)
-            if not record_raw_data:
-                continue
+server = XrpcServer()
+server.include(feeds)
 
-            record = models.get_or_create(record_raw_data, strict=False)
-            if record is None:  # unknown record, outside the bsky lexicons
-                continue
-
-            for record_type, record_nsid in _INTERESTED_RECORDS.items():
-                if uri.collection == record_nsid and models.is_record_type(record, record_type):
-                    operation_by_type[record_nsid]['created'].append(
-                        {'record': record, 'uri': str(uri), 'cid': str(op.cid), 'author': commit.repo}
-                    )
-                    break
-
-        if op.action == 'delete':
-            operation_by_type[uri.collection]['deleted'].append({'uri': str(uri)})
-
-    return operation_by_type
+if __name__ == '__main__':
+    server.run(port=8000)  # for development
 ```
 
-Three SDK details are doing the work here:
+`find_cat_posts` is your algorithm. The rest of the service is done:
 
-[CAR.from_bytes](#atproto_core.car.car.CAR)
-: Decodes the commit's block store. `car.blocks` maps CID to raw record data.
+`/xrpc/app.bsky.feed.getFeedSkeleton`
+: Calls the function of the requested feed. Any other feed is answered with the `UnknownFeed` error.
 
-[get_or_create](#atproto_client.models.utils.get_or_create) with `strict=False`
-: Turns raw block data into a model, resolving the class from the record's `$type`. `strict=False` matters: the firehose carries every lexicon on the network, including ones this SDK has never heard of, and strict mode would raise on them. Records you do not know degrade to a [DotDict](#atproto_client.models.dot_dict.DotDict) instead of taking your process down.
+`/xrpc/app.bsky.feed.describeFeedGenerator`
+: Lists the feeds. Pass `privacy_policy=` and `terms_of_service=` to `FeedGenerator` to add the links.
 
-[is_record_type](#atproto_client.models.utils.is_record_type)
-: Narrows the type after the fact. The collection check alone is not enough: a record's path says what it claims to be, its `$type` says what it is.
+`/.well-known/did.json`
+: The DID document that tells the network where a `did:web` service is. With a `did:plc` it is not served, because the PLC directory has it.
 
-See [Firehose](firehose.md) for the subscription itself, and [Working with models](models.md) for the model machinery.
+Register as many feeds as you like, each with its own function. The URI is the one you get when you [publish the feed](#publish-the-feed). It must contain your DID, not your handle.
 
-:::{tip}
-If you do not need cryptographic verifiability, [Jetstream](jetstream.md) delivers the same events as plain JSON with server-side filtering and no CAR decoding. It is substantially less code and less CPU. Use the firehose when you need to verify what you received.
-:::
+### Run it
 
-### Persist the cursor
+In production, use a server for the kind of application you have:
 
-A feed generator that restarts should not re-ingest from the beginning, and should not skip what it missed. The firehose sequence number is your cursor. Store it periodically and pass it back on reconnect:
+- `app = server.wsgi()` is a WSGI application, for example for waitress or gunicorn.
+- To add the feeds to an existing Flask application, call `mount_xrpc(app, server)` from `atproto_server.ext.flask`. Other frameworks have the same function in their own module.
+- For asynchronous code, use `AsyncFeedGenerator` with `AsyncXrpcServer`, and `app = server.asgi()` with uvicorn. The functions of feeds can then be `async def`.
+
+Bluesky has to reach the service over HTTPS at the host of its DID.
+
+### Page through posts
+
+`params.limit` is always a number from 1 to 100. `params.cursor` is `None` for the first page, and then whatever you returned with the previous one.
+
+The cursor is yours to define. An offset repeats posts when new ones arrive, so encode the position of the last post instead, such as its time and CID. Anyone can send any cursor, so refuse one that you cannot read:
 
 ```python
-def _run(name, operations_callback, stream_stop_event=None):
-    state = SubscriptionState.get_or_none(SubscriptionState.service == name)
+from datetime import datetime, timezone
 
-    params = None
-    if state:
-        params = models.ComAtprotoSyncSubscribeRepos.Params(cursor=state.cursor)
+from atproto_server.exceptions import InvalidRequestError
 
-    client = FirehoseSubscribeReposClient(params)
 
-    def on_message_handler(message: firehose_models.MessageFrame) -> None:
-        commit = parse_subscribe_repos_message(message)
-        if not isinstance(commit, models.ComAtprotoSyncSubscribeRepos.Commit):
-            return
-
-        # every ~1k events; more often than this costs more than it saves
-        if commit.seq % 1000 == 0:
-            client.update_params(models.ComAtprotoSyncSubscribeRepos.Params(cursor=commit.seq))
-            SubscriptionState.update(cursor=commit.seq).where(SubscriptionState.service == name).execute()
-
-        if not commit.blocks:
-            return
-
-        operations_callback(_get_ops_by_type(commit))
-
-    client.start(on_message_handler)
+def parse_cursor(cursor: str) -> tuple[datetime, str]:
+    try:
+        timestamp, cid = cursor.split('::')
+        return datetime.fromtimestamp(int(timestamp) / 1000, timezone.utc), cid
+    except (ValueError, OverflowError, OSError):
+        raise InvalidRequestError('Malformed cursor')
 ```
 
-`update_params` changes what the client reconnects with, so an automatic reconnect resumes from the stored sequence rather than from the live tip.
+Bluesky stops at an empty page, even if it has a cursor.
+
+## Know who is asking
+
+Bluesky sends a token that is signed with the key of the viewer. By default it is ignored, which is right for a feed that is the same for everyone. For a personalized feed, check it with `FeedAuth`:
+
+```python
+from atproto_server.auth import ServiceCredentials
+from atproto_server.feeds import FeedAuth, FeedGenerator
+
+DID = 'did:web:feed.example.com'
+feeds = FeedGenerator(service_did=DID, auth=FeedAuth(DID).optional())
+
+
+@feeds.feed('at://did:plc:abc/app.bsky.feed.generator/following-cats')
+def following_cats(
+    params: models.AppBskyFeedGetFeedSkeleton.ServerParams, ctx: Context['ServiceCredentials | None']
+) -> models.AppBskyFeedGetFeedSkeleton.Response:
+    viewer = ctx.auth.did if ctx.auth else None
+    ...
+```
+
+With `optional()`, a request without a token gets through and `ctx.auth` is `None`. Without `optional()` it is refused. A token that is expired, forged, or meant for another service or method is always refused.
+
+The first request of every viewer looks up their DID document over the network. After that it is cached in memory. In asynchronous code, use `AsyncFeedAuth`.
+
+## Receive interactions
+
+If the record of the feed has `accepts_interactions=True`, the app offers "show more" and "show less" buttons and reports what viewers do. Handle the reports like any other method, and register it before `server.include(feeds)`:
+
+```python
+@feeds.procedure(models.AppBskyFeedSendInteractions)
+def save_interactions(
+    data: models.AppBskyFeedSendInteractions.ServerData, ctx: Context['ServiceCredentials | None']
+) -> models.AppBskyFeedSendInteractions.Response:
+    for interaction in data.interactions:
+        print(interaction.event, interaction.item)
+
+    return models.AppBskyFeedSendInteractions.Response()
+```
+
+To tell which request an interaction belongs to, return a `req_id` with the feed. It comes back as `interaction.req_id`.
+
+## Collect posts
+
+A feed needs posts to choose from. The usual way is to read the stream of all new posts and store those that match:
+
+- [Jetstream](jetstream.md) sends plain JSON and filters on the server. Start with it, as the template linked above does.
+- [Firehose](firehose.md) sends signed commits. Use it when you need to verify what you receive.
+
+Whichever you use:
+
+- **Store the cursor** of the stream from time to time, and continue from it after a restart.
+- **Process deletions.** Otherwise the feed keeps URIs of posts that no longer exist.
+- **Consider backdated posts.** People who import their history from elsewhere can flood a feed with old posts. Compare `record.created_at` with the current time.
 
 :::{warning}
-Wrap `client.start(...)` in a loop that catches `FirehoseError` and reconnects. A stream that runs for weeks will disconnect.
+If you run several workers, run the stream as its **own process**. Otherwise every worker opens its own connection and stores the same posts.
 :::
 
-### Filter
+## Publish the feed
 
-Everything past this point is your algorithm. The reference implementation keeps posts whose text mentions "python":
-
-```python
-for created_post in ops[models.ids.AppBskyFeedPost]['created']:
-    record = created_post['record']
-    if 'python' in record.text.lower():
-        posts_to_create.append({'uri': created_post['uri'], 'cid': created_post['cid']})
-```
-
-Two things worth handling that are easy to forget:
-
-- **Process deletions.** If you only ever insert, your feed will serve URIs for posts that no longer exist.
-- **Consider backdated posts.** Accounts importing their history from elsewhere can flood a feed with old content. The reference implementation compares `record.created_at` against a threshold and optionally drops them.
-
-## 2. Serve the skeleton
-
-Your service needs three HTTP endpoints. Any framework will do; the reference implementation uses Flask.
-
-`GET /xrpc/app.bsky.feed.getFeedSkeleton`
-: The feed itself. Takes `feed`, `cursor` and `limit` query parameters, returns `{'cursor': ..., 'feed': [{'post': uri}, ...]}`.
-
-`GET /xrpc/app.bsky.feed.describeFeedGenerator`
-: Declares which feeds this service hosts.
-
-`GET /.well-known/did.json`
-: Your DID document, if you use a `did:web` identity.
-
-The skeleton response is only URIs. Bluesky hydrates them:
-
-```python
-@app.route('/xrpc/app.bsky.feed.getFeedSkeleton', methods=['GET'])
-def get_feed_skeleton():
-    feed = request.args.get('feed', default=None, type=str)
-    algo = algos.get(feed)
-    if not algo:
-        return 'Unsupported algorithm', 400
-
-    try:
-        cursor = request.args.get('cursor', default=None, type=str)
-        limit = request.args.get('limit', default=20, type=int)
-        body = algo(cursor, limit)
-    except ValueError:
-        return 'Malformed cursor', 400
-
-    return jsonify(body)
-```
-
-Your cursor is yours to define, and only has to be opaque and stable. The reference implementation encodes the last post's index time and CID as `{timestamp}::{cid}`, which makes paging a stable keyset query rather than an offset.
-
-## 3. Verify inbound requests
-
-If your feed is personalised, you need to know who is asking. Bluesky sends a **service auth JWT** in the `Authorization` header, signed by the requesting user's key.
-
-This is where `atproto_server` and `atproto_identity` come in:
-
-```python
-from atproto import DidInMemoryCache, IdResolver, verify_jwt
-from atproto.exceptions import InvalidTokenError
-
-_CACHE = DidInMemoryCache()
-_ID_RESOLVER = IdResolver(cache=_CACHE)
-
-
-def validate_auth(request) -> str:
-    auth_header = request.headers.get('Authorization')
-    if not auth_header or not auth_header.startswith('Bearer '):
-        raise AuthorizationError('Invalid authorization header')
-
-    jwt = auth_header[len('Bearer ') :].strip()
-
-    try:
-        # own_did binds the token to this service by checking the "aud" claim
-        payload = verify_jwt(jwt, _ID_RESOLVER.did.resolve_atproto_key, own_did=config.SERVICE_DID)
-    except InvalidTokenError as e:
-        raise AuthorizationError(f'Invalid token: {e}') from e
-
-    # the "lxm" claim binds the token to a single XRPC method
-    nsid = request.path.rsplit('/', 1)[-1]
-    if getattr(payload, 'lxm', None) != nsid:
-        raise AuthorizationError(f'Token is not bound to the "{nsid}" method')
-
-    return payload.iss
-```
-
-[verify_jwt](#atproto_server.auth.jwt.verify_jwt) does the cryptography. The second argument is a callable that resolves an issuer DID to its signing key. [IdResolver](#atproto_identity.resolver.IdResolver) provides exactly that as `resolver.did.resolve_atproto_key`.
-
-Three checks matter, and only the first is automatic:
-
-**Signature**
-: `verify_jwt` resolves the issuer's key and verifies against it.
-
-**Audience** (`aud`)
-: Pass `own_did=` so a token minted for a *different* service cannot be replayed against yours. Omitting this is the common mistake.
-
-**Method** (`lxm`)
-: Check it yourself. The claim binds the token to one XRPC method, so a token for `getFeedSkeleton` cannot be used against another endpoint.
-
-`payload.iss` is the requesting user's DID. That is what you personalise on.
-
-:::{important}
-Cache DID resolution. Every request would otherwise resolve the issuer's DID document over the network. [DidInMemoryCache](#atproto_identity.cache.in_memory_cache.DidInMemoryCache) is enough for a single process; subclass `DidBaseCache` for something shared. See [Identity](identity.md).
-:::
-
-## 4. Publish the feed record
-
-The feed only appears in the app once there is an `app.bsky.feed.generator` record in *your* repository pointing at your service.
+The feed appears in the app once there is an `app.bsky.feed.generator` record in *your* repository that points at your service.
 
 ```python
 from atproto import Client, models
 
 client = Client()
-client.login(HANDLE, PASSWORD)
-
-avatar_blob = None
-if AVATAR_PATH:
-    with open(AVATAR_PATH, 'rb') as f:
-        avatar_blob = client.upload_blob(f.read()).blob
+client.login('my-handle.bsky.social', 'my-app-password')
 
 response = client.com.atproto.repo.put_record(
     models.ComAtprotoRepoPutRecord.Data(
         repo=client.me.did,
         collection=models.ids.AppBskyFeedGenerator,
-        rkey=RECORD_NAME,
+        rkey='cats',
         record=models.AppBskyFeedGenerator.Record(
-            did=feed_did,  # did:web:<your hostname>, or a did:plc you control
-            display_name=DISPLAY_NAME,
-            description=DESCRIPTION,
-            avatar=avatar_blob,
-            accepts_interactions=ACCEPTS_INTERACTIONS,
+            did='did:web:feed.example.com',
+            display_name='Cats',
+            description='Only cats',
+            accepts_interactions=False,
             created_at=client.get_current_time_iso(),
         ),
     )
@@ -252,28 +165,39 @@ response = client.com.atproto.repo.put_record(
 print('Feed URI:', response.uri)
 ```
 
-`put_record` rather than `create_record`, because `rkey` is a stable name you chose: running it again updates the feed's display data instead of creating a second feed. That returned URI is what your service matches on in `getFeedSkeleton`.
+The `did` must be the `service_did` of your service. For a video feed, also set `content_mode='app.bsky.feed.defs#contentModeVideo'`.
 
-Deleting that record removes the feed from the network, along with all of its likes.
+`rkey` is a stable name you choose, so running this again updates the feed instead of creating a second one. Deleting the record removes the feed from the network, along with all of its likes.
 
 :::{note}
-`did:web:<hostname>` is the easy identity: it needs no registration, just the `/.well-known/did.json` endpoint above. It binds your feed to that domain forever, though. If you expect to migrate domains, use a `did:plc` instead.
+`did:web:<hostname>` is the easy identity: it needs no registration. It binds your feed to that domain forever, though. If you expect to change domains, use a `did:plc` instead.
 :::
 
-## Running it
+## Host more under the same DID
 
-The firehose subscription and the HTTP server are separate concerns. The reference implementation runs the subscription on a background thread inside the Flask process, which is fine for a single worker.
+A DID has only one document. If the same `did:web` also offers another service, or needs a key or a handle, turn off the built-in document and describe everything yourself:
 
-:::{warning}
-If you run multiple workers, run the firehose consumer as its **own process**. Otherwise every worker opens its own subscription and writes the same posts.
-:::
+```python
+from atproto_server.well_known import DidService, DidWebDocument, HandleWellKnown
 
-Use a production WSGI server rather than Flask's development one.
+DID = 'did:web:feed.example.com'
+feeds = FeedGenerator(service_did=DID, did_document=False)
+
+document = DidWebDocument(
+    DID,
+    services=[
+        DidService('#bsky_fg', 'BskyFeedGenerator'),
+        DidService('#my_app', 'MyAppService', 'https://api.example.com'),
+    ],
+)
+server.http_routes.update(document.http_routes)
+```
+
+`HandleWellKnown({'feed.example.com': DID})` is added the same way. It serves `/.well-known/atproto-did`, which proves that a handle belongs to a DID.
 
 ## Where to go from here
 
-- [Firehose](firehose.md): the subscription API in full, including labels and error handling.
-- [Jetstream](jetstream.md): the cheaper ingest path, and archive backfill for bootstrapping.
-- [Working with models](models.md): `get_or_create`, `is_record_type`, and `DotDict`.
+- [Jetstream](jetstream.md) and [Firehose](firehose.md): the two ways to collect posts.
+- [Working with models](models.md): how to read the records you receive.
 - [Identity](identity.md): resolvers and caching.
-- [Custom lexicons](../cli/custom-lexicons.md): if your service exposes an API of its own.
+- [Authentication](../atproto_server/auth.md): how tokens are verified, if you build a service without `FeedGenerator`.

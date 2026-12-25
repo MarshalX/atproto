@@ -43,11 +43,21 @@ The PLC directory defaults to `https://plc.directory` and requests time out afte
 resolver = IdResolver(plc_url='https://plc.example.com', timeout=10.0, cache=cache)
 ```
 
+A handle or a `did:web` DID names the host that is requested, so whoever wrote it chooses the host. Only public hosts are requested, a response may have up to 1 MiB, and redirects are not followed. A public name that resolves to a private address is refused as well. If the environment sets an HTTP proxy, the proxy resolves the names, so it must refuse private addresses itself. Two options relax the check:
+
+`allow_private_network=True`
+: Also request handles and `did:web` hosts of a private network, over HTTPS.
+
+`allow_localhost=True`
+: For development. Resolve `did:web:localhost`, and with a port `did:web:localhost%3A3000`, over HTTP.
+
+The PLC directory is your own choice, so `plc_url` may be any address.
+
 Everything below is reachable through the two properties. You can also construct [HandleResolver](#atproto_identity.handle.resolver.HandleResolver) and [DidResolver](#atproto_identity.did.resolver.DidResolver) directly if you only need one of them.
 
 ## Resolving handles
 
-[resolve](#atproto_identity.handle.resolver.HandleResolver.resolve) tries DNS first, then HTTP, and returns the first DID it gets. It returns `None` when neither method produces one: a handle that does not exist, a domain that does not answer, and a network failure are all the same `None`.
+[resolve](#atproto_identity.handle.resolver.HandleResolver.resolve) tries DNS first, then HTTP, and returns the first DID it gets. It returns `None` when neither method produces one: a malformed handle, a handle that does not exist, a domain that does not answer, and a network failure are all the same `None`.
 
 [ensure_resolve](#atproto_identity.handle.resolver.HandleResolver.ensure_resolve) is the same lookup but raises `DidNotFoundError` instead of returning `None`. Use it when a missing handle is an error you want to propagate rather than a case you want to branch on.
 
@@ -91,10 +101,10 @@ did_doc = resolver.did.resolve(did, force_refresh=True)
 The method segment of the DID picks the resolver:
 
 `did:plc:...`
-: Fetched from the PLC directory as `<plc_url>/<did>`. A `404` means the DID does not exist and resolves to `None`; any other HTTP failure raises `DidPlcResolverError`.
+: Fetched from the PLC directory as `<plc_url>/<did>`. A `404` means that the DID does not exist, a `410` that it was deactivated, and both resolve to `None`; any other HTTP failure raises `DidPlcResolverError`.
 
 `did:web:...`
-: Fetched from `https://<host>/.well-known/did.json`, where the host is the rest of the DID. Failures raise `DidWebResolverError`.
+: Fetched from `https://<host>/.well-known/did.json`, where the host is the rest of the DID. A `404` or `410` resolves to `None`; other failures raise `DidWebResolverError`.
 
 Anything else raises `UnsupportedDidMethodError`, and a string that is not a DID at all raises `PoorlyFormattedDidError`.
 
@@ -153,7 +163,7 @@ Use `AsyncDidInMemoryCache` with `AsyncIdResolver`; the two must match, since on
 A cache entry has two ages, both constructor arguments on every cache:
 
 `stale_ttl`
-: Default 1 hour. Past it the entry is still served, and a refresh is kicked off first, so the caller gets a document without waiting for the network, and the next caller gets the fresh one.
+: Default 1 hour. Past it the resolver refreshes the entry before serving it. If the refresh fails, the stale document is served, and the refresh is tried again after 30 seconds. `force_refresh=True` raises instead.
 
 `max_ttl`
 : Default 1 day. Past it the entry is not served at all; the resolver fetches, and stores what it fetched.
@@ -162,11 +172,11 @@ A cache entry has two ages, both constructor arguments on every cache:
 cache = DidInMemoryCache(stale_ttl=60 * 5, max_ttl=60 * 60)
 ```
 
-A resolution that returns nothing deletes the entry, so an account that disappears does not stay cached until `max_ttl`.
+A resolution that returns nothing deletes the entry, so an account that disappears does not stay cached until `max_ttl`. This is what a `404` or `410` means, from the PLC directory and from the host of a `did:web`.
 
 ### Writing your own cache
 
-[DidInMemoryCache](#atproto_identity.cache.in_memory_cache.DidInMemoryCache) is a dict and dies with the process. For anything with more than one worker, subclass [DidBaseCache](#atproto_identity.cache.base_cache.DidBaseCache), or [AsyncDidBaseCache](#atproto_identity.cache.base_cache.AsyncDidBaseCache), and implement the five methods. Here is the shape of a Redis-backed one:
+[DidInMemoryCache](#atproto_identity.cache.in_memory_cache.DidInMemoryCache) lives in memory and dies with the process. It keeps up to 10,000 DIDs and evicts the least recently used ones first; pass `max_entries` to change the limit. For anything with more than one worker, subclass [DidBaseCache](#atproto_identity.cache.base_cache.DidBaseCache), or [AsyncDidBaseCache](#atproto_identity.cache.base_cache.AsyncDidBaseCache), and implement the five methods. Here is the shape of a Redis-backed one:
 
 ```python
 import json
@@ -231,13 +241,13 @@ Three things the resolver relies on:
 
 Everything below is raised from `atproto_identity.exceptions` and inherits from `AtProtocolError`, so one `except AtProtocolError` catches the lot.
 
-| Exception                         | Raised when                                           |
-| --------------------------------- | ----------------------------------------------------- |
-| `DidNotFoundError`                | `ensure_resolve` found nothing, for a handle or a DID |
-| `PoorlyFormattedDidError`         | the string is not a well-formed DID                   |
-| `UnsupportedDidMethodError`       | the DID method is neither `plc` nor `web`             |
-| `UnsupportedDidWebPathError`      | a `did:web` carries a path                            |
-| `PoorlyFormattedDidDocumentError` | the document did not parse, or its `id` did not match |
-| `DidPlcResolverError`             | the PLC directory request failed                      |
-| `DidWebResolverError`             | the `did:web` request failed                          |
-| `AtprotoDataParseError`           | the document is missing a signing key, handle or PDS  |
+| Exception                         | Raised when                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| `DidNotFoundError`                | `ensure_resolve` found nothing, for a handle or a DID                                 |
+| `PoorlyFormattedDidError`         | the string is not a well-formed DID                                                   |
+| `UnsupportedDidMethodError`       | the DID method is neither `plc` nor `web`                                             |
+| `UnsupportedDidWebPathError`      | a `did:web` carries a path                                                            |
+| `PoorlyFormattedDidDocumentError` | the document did not parse, or its `id` did not match                                 |
+| `DidPlcResolverError`             | the PLC directory request failed                                                      |
+| `DidWebResolverError`             | the `did:web` request failed                                                          |
+| `AtprotoDataParseError`           | the document is missing a signing key, handle or PDS, or its signing key is malformed |

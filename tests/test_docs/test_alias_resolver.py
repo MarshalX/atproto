@@ -4,7 +4,9 @@ import pytest
 
 pytest.importorskip('sphinx', reason='the docs dependency group is installed on Python 3.12+ only')
 
-from docs.source.alias_resolver import get_alias_from_db
+from sphinx.domains.python import ObjectEntry
+
+from docs.source.alias_resolver import find_by_bare_name, get_alias_from_db
 
 _RESOLVED = [
     # a lexicon NSID, as lexicon prose names it. Codegen snake-cases the last segment
@@ -64,6 +66,34 @@ def test_every_model_module_is_reachable_by_its_nsid() -> None:
             unreachable.append(module)
 
     assert not unreachable, f'model modules with no NSID alias: {sorted(unreachable)[:10]}'
+
+
+@pytest.mark.parametrize(
+    ('name', 'module', 'expected'),
+    [
+        ('XrpcServer', 'atproto_server.feeds', 'atproto_server.XrpcServer'),
+        ('XrpcServer.wsgi', None, 'atproto_server.XrpcServer.wsgi'),
+        ('atproto.XrpcServer.wsgi', None, 'atproto_server.XrpcServer.wsgi'),
+        ('RecordEvent', 'atproto_indexer.indexer', 'atproto_indexer.RecordEvent'),
+        ('RecordEvent', 'atproto_server.events', None),
+        ('Record', 'atproto_server.events', None),
+        ('wsgi', 'atproto_server.server', None),
+    ],
+)
+def test_bare_name_resolves_only_to_a_single_object(
+    name: str, module: t.Optional[str], expected: t.Optional[str]
+) -> None:
+    paths = [
+        'atproto_server.XrpcServer',
+        'atproto_server.XrpcServer.wsgi',
+        'atproto_indexer.RecordEvent',
+        'atproto_repo.sync.RecordEvent',
+        'atproto_client.models.app.bsky.feed.post.Record',
+    ]
+    objects = {path: ObjectEntry('page', path, 'class', aliased=False) for path in paths}
+    objects['atproto_server.server.XrpcServer'] = ObjectEntry('page', 'id', 'class', aliased=True)
+
+    assert find_by_bare_name(objects, name, module) == expected
 
 
 def _to_camel(nsid: str) -> str:

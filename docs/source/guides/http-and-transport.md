@@ -41,6 +41,8 @@ client = AsyncClient(request=request)
 
 The SDK sets `follow_redirects=True` itself; everything else is yours.
 
+With an OAuth session, a `transport`, `mounts` or `proxy` of your own also turns off the [check of addresses](oauth.md#security-notes).
+
 Three settings are worth knowing about:
 
 `timeout`
@@ -119,7 +121,7 @@ The signature of both is `(nsid, params=None, data=None, **kwargs)`. `nsid` is a
 : The request's `Content-Type`. Sets the header only if you did not set one yourself. `*/*` is sent as `application/octet-stream`. When it is `application/json` and `data` is a model, the model is serialized to JSON for you; pass `data` as `bytes` and it goes through untouched, which is how blob uploads work.
 
 `output_encoding`
-: The response's expected `Content-Type`. Declarative only: the SDK reads the actual `Content-Type` off the response to decide whether to parse JSON.
+: The response's expected `Content-Type`. Declarative only: the SDK reads the actual `Content-Type` off the response to decide whether to parse JSON. A client with an OAuth session also uses it to choose which responses to [limit in size](oauth.md#security-notes): pass `application/json` when you query a server you do not control.
 
 Everything else (`headers`, `content`, and the rest) is passed straight to `httpx`.
 

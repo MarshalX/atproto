@@ -4,6 +4,7 @@ from enum import Enum
 import typing_extensions as te
 from httpx import Headers
 
+from atproto_client._response_limit import set_max_response_size
 from atproto_client.exceptions import RequestErrorBase
 from atproto_client.models.common import XrpcError
 from atproto_client.models.utils import get_model_as_dict, get_model_as_json
@@ -57,6 +58,18 @@ def _handle_kwargs(kwargs: t.Dict[str, t.Any]) -> None:
     # pop non-request kwargs
     kwargs.pop('input_encoding', None)
     kwargs.pop('output_encoding', None)
+
+
+def _answers_with_file(invoke_type: InvokeType, output_encoding: t.Optional[str]) -> bool:
+    """Return whether the output of a method is declared as something else than JSON.
+
+    Every query has an output, so one without a declaration was called by hand and may download a file.
+    A procedure without a declaration has no output.
+    """
+    if output_encoding is None:
+        return invoke_type is InvokeType.QUERY
+
+    return output_encoding != _CONTENT_TYPE_JSON
 
 
 def is_method_not_served(error: BaseException) -> bool:
@@ -119,6 +132,15 @@ class _ClientCommonMethodsMixin:
         """
         self._base_url = _handle_base_url(base_url)
 
+    def _get_max_json_response_size(self) -> t.Optional[int]:
+        """Return the limit of the size of responses that applies only to methods that do not answer with a file."""
+        return None
+
+    def _limit_response(self, invoke_type: InvokeType, kwargs: t.Dict[str, t.Any]) -> None:
+        max_size = self._get_max_json_response_size()
+        if max_size is not None and not _answers_with_file(invoke_type, kwargs.get('output_encoding')):
+            set_max_response_size(kwargs, max_size)
+
     def _build_url(self, nsid: str) -> str:
         return f'{self._base_url}/{nsid}'
 
@@ -162,6 +184,7 @@ class ClientBase(_ClientCommonMethodsMixin):
         return self._invoke(InvokeType.PROCEDURE, url=self._build_url(nsid), params=params, data=data, **kwargs)
 
     def _invoke(self, invoke_type: InvokeType, **kwargs: t.Any) -> Response:
+        self._limit_response(invoke_type, kwargs)
         _handle_kwargs(kwargs)
 
         if invoke_type is InvokeType.QUERY:
@@ -208,6 +231,7 @@ class AsyncClientBase(_ClientCommonMethodsMixin):
         return await self._invoke(InvokeType.PROCEDURE, url=self._build_url(nsid), params=params, data=data, **kwargs)
 
     async def _invoke(self, invoke_type: InvokeType, **kwargs: t.Any) -> Response:
+        self._limit_response(invoke_type, kwargs)
         _handle_kwargs(kwargs)
 
         if invoke_type is InvokeType.QUERY:

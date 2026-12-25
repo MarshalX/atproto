@@ -1,0 +1,47 @@
+import pytest
+from app import DID, SERVICE_ID, auth, server, set_greeting
+from atproto import exceptions
+from atproto_server import XrpcServer
+from atproto_testing import Identities, test_client
+from lexicon import models
+
+
+def test_greeting() -> None:
+    alice = Identities().create('alice.test')
+    client = test_client(server, as_=alice)
+
+    client.invoke_procedure(
+        'com.example.setGreeting',
+        data=models.ComExampleSetGreeting.Data(word='Hi'),
+        input_encoding='application/json',
+    )
+    response = client.invoke_query('com.example.getGreeting', params=models.ComExampleGetGreeting.Params(name='Bob'))
+
+    assert response.content == {'text': 'Hi, Bob!'}
+
+
+@pytest.mark.parametrize('audience', [DID, f'{DID}{SERVICE_ID}'])
+def test_both_forms_of_the_audience_are_accepted(audience: str) -> None:
+    identities = Identities()
+    token = identities.create('alice.test').create_service_token(audience, 'com.example.setGreeting')
+    checked = XrpcServer()
+    checked.add(models.ComExampleSetGreeting, set_greeting, auth=auth.with_resolver(identities.resolver))
+
+    test_client(checked, headers={'Authorization': f'Bearer {token}'}).invoke_procedure(
+        'com.example.setGreeting',
+        data=models.ComExampleSetGreeting.Data(word='Hi'),
+        input_encoding='application/json',
+    )
+
+
+def test_anonymous_callers_cannot_change_the_greeting() -> None:
+    with pytest.raises(exceptions.UnauthorizedError):
+        test_client(server).invoke_procedure(
+            'com.example.setGreeting',
+            data=models.ComExampleSetGreeting.Data(word='Hi'),
+            input_encoding='application/json',
+        )
+
+
+def test_every_method_is_served() -> None:
+    assert server.missing(models.ids, 'com.example.') == []

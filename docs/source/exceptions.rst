@@ -90,10 +90,30 @@ Server
    :undoc-members:
    :show-inheritance:
 
+
 Lexicon
 #######
 
 .. automodule:: atproto_lexicon.exceptions
    :members:
    :undoc-members:
+   :show-inheritance:
+
+
+Repository
+##########
+
+.. automodule:: atproto_repo.exceptions
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+
+Indexer
+#######
+
+.. automodule:: atproto_indexer.exceptions
+   :members:
+   :undoc-members:
+   :exclude-members: describe
    :show-inheritance:

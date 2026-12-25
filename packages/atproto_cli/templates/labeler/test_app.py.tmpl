@@ -1,0 +1,41 @@
+import asyncio
+import json
+import os
+import tempfile
+
+from atproto import models
+from atproto_crypto.jwk import generate_p256_jwk
+from atproto_testing import Identities, test_client
+
+folder = tempfile.mkdtemp()
+os.environ['LABELER_DID'] = 'did:web:labeler.example.com'
+os.environ['LABELER_KEY'] = json.dumps(generate_p256_jwk())
+os.environ['DATABASE'] = os.path.join(folder, 'labels.db')
+os.environ['REPORTS_DATABASE'] = os.path.join(folder, 'reports.db')
+
+from app import labeler, server  # noqa: E402
+
+BOB = 'did:plc:bob'
+
+
+def test_labels() -> None:
+    async def run() -> None:
+        await labeler.create(BOB, 'spam')
+        response = await test_client(server).com.atproto.label.query_labels({'uri_patterns': [BOB]})
+        assert [label.val for label in response.labels] == ['spam']
+
+    asyncio.run(run())
+
+
+def test_reports() -> None:
+    async def run() -> None:
+        alice = Identities().create('alice.test')
+        report = await test_client(server, as_=alice).com.atproto.moderation.create_report(
+            {
+                'reason_type': 'com.atproto.moderation.defs#reasonSpam',
+                'subject': models.ComAtprotoAdminDefs.RepoRef(did=BOB),
+            }
+        )
+        assert (report.id, report.reported_by) == (1, alice.did)
+
+    asyncio.run(run())

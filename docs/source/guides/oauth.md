@@ -83,73 +83,93 @@ with LoopbackCallbackServer(oauth_client.client_metadata['redirect_uris']) as se
 
 ### A web service
 
-Publish the metadata and the public keys at the URLs you declared, and wire two routes: one that starts the authorization and one that receives the callback. The sketch below uses Flask; the SDK does not depend on it.
+[OAuthWebFlow](#atproto_server.auth.oauth.OAuthWebFlow) adds a login to a website: it serves the metadata and the public keys of your client, starts the authorization, handles the callback, and keeps the user logged in with a signed cookie. Every framework that the SDK has an adapter for uses the same class. With Flask:
 
 ```python
 import json
 import os
-import secrets
 
-from atproto import Client, OAuthClient, models
-from atproto.exceptions import OAuthCallbackError
-from flask import Flask, jsonify, redirect, request, session
+from atproto import Client, OAuthClient, OAuthSession, models
+from atproto_oauth.stores import RedisStorage
+from atproto_server.auth.oauth import OAuthWebFlow, SignedCookie
+from atproto_server.ext.flask import mount_oauth, require_auth
+from flask import Flask, redirect, request
 
 app = Flask(__name__)
-app.secret_key = os.environ['FLASK_SECRET_KEY']
+storage = RedisStorage(os.environ['REDIS_URL'])
 
 oauth_client = OAuthClient.confidential(
-    client_id='https://app.example.com/oauth-client-metadata.json',
+    client_id='https://app.example.com/oauth/client-metadata.json',
     redirect_uri='https://app.example.com/oauth/callback',
     scope=f'atproto repo:{models.ids.AppBskyFeedPost}?action=create',
     keys=[json.loads(os.environ['OAUTH_PRIVATE_JWK'])],
     metadata={'client_name': 'Example', 'jwks_uri': 'https://app.example.com/oauth/jwks.json'},
-    state_store=state_store,  # your database, see "Storing sessions"
-    session_store=session_store,
+    state_store=storage.states,
+    session_store=storage.sessions,
+    lock=storage.lock,
 )
+login = OAuthWebFlow(oauth_client, SignedCookie(os.environ['COOKIE_SECRET']), after_login='/home')
+mount_oauth(app, login)
 
 
-@app.get('/oauth-client-metadata.json')
-def client_metadata():
-    return jsonify(oauth_client.client_metadata)
+@app.get('/')
+def index():
+    return """
+        <form method="post" action="/oauth/login">
+            <input name="identifier" placeholder="alice.bsky.social">
+            <button>Log in</button>
+        </form>
+    """
 
 
-@app.get('/oauth/jwks.json')
-def jwks():
-    return jsonify(oauth_client.jwks)
-
-
-@app.post('/login')
-def login():
-    session['oauth_state'] = secrets.token_urlsafe()
-    return redirect(oauth_client.authorize(request.form['handle'], state=session['oauth_state']))
-
-
-@app.get('/oauth/callback')
-def callback():
-    try:
-        result = oauth_client.callback(request.args.to_dict())
-    except OAuthCallbackError:
-        return 'Login failed', 400
-
-    # the login must finish in the browser that started it
-    expected_state = session.pop('oauth_state', None)
-    if not expected_state or not result.state or not secrets.compare_digest(result.state, expected_state):
-        result.session.revoke()
-        return 'Login failed', 400
-
-    session['did'] = result.session.did
-    return redirect('/')
+@app.get('/home')
+@require_auth(login.user)
+def home(user: OAuthSession):
+    return f"""
+        <p>{user.did}</p>
+        <form method="post" action="/post"><input name="text"><button>Post</button></form>
+        <form method="post" action="/oauth/logout"><button>Log out</button></form>
+    """
 
 
 @app.post('/post')
-def post():
+@require_auth(login.user)
+def post(user: OAuthSession):
     client = Client()
-    client.login_oauth(oauth_client.restore(session['did']))
+    client.login_oauth(user)
     client.send_post(request.form['text'])
-    return redirect('/')
+    return redirect('/home')
 ```
 
-The message of a callback error can carry text from the query string, so the sketch does not echo it into the page. The `state` check matters. Without it, an attacker can start a login with their own account and hand the callback URL to someone else, whose browser would then be signed in as the attacker.
+The paths of the callback, the metadata and the keys come from the URLs of the client. `POST /oauth/login` takes `identifier`, which is a handle or a DID, and optionally `next`, the path to go to after this login. A script can send the same fields as JSON and gets `{"url": "..."}` to navigate to.
+
+`login.user` authenticates a request like any other [Auth](#atproto_server.auth.base.Auth), and what it gives is the [OAuthSession](#atproto_oauth.OAuthSession) of the user. A request without a login is answered with 401. Use `login.user.optional()` for pages that everyone may see; the handler then gets `None` for a visitor.
+
+Generate the cookie secret with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. To replace it without logging anyone out, pass `SignedCookie([new_secret, old_secret])` until the cookies signed with the old one have expired, which takes 14 days unless you set `max_age`.
+
+What the login takes care of:
+
+- A callback only completes in the browser that started the login. Otherwise an attacker could sign someone else's browser in to the attacker's account.
+- Login and logout accept only `POST` requests from your own pages. Routes behind `login.user` refuse requests from other sites too, unless they are `GET`, `HEAD` or `OPTIONS`. List other origins that you trust in `trusted_origins`. `GET` routes must not change anything.
+- `after_login`, `after_logout` and `next` can only be paths of your application.
+- The cookie holds no tokens and cannot be read by scripts. It is useless once the session is deleted from the store.
+- Errors of the authorization server are escaped. A `render_error` function of your own must do the same with [LoginFailure](#atproto_server.auth.oauth.LoginFailure).
+
+What is left to you:
+
+- Send `Cache-Control: private` or `no-store` with every page that depends on the user, so that no shared cache keeps it.
+- Limit how often one visitor can call `POST /oauth/login`, in your proxy or framework. Every call makes your server send requests to hosts that the visitor chose, and stores a login attempt.
+- Applications on one host share its cookies, whatever port or path they use. Give each its own: `SignedCookie(secret, name='example-session')`.
+- `trusted_origins` works only for origins of the same site, such as `https://admin.example.com` for `https://app.example.com`. Browsers do not send the cookie with requests from other sites.
+
+Logging out revokes the session of the account, so it logs the account out in all browsers.
+
+For development, use a loopback client and open the application at `http://127.0.0.1:5000`, not at `localhost`: a browser treats them as different sites.
+
+```python
+oauth_client = OAuthClient.loopback('http://127.0.0.1/oauth/callback')
+login = OAuthWebFlow(oauth_client, SignedCookie(os.environ['COOKIE_SECRET']))
+```
 
 Generate the key once with [generate_p256_jwk](#atproto_crypto.jwk.generate_p256_jwk) and keep it secret:
 
@@ -164,6 +184,27 @@ print(json.dumps(generate_p256_jwk(kid='key-1')))
 To rotate, put the new key first in `keys` and keep the old one after it. New sessions use the first key; a session keeps the key it started with, which the specification requires. Remove the old key once the sessions that used it are gone.
 
 ### Async
+
+In an asynchronous framework, use [AsyncOAuthWebFlow](#atproto_server.auth.oauth.AsyncOAuthWebFlow) with [AsyncOAuthClient](#atproto_oauth.AsyncOAuthClient). With FastAPI:
+
+```python
+import os
+
+from atproto import AsyncOAuthClient, AsyncOAuthSession
+from atproto_server.auth.oauth import AsyncOAuthWebFlow, SignedCookie
+from atproto_server.ext.fastapi import depends, mount_oauth
+from fastapi import FastAPI
+
+app = FastAPI()
+oauth_client = AsyncOAuthClient.loopback('http://127.0.0.1/oauth/callback')
+login = AsyncOAuthWebFlow(oauth_client, SignedCookie(os.environ['COOKIE_SECRET']), after_login='/me')
+mount_oauth(app, login)
+
+
+@app.get('/me')
+async def me(user: AsyncOAuthSession = depends(login.user)):
+    return {'did': user.did}
+```
 
 [AsyncOAuthClient](#atproto_oauth.AsyncOAuthClient) has the same methods as coroutines and produces an [AsyncOAuthSession](#atproto_oauth.AsyncOAuthSession) for [AsyncClient](#atproto_client.client.async_client.AsyncClient). Its stores and callbacks may be synchronous or asynchronous.
 
@@ -228,32 +269,59 @@ if session.permissions.allows_space('com.example.forum', 'did:plc:abc', 'general
 
 A session holds tokens and a private key, and it changes every time the tokens are refreshed. The OAuth client writes it to a store, keyed by DID, on every change. By default that store is in memory, so sessions are lost when the process exits.
 
-A store is any object with `get`, `set` and `delete`:
+The SDK comes with stores for the common cases:
+
+| Storage | For |
+|---|---|
+| [MemoryStore](#atproto_oauth.stores.MemoryStore) | tests, and scripts that log in every time |
+| [JsonFileStore](#atproto_oauth.stores.JsonFileStore) | a script used by one person |
+| [SQLiteStorage](#atproto_oauth.stores.SQLiteStorage) | a service on one machine, with any number of processes |
+| [RedisStorage](#atproto_oauth.stores.RedisStorage) | a service on several machines |
+
+The last two hold everything that processes must share. Pass all three parts to the client:
 
 ```python
-import json
+from atproto_oauth.stores import RedisStorage
 
-from atproto import OAuthSessionData
-
-
-class RedisSessionStore:
-    def __init__(self, redis):
-        self._redis = redis
-
-    def get(self, key):
-        value = self._redis.get(f'oauth-session:{key}')
-        return OAuthSessionData.from_dict(json.loads(value)) if value else None
-
-    def set(self, key, value):
-        self._redis.set(f'oauth-session:{key}', json.dumps(value.to_dict()))
-
-    def delete(self, key):
-        self._redis.delete(f'oauth-session:{key}')
+storage = RedisStorage('redis://localhost:6379/0')
+oauth_client = OAuthClient.loopback(
+    state_store=storage.states,
+    session_store=storage.sessions,
+    lock=storage.lock,
+)
 ```
 
-There are two stores. `session_store` holds sessions. `state_store` holds authorization requests between `authorize` and `callback`; a web service running more than one process needs a shared one, with [OAuthStateData](#atproto_oauth.OAuthStateData) in place of `OAuthSessionData`.
+`sessions` holds sessions, `states` holds authorization requests between `authorize` and `callback`, and `lock` is explained in [Token refresh](#token-refresh). Redis needs `pip install "atproto[redis]"`. [AsyncSQLiteStorage](#atproto_oauth.stores.AsyncSQLiteStorage) and [AsyncRedisStorage](#atproto_oauth.stores.AsyncRedisStorage) are for `AsyncOAuthClient`. Pass `cipher`, for example a `cryptography.fernet.Fernet`, to encrypt what is stored.
 
-For a script used by one person, [JsonFileStore](#atproto_oauth.JsonFileStore) keeps sessions in a file.
+A session that cannot be read, because the key was lost or because it was stored before you added `cipher`, counts as no session: the user has to log in again, and the new login replaces it. To change the key without logging anyone out, pass `MultiFernet([new, old])`. To start encrypting an existing store, accept the old values for a while. Every session is encrypted when its tokens are refreshed:
+
+```python
+import os
+
+from atproto_oauth.stores import SQLiteStorage
+from cryptography.fernet import Fernet
+
+
+class MigratingCipher:
+    def __init__(self, key: str) -> None:
+        self._fernet = Fernet(key)
+
+    def encrypt(self, data: bytes) -> bytes:
+        return self._fernet.encrypt(data)
+
+    def decrypt(self, token: bytes) -> bytes:
+        # an unencrypted value is a JSON object, which no Fernet token looks like
+        return token if token.startswith(b'{') else self._fernet.decrypt(token)
+
+
+storage = SQLiteStorage('oauth.sqlite3', cipher=MigratingCipher(os.environ['STORAGE_KEY']))
+```
+
+Switch to plain `Fernet` later. Users who have not been active since then log in again.
+
+Redis must not evict these keys, and it must persist them if logins should survive a restart. A failover to a replica can lose the latest refresh, and that user has to log in again.
+
+To use another database, write an object with `get`, `set` and `delete` that stores [OAuthSessionData](#atproto_oauth.OAuthSessionData) by key, and another one for [OAuthStateData](#atproto_oauth.OAuthStateData). Both convert with `to_dict` and `from_dict`.
 
 :::{warning}
 Treat a stored session like a password. Anyone who reads it can act as the account until the session is revoked.
@@ -273,11 +341,9 @@ A handle works too and is resolved to a DID first, which suits a script. A web s
 
 You do not refresh tokens yourself. The session refreshes them shortly before they expire, and again if the server rejects one, then repeats the request.
 
-Refresh tokens are single-use, so two refreshes at the same time would destroy the session. Within one OAuth client this cannot happen. If several processes share a session store, pass `lock`, a function that returns a lock for a DID that all of them respect:
+Refresh tokens are single-use, so two refreshes at the same time would destroy the session. Within one OAuth client this cannot happen. If several processes share a session store, they also need a common `lock`: a function that takes a DID and returns a context manager which only one process can enter at a time. `SQLiteStorage` and `RedisStorage` have one, as shown above. Their lock is renewed while it is held and passes to another process when its owner crashes.
 
-```python
-oauth_client = OAuthClient.confidential(..., lock=lambda did: redis.lock(f'oauth-refresh:{did}'))
-```
+With `AsyncOAuthClient`, a refresh that has started also ends when the request that caused it is cancelled, for example because the visitor disconnected. Call `await oauth_client.close()` when your application shuts down: it waits for such refreshes, and one that is interrupted can cost the session.
 
 When a session can no longer be refreshed, it is deleted from the store and `on_session_deleted` is called. From then on [restore](#atproto_oauth.OAuthClient.restore) and requests through a client that still holds the session raise [TokenRefreshError](#atproto_oauth.exceptions.TokenRefreshError). The request during which the PDS rejected the tokens fails with [UnauthorizedError](#atproto_client.exceptions.UnauthorizedError). Either way, send the user through `authorize` again.
 
@@ -299,10 +365,26 @@ This revokes the tokens on the server and deletes the session from the store. [l
 
 The handle, the PDS and the authorization server of an account are all chosen by whoever is logging in, so a service that logs users in requests URLs it does not control. The OAuth client accepts a handle, a `did:plc`, a `did:web` that names a host, or the `https://` URL of a PDS, and nothing else. It refuses anything but HTTPS URLs of public hosts and does not follow redirects.
 
+A PDS can also redirect a request, or point its name at another address after the login. A client with an OAuth session therefore makes the same checks for every request and every redirect, including those of its clones and those sent through `client.request`. It raises `NetworkError` for a refused one. The access token and the DPoP proof never follow a redirect to another origin.
+
 :::{warning}
-A hostname that resolves to a private address is not detected. If your service can reach internal systems, also restrict its outbound network access.
+A client is not checked if its [Request](http-and-transport.md) has a `transport`, `mounts` or `proxy` of your own. This includes `httpx.HTTPTransport(retries=3)`. In a service that logs users in, such a transport has to refuse private addresses itself. Other options, such as `timeout`, `verify` and `limits`, keep the checks.
 :::
 
-In a web application, bind every login to the browser that started it with `state`, as the example above does.
+A public name that resolves to a private address is refused as well. If the environment sets an HTTP proxy, the proxy resolves the names, so it must refuse private addresses itself.
 
-`allow_http=True` relaxes these checks for a local development environment. Do not use it in production.
+If your accounts or servers are in a private network, or a VPN or your own DNS answers with private addresses, pass `allow_private_network=True`. It also accepts handles, `did:web` hosts, PDSs and authorization servers of a private network, over HTTPS. Clients with a session of this OAuth client follow the same setting. Anyone who can log in can then make your service send requests into that network. If you pass your own `id_resolver`, set the same option on it.
+
+A PDS can also answer with more data than your service has memory for. A client with an OAuth session therefore refuses a response larger than 16 MiB after decompression and raises `ResponseTooLargeError`. This applies to methods whose lexicon declares JSON output or no output.
+
+Methods that declare another output, such as `com.atproto.sync.getRepo` and `com.atproto.sync.getBlob`, are not limited, because the size of a file is not known in advance. The same goes for `invoke_query` without `output_encoding` and for requests sent through `client.request`. If your service downloads files of its users, pass the largest size it can hold in memory. That number then applies to every response:
+
+```python
+client.login_oauth(session, max_response_size=100 * 1024 * 1024)
+```
+
+`max_response_size=None` removes the limit.
+
+In a web application, bind every login to the browser that started it. `OAuthWebFlow` does. If you write the routes yourself, pass a random `state` to `authorize`, keep it in the browser's session, and compare it with `result.state` after the callback.
+
+`allow_http=True` relaxes these checks for a local development environment, also for clients with a session of this OAuth client. Do not use it in production.

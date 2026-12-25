@@ -9,6 +9,7 @@ from copy import deepcopy
 from urllib.parse import urlencode
 
 import typing_extensions as te
+from atproto_core._timeouts import wait_for
 from atproto_core.exceptions import AtProtocolError
 from websockets.asyncio.client import connect as aconnect
 from websockets.exceptions import (
@@ -282,7 +283,7 @@ class AsyncWebsocketClient(WebsocketClientBase[_FrameT]):
     def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
         super().__init__(*args, **kwargs)
 
-        self._stop_event = asyncio.Event()
+        self._stopped = False
         self._client: t.Optional[AsyncWebSocketClient] = None
 
         self._on_message_callback: t.Optional[AsyncOnMessageCallback[_FrameT]] = None
@@ -321,7 +322,7 @@ class AsyncWebsocketClient(WebsocketClientBase[_FrameT]):
         self._on_message_callback = on_message_callback
         self._on_callback_error_callback = on_callback_error_callback
 
-        while not self._stop_event.is_set():
+        while not self._stopped:
             connected_at = None
             try:
                 if self._reconnect_no != 0:
@@ -332,9 +333,9 @@ class AsyncWebsocketClient(WebsocketClientBase[_FrameT]):
                     connected_at = time.monotonic()
                     self._client = client
 
-                    while not self._stop_event.is_set():
+                    while not self._stopped:
                         # TODO(MarshalX): if the perf will be critical consider to use async-timeout lib
-                        raw_frame = await asyncio.wait_for(client.recv(), timeout=self._recv_timeout)
+                        raw_frame = await wait_for(client.recv(), timeout=self._recv_timeout)
 
                         try:
                             frame = self._decode_frame(raw_frame)
@@ -361,7 +362,7 @@ class AsyncWebsocketClient(WebsocketClientBase[_FrameT]):
         Returns:
             :obj:`None`
         """
-        self._stop_event.set()
+        self._stopped = True
 
         client = self._client
         if client is not None:

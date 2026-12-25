@@ -36,6 +36,9 @@ def error_frame(error: str, message: str) -> bytes:
     return header + libipld.encode_dag_cbor({'error': error, 'message': message})
 
 
+#: Error frame of a server that also lists the issues of the rejected parameters.
+ERROR_FRAME_WITH_ISSUES = b'\xa1bop \xa3eerrornInvalidRequestfissues\x80gmessageax'
+
 #: Not valid DAG-CBOR; the client must skip it instead of dropping the connection.
 GARBAGE_FRAME = b'\xff\xff\xff\xff\xff'
 
@@ -115,6 +118,11 @@ async def _three_messages_then_close(ws: ServerConnection, connection_no: int) -
 
 async def _error_frame(ws: ServerConnection, connection_no: int) -> None:
     await ws.send(error_frame('ConsumerTooSlow', 'you are too slow'))
+    await asyncio.sleep(_IDLE_SEC)
+
+
+async def _error_frame_with_issues(ws: ServerConnection, connection_no: int) -> None:
+    await ws.send(ERROR_FRAME_WITH_ISSUES)
     await asyncio.sleep(_IDLE_SEC)
 
 
@@ -202,6 +210,7 @@ async def _idle(ws: ServerConnection, connection_no: int) -> None:
 SCENARIOS: t.Dict[str, t.Callable[[ServerConnection, int], t.Coroutine[t.Any, t.Any, None]]] = {
     'three_messages_then_close': _three_messages_then_close,
     'error_frame': _error_frame,
+    'error_frame_with_issues': _error_frame_with_issues,
     'one_message_then_clean_close': _one_message_then_clean_close,
     'abnormal_close': _abnormal_close,
     'tcp_reset': _tcp_reset,

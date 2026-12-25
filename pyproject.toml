@@ -30,11 +30,13 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.25.0,<0.29.0",
+    "httpcore>=0.18.0,<2",
+    "anyio>=3.0.0,<5",
     "typing-extensions>=4.8.0,<5",
     "click>=8.1.3,<9",
     "websockets>=15,<18",
-    "pydantic>=2.7,<3",
-    "libipld>=4.1.0,<5",
+    "pydantic>=2.7.3,<3",
+    "libipld>=4.2.0,<5",
     "dnspython>=2.4.0,<3",
     "cryptography>=41.0.7,<52",
     # Python 3.14+ falls back to the standard library compression.zstd; the zstd extra is faster.
@@ -47,6 +49,7 @@ dependencies = [
 
 [project.optional-dependencies]
 zstd = ["zstandard (>=0.24.0,<0.26.0)"]
+redis = ["redis (>=5.0.1,<9)"]
 
 [project.scripts]
 atp = "atproto_cli:atproto_cli"
@@ -87,11 +90,53 @@ test = [
     "pytest-asyncio>=1.2.0",
     # the jetstream tests build their fixtures with it
     "zstandard (>=0.24.0,<0.26.0)",
+    # the server tests run the ASGI and the WSGI application on a real port with them
+    "uvicorn>=0.39.0",
+    "werkzeug>=3.1.0",
+    # the server tests skip what they need these for
+    "fakeredis[lua]>=2.26.0",
+    "jsonschema>=4.18.0",
+    "opentelemetry-sdk>=1.20.0",
+    "prometheus-client>=0.20.0",
+    "waitress>=3.0.0",
     # coverage 7.11+ requires Python 3.10+
     "coverage==7.10.7; python_version < '3.10'",
     "coverage==7.16.2; python_version >= '3.10'",
-    # keeps the lock on websockets 17 for 3.15 so unit_tests covers the newest major
+    # keep the lock on websockets 16 up to 3.14 and on 17 for 3.15 so unit_tests covers both majors
+    "websockets>=16,<17; python_version >= '3.10' and python_version < '3.15'",
     "websockets>=17,<18; python_version >= '3.15'",
+]
+# The frameworks with an adapter in atproto_server.ext. The server_frameworks job tests the oldest versions.
+frameworks = [
+    "aiohttp>=3.11.11",
+    # the first with wheels for Python 3.14
+    "blacksheep>=2.6.0; python_version >= '3.10'",
+    "blacksheep>=2.0.0; python_version < '3.10'",
+    "bottle>=0.12.1",
+    # the type stubs describe Django 6
+    "django>=6.0; python_version >= '3.12'",
+    "django>=4.2; python_version < '3.12'",
+    "django-ninja>=1.0",
+    "djangorestframework>=3.14",
+    "falcon>=4.0.0",
+    "fastapi>=0.109.0",
+    "flask>=2.0",
+    "litestar>=2.9.0",
+    "pyramid>=2.0",
+    "quart>=0.19.9",
+    "sanic>=25.3.0",
+    "starlette>=0.35.0",
+    "tornado>=6.0",
+]
+# The other checkers of tests/typing/check.py and the stubs that all of them need.
+typing = [
+    "mypy==2.5.0; python_version >= '3.12'",
+    "pyright==1.1.414; python_version >= '3.12'",
+    "django-stubs==6.1.3; python_version >= '3.12'",
+    "djangorestframework-stubs==3.18.2; python_version >= '3.12'",
+    "types-jsonschema==4.26.0.20261223; python_version >= '3.12'",
+    "types-waitress==3.0.1.20261202; python_version >= '3.12'",
+    "types-WebOb==1.8.11.20261122; python_version >= '3.12'",
 ]
 
 [tool.poetry]
@@ -105,14 +150,23 @@ packages = [
     { include = "atproto_crypto", from = "packages" },
     { include = "atproto_firehose", from = "packages" },
     { include = "atproto_identity", from = "packages" },
+    { include = "atproto_indexer", from = "packages" },
     { include = "atproto_jetstream", from = "packages" },
     { include = "atproto_lexicon", from = "packages" },
     { include = "atproto_oauth", from = "packages" },
+    { include = "atproto_repo", from = "packages" },
     { include = "atproto_server", from = "packages" },
     { include = "atproto_space", from = "packages" },
     { include = "atproto_subscription", from = "packages" },
+    { include = "atproto_testing", from = "packages" },
 ]
 version = "0.0.0" # This is a placeholder. Dynamic version from Git Tag will be used.
+
+[tool.poetry.group.frameworks]
+optional = true
+
+[tool.poetry.group.typing]
+optional = true
 
 [tool.poetry-dynamic-versioning]
 # poetry self add "poetry-dynamic-versioning[plugin]"

@@ -3,6 +3,12 @@ import typing as t
 from pydantic import BaseModel
 
 from atproto_lexicon import models
+from atproto_lexicon.exceptions import LexiconResolutionError
+
+_MAX_REFERENCE_DEPTH: t.Final = 64
+_MAX_REFERENCED_LEXICONS: t.Final = 5_000
+
+T = t.TypeVar('T')
 
 
 def _iter_refs(node: object) -> t.Iterator[str]:
@@ -22,6 +28,40 @@ def _iter_refs(node: object) -> t.Iterator[str]:
 def _split_ref(doc_id: str, ref: str) -> t.Tuple[str, str]:
     nsid, _, def_name = ref.partition('#')
     return nsid or doc_id, def_name or 'main'
+
+
+def get_referenced_nsids(doc: models.LexiconDoc) -> t.Set[str]:
+    """Get the NSIDs of the other lexicons that a lexicon refers to directly."""
+    return {_split_ref(doc.id, ref)[0] for ref in _iter_refs(doc.defs)} - {doc.id}
+
+
+def _collect_with_references(
+    roots: t.Collection[str],
+    load: t.Callable[[t.List[str]], t.Iterable[T]],
+    get_references: t.Callable[[T], t.Set[str]],
+) -> t.Dict[str, T]:
+    """Load lexicons and everything that they refer to, level by level.
+
+    Args:
+        roots: NSIDs to start from.
+        load: Function that loads the lexicons with the given NSIDs, in the same order.
+        get_references: Function that gets the NSIDs that a loaded lexicon refers to.
+
+    Raises:
+        :class:`LexiconResolutionError`: The references do not end within the limits.
+    """
+    loaded: t.Dict[str, T] = {}
+    level = sorted(roots)
+    for _ in range(_MAX_REFERENCE_DEPTH + 1):
+        loaded.update(zip(level, load(level)))
+        references = {reference for nsid in level for reference in get_references(loaded[nsid])}
+        level = sorted(references - loaded.keys())
+        if not level:
+            return loaded
+        if len(loaded) + len(level) - len(roots) > _MAX_REFERENCED_LEXICONS:
+            raise LexiconResolutionError(f'The lexicons refer to more than {_MAX_REFERENCED_LEXICONS} others')
+
+    raise LexiconResolutionError(f'References are deeper than {_MAX_REFERENCE_DEPTH} levels, down to {level[0]}')
 
 
 def find_unresolved_refs(docs: t.Iterable[models.LexiconDoc]) -> t.Dict[str, t.List[str]]:

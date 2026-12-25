@@ -9,11 +9,11 @@ from dataclasses import dataclass
 import typing_extensions as te
 from atproto_core.uri.space import is_did
 from atproto_crypto.consts import P256_JWT_ALG
-from atproto_crypto.exceptions import UnsupportedKeyTypeError
 from atproto_crypto.jwk import base64url_decode
 from atproto_crypto.jws import sign_jwt
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from atproto_space._keys import ensure_p256_key
 from atproto_space.exceptions import SpaceTokenError
 
 DELEGATION_TOKEN_TYP: t.Final = 'atproto-space-delegation+jwt'  # noqa: S105
@@ -221,8 +221,7 @@ def create_client_attestation(
     Raises:
         :class:`atproto_crypto.exceptions.UnsupportedKeyTypeError`: The private key is not a P-256 key.
     """
-    if not isinstance(private_key.curve, ec.SECP256R1):
-        raise UnsupportedKeyTypeError('Client attestation key must be a P-256 key')
+    ensure_p256_key(private_key, 'Client attestation key')
 
     header = {'alg': P256_JWT_ALG, 'typ': CLIENT_ATTESTATION_TYP}
     if kid:

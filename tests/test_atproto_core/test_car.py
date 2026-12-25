@@ -6,10 +6,10 @@ import libipld
 import pytest
 import typing_extensions as te
 from atproto_core.car import CAR, RecordWrite
-from atproto_core.car._mst import key_layer
 from atproto_core.cid import CID
 from atproto_core.exceptions import InvalidCARFile, RepoVerificationError
 from atproto_crypto.did import private_key_to_did_key
+from atproto_repo._mst import key_layer
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
@@ -38,6 +38,17 @@ def test_car_rejects_non_cid_root() -> None:
     # header {'roots': [1], 'version': 1}
     with pytest.raises(InvalidCARFile):
         CAR.from_bytes(bytes.fromhex('12a265726f6f747381016776657273696f6e01'))
+
+
+@pytest.mark.parametrize(
+    'data', [b'', b'garbage', b'\x01\x01', b'\x01\xa0'], ids=['empty', 'garbage', 'header not a map', 'empty header']
+)
+def test_malformed_car(data: bytes) -> None:
+    with pytest.raises(InvalidCARFile) as e:
+        CAR.from_bytes(data)
+
+    assert isinstance(e.value, ValueError)
+    assert isinstance(e.value.__cause__, ValueError)
 
 
 def _cid(block: t.Any) -> CID:

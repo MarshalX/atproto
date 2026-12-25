@@ -7,9 +7,19 @@ import typing_extensions as te
 from pydantic_core import from_json
 
 from atproto_client import exceptions
+from atproto_client._response_limit import (
+    ACCEPTED_ENCODING,
+    LIMIT_EXTENSION,
+    limit_response,
+    limit_response_async,
+    set_max_response_size,
+)
 from atproto_client.models.common import XrpcError
 from atproto_client.models.dot_dict import DotDict
 from atproto_client.models.utils import get_or_create, load_json
+
+if t.TYPE_CHECKING:
+    from atproto_client.client.auth import NetworkPolicy
 
 try:
     _ATPROTO_SDK_VERSION = importlib_metadata.version('atproto')
@@ -17,6 +27,12 @@ except importlib_metadata.PackageNotFoundError:
     _ATPROTO_SDK_VERSION = 'unknown'
 
 _ATPROTO_SDK_USER_AGENT = f'atproto/{_ATPROTO_SDK_VERSION} Python SDK (atproto.blue)'
+
+
+_ORIGIN_EXTENSION: t.Final = 'atproto_origin'
+
+#: Arguments of an ``httpx`` client that decide what it connects to.
+_CONNECTION_ARGUMENTS: t.Final = ('transport', 'mounts', 'proxy', 'proxies', 'app')
 
 
 @dataclass
@@ -90,6 +106,25 @@ def _parse_response(response: httpx.Response) -> Response:
     )
 
 
+def _protect_dpop(request: httpx.Request) -> None:
+    """Request hook of ``httpx``. Keeps a DPoP proof and its token from following a redirect to another origin."""
+    if 'DPoP' not in request.headers:
+        return
+
+    origin = (request.url.scheme, request.url.host, request.url.port)
+    if request.extensions.setdefault(_ORIGIN_EXTENSION, origin) != origin:
+        del request.headers['DPoP']
+        request.headers.pop('Authorization', None)
+
+
+async def _protect_dpop_async(request: httpx.Request) -> None:
+    _protect_dpop(request)
+
+
+def _has_own_connections(client_kwargs: t.Mapping[str, t.Any]) -> bool:
+    return any(client_kwargs.get(name) for name in _CONNECTION_ARGUMENTS)
+
+
 def _handle_request_errors(exception: Exception) -> None:
     try:
         raise exception
@@ -97,6 +132,10 @@ def _handle_request_errors(exception: Exception) -> None:
         raise exceptions.InvokeTimeoutError from e
     except (httpx.HTTPError, httpx.InvalidURL) as e:
         raise exceptions.NetworkError from e
+    except UnicodeError as e:
+        # a header that can not be encoded is a mistake of the caller, not a bad host name
+        if getattr(e, 'encoding', 'idna') == 'idna':
+            raise exceptions.NetworkError from e
 
 
 def _handle_response(response: httpx.Response) -> httpx.Response:
@@ -133,6 +172,8 @@ class RequestBase:
         self._additional_headers: t.Dict[str, str] = {}
         self._additional_header_sources: t.List[t.Callable[[], t.Dict[str, str]]] = []
         self._auth_source: t.Optional[t.Callable[[], t.Optional[httpx.Auth]]] = None
+        self._max_response_size_source: t.Optional[t.Callable[[], t.Optional[int]]] = None
+        self._network_policy_source: t.Optional[t.Callable[[], t.Optional[NetworkPolicy]]] = None
 
     def get_headers(self, additional_headers: t.Optional[t.Dict[str, str]] = None) -> t.Dict[str, str]:
         """Get headers for the request.
@@ -183,6 +224,38 @@ class RequestBase:
         """
         self._auth_source = callback
 
+    def set_max_response_size_source(self, callback: t.Optional[t.Callable[[], t.Optional[int]]]) -> None:
+        """Set the source of the limit of the size of responses.
+
+        Args:
+            callback: Function to get the number of bytes that a response may have after decompression,
+                or :obj:`None` for no limit.
+        """
+        self._max_response_size_source = callback
+
+    def set_network_policy_source(self, callback: t.Optional[t.Callable[[], t.Optional['NetworkPolicy']]]) -> None:
+        """Set the source of the policy that limits what requests and their redirects connect to.
+
+        Args:
+            callback: Function to get the policy of a request, or :obj:`None` to connect to any address.
+        """
+        self._network_policy_source = callback
+
+    def _get_network_policy(self) -> t.Optional['NetworkPolicy']:
+        return None if self._network_policy_source is None else self._network_policy_source()
+
+    def _apply_max_response_size(self, headers: t.Dict[str, str], kwargs: t.Dict[str, t.Any]) -> t.Dict[str, str]:
+        max_size = None if self._max_response_size_source is None else self._max_response_size_source()
+        if max_size is not None:
+            set_max_response_size(kwargs, max_size)
+
+        if LIMIT_EXTENSION not in (kwargs.get('extensions') or {}):
+            return headers
+
+        return _denormalize_headers(
+            {**_normalize_headers(headers), 'accept-encoding': ('Accept-Encoding', ACCEPTED_ENCODING)}
+        )
+
     def _apply_auth(self, kwargs: t.Dict[str, t.Any]) -> None:
         if self._auth_source is None or 'auth' in kwargs:
             return
@@ -225,6 +298,8 @@ class RequestBase:
         cloned_request._additional_headers = self._additional_headers.copy()
         cloned_request._additional_header_sources = self._additional_header_sources.copy()
         cloned_request._auth_source = self._auth_source
+        cloned_request._max_response_size_source = self._max_response_size_source
+        cloned_request._network_policy_source = self._network_policy_source
 
         return cloned_request
 
@@ -239,18 +314,43 @@ class Request(RequestBase):
     def __init__(self, **kwargs: t.Any) -> None:
         super().__init__()
         self._client_kwargs = kwargs
-        self._client = httpx.Client(follow_redirects=True, **kwargs)
+        self._client = self._create_client(**kwargs)
+        self._standard_client = None if _has_own_connections(kwargs) else self._client
+        self._guarded_clients: t.Dict[NetworkPolicy, httpx.Client] = {}
 
     @te.override
     def _new_instance(self) -> te.Self:
         return type(self)(**self._client_kwargs)
 
+    @staticmethod
+    def _create_client(**kwargs: t.Any) -> httpx.Client:
+        client = httpx.Client(follow_redirects=True, **kwargs)
+        client.event_hooks['request'].insert(0, _protect_dpop)
+        client.event_hooks['response'].insert(0, limit_response)
+        return client
+
+    def _get_client(self) -> httpx.Client:
+        policy = self._get_network_policy()
+        if policy is None or self._client is not self._standard_client or self._client.is_closed:
+            return self._client
+
+        client = self._guarded_clients.get(policy)
+        if client is None:
+            from atproto_client._guarded_http import PolicyTransport
+
+            transport = PolicyTransport(policy, self._client_kwargs)
+            client = self._guarded_clients.setdefault(
+                policy, self._create_client(**{**self._client_kwargs, 'transport': transport})
+            )
+
+        return client
+
     def _send_request(self, method: str, url: str, **kwargs: t.Any) -> httpx.Response:
-        headers = self.get_headers(kwargs.pop('headers', None))
+        headers = self._apply_max_response_size(self.get_headers(kwargs.pop('headers', None)), kwargs)
         self._apply_auth(kwargs)
 
         try:
-            response = self._client.request(method=method, url=url, headers=headers, **kwargs)
+            response = self._get_client().request(method=method, url=url, headers=headers, **kwargs)
             return _handle_response(response)
         except Exception as e:
             _handle_request_errors(e)
@@ -258,6 +358,8 @@ class Request(RequestBase):
 
     def close(self) -> None:
         self._client.close()
+        for client in list(self._guarded_clients.values()):
+            client.close()
 
     def get(self, *args: t.Any, **kwargs: t.Any) -> Response:
         return _parse_response(self._send_request('GET', *args, **kwargs))
@@ -276,18 +378,43 @@ class AsyncRequest(RequestBase):
     def __init__(self, **kwargs: t.Any) -> None:
         super().__init__()
         self._client_kwargs = kwargs
-        self._client = httpx.AsyncClient(follow_redirects=True, **kwargs)
+        self._client = self._create_client(**kwargs)
+        self._standard_client = None if _has_own_connections(kwargs) else self._client
+        self._guarded_clients: t.Dict[NetworkPolicy, httpx.AsyncClient] = {}
 
     @te.override
     def _new_instance(self) -> te.Self:
         return type(self)(**self._client_kwargs)
 
+    @staticmethod
+    def _create_client(**kwargs: t.Any) -> httpx.AsyncClient:
+        client = httpx.AsyncClient(follow_redirects=True, **kwargs)
+        client.event_hooks['request'].insert(0, _protect_dpop_async)
+        client.event_hooks['response'].insert(0, limit_response_async)
+        return client
+
+    def _get_client(self) -> httpx.AsyncClient:
+        policy = self._get_network_policy()
+        if policy is None or self._client is not self._standard_client or self._client.is_closed:
+            return self._client
+
+        client = self._guarded_clients.get(policy)
+        if client is None:
+            from atproto_client._guarded_http import AsyncPolicyTransport
+
+            transport = AsyncPolicyTransport(policy, self._client_kwargs)
+            client = self._guarded_clients.setdefault(
+                policy, self._create_client(**{**self._client_kwargs, 'transport': transport})
+            )
+
+        return client
+
     async def _send_request(self, method: str, url: str, **kwargs: t.Any) -> httpx.Response:
-        headers = self.get_headers(kwargs.pop('headers', None))
+        headers = self._apply_max_response_size(self.get_headers(kwargs.pop('headers', None)), kwargs)
         self._apply_auth(kwargs)
 
         try:
-            response = await self._client.request(method=method, url=url, headers=headers, **kwargs)
+            response = await self._get_client().request(method=method, url=url, headers=headers, **kwargs)
             return _handle_response(response)
         except Exception as e:
             _handle_request_errors(e)
@@ -295,6 +422,8 @@ class AsyncRequest(RequestBase):
 
     async def close(self) -> None:
         await self._client.aclose()
+        for client in list(self._guarded_clients.values()):
+            await client.aclose()
 
     async def get(self, *args: t.Any, **kwargs: t.Any) -> Response:
         return _parse_response(await self._send_request('GET', *args, **kwargs))

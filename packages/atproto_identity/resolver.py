@@ -21,6 +21,8 @@ class IdResolver:
         plc_url: PLC directory URL.
         timeout: Request timeout.
         cache: DID cache.
+        allow_localhost: Resolve ``did:web:localhost``, with or without a port, over HTTP. For development.
+        allow_private_network: Also request handles and ``did:web`` hosts of a private network.
     """
 
     def __init__(
@@ -29,9 +31,14 @@ class IdResolver:
         timeout: t.Optional[float] = None,
         cache: t.Optional['DidBaseCache'] = None,
         backup_nameservers: t.Optional[t.List[str]] = None,
+        *,
+        allow_localhost: bool = False,
+        allow_private_network: bool = False,
     ) -> None:
-        self._handle = HandleResolver(timeout, backup_nameservers)
-        self._did = DidResolver(plc_url, timeout, cache)
+        self._handle = HandleResolver(timeout, backup_nameservers, allow_private_network=allow_private_network)
+        self._did = DidResolver(
+            plc_url, timeout, cache, allow_localhost=allow_localhost, allow_private_network=allow_private_network
+        )
 
     @property
     def handle(self) -> HandleResolver:
@@ -65,6 +72,8 @@ class AsyncIdResolver:
         plc_url: PLC directory URL.
         timeout: Request timeout.
         cache: DID cache.
+        allow_localhost: Resolve ``did:web:localhost``, with or without a port, over HTTP. For development.
+        allow_private_network: Also request handles and ``did:web`` hosts of a private network.
     """
 
     def __init__(
@@ -73,9 +82,14 @@ class AsyncIdResolver:
         timeout: t.Optional[float] = None,
         cache: t.Optional['AsyncDidBaseCache'] = None,
         backup_nameservers: t.Optional[t.List[str]] = None,
+        *,
+        allow_localhost: bool = False,
+        allow_private_network: bool = False,
     ) -> None:
-        self._handle = AsyncHandleResolver(timeout, backup_nameservers)
-        self._did = AsyncDidResolver(plc_url, timeout, cache)
+        self._handle = AsyncHandleResolver(timeout, backup_nameservers, allow_private_network=allow_private_network)
+        self._did = AsyncDidResolver(
+            plc_url, timeout, cache, allow_localhost=allow_localhost, allow_private_network=allow_private_network
+        )
 
     @property
     def handle(self) -> AsyncHandleResolver:

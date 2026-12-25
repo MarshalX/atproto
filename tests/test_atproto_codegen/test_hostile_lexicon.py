@@ -11,12 +11,15 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+import typing_extensions as te
 from atproto_codegen.config import CodegenConfig
 from atproto_codegen.models.generator import generate_models
 from atproto_codegen.namespaces.generator import generate_namespaces
 from atproto_codegen.subscriptions.generator import generate_subscriptions
 from atproto_codegen.utils import get_def_model_name, to_comment_text, to_docstring_text, to_identifier
 from atproto_lexicon import models as lexicon_models
+from atproto_lexicon.parser import lexicon_parse
+from pydantic import BaseModel
 
 _MARK = 'PWNED'
 _CALL = f'{_MARK}()'
@@ -42,6 +45,12 @@ _PAYLOADS = [
     f'{{{_CALL}}}',
     f'__{_CALL}__',
 ]
+
+#: Fields that the parser limits to a safe alphabet, so that no payload gets into them.
+_LIMITED_FIELDS = {('LexiconDoc', 'id'), ('LexRecord', 'key'), ('LexSpace', 'key'), ('LexSpace', 'collections')}
+
+#: They only pass their fields on.
+_BASE_MODELS = {'BaseModel', 'LexBase', 'LexDefinitionBase', 'LexPrimitiveBase'}
 
 
 def _object(text: str, properties: t.Dict[str, t.Any]) -> t.Dict[str, t.Any]:
@@ -198,8 +207,8 @@ def test_no_string_becomes_code(tmp_path: Path, payload: str, expected_nodes: t.
     'lookalikes', [{}, {'str': '\U0001d42c\U0001d42d\U0001d42b', 'BlobRef': '\U0001d401lob\U0001d411ef'}]
 )
 def test_no_name_replaces_a_type_of_another_field(tmp_path: Path, lookalikes: t.Dict[str, str]) -> None:
-    imported = ['base', 'models', 't', 'te', 'Field', 'BlobRef', 'CIDType', 'UnknownType', 'dotDict']
-    imported += ['bytesType', 'stringFormats', 'unknownUnion', 'spaceType', 'modelsLoader']
+    imported = ['base', 'models', 't', 'te', 'method', 'Field', 'BlobRef', 'CIDType', 'UnknownType', 'dotDict']
+    imported += ['bytesType', 'stringFormats', 'strictLexicon', 'unknownUnion', 'spaceType', 'modelsLoader']
     names = [lookalikes.get(name, name) for name in (*dir(builtins), *imported)]
     properties: t.Dict[str, t.Any] = {name: {'type': 'string', 'default': _CALL} for name in names}
     properties.update(
@@ -230,6 +239,54 @@ def test_no_name_replaces_a_type_of_another_field(tmp_path: Path, lookalikes: t.
     )
 
     assert _import_everything(package) == '0'
+
+
+def _get_children(value: object) -> t.List[object]:
+    if isinstance(value, dict):
+        items = t.cast('t.Dict[object, object]', value)
+        return [*items, *items.values()]
+
+    return list(t.cast('t.Sequence[object]', value)) if isinstance(value, (list, tuple)) else []
+
+
+def _has_mark(value: object) -> bool:
+    return _MARK in value if isinstance(value, str) else any(map(_has_mark, _get_children(value)))
+
+
+def _iter_models(value: object) -> t.Iterator[BaseModel]:
+    children = _get_children(value)
+    if isinstance(value, BaseModel):
+        yield value
+        children = [getattr(value, name) for name in type(value).model_fields]
+
+    for child in children:
+        yield from _iter_models(child)
+
+
+def _may_hold_text(annotation: t.Any) -> bool:
+    if t.get_origin(annotation) is te.Literal:
+        return False
+
+    return annotation is str or any(_may_hold_text(argument) for argument in t.get_args(annotation))
+
+
+def test_every_string_of_a_lexicon_has_a_payload() -> None:
+    covered = {
+        (type(model).__name__, name)
+        for lexicon in _create_lexicons(_CALL)
+        for model in _iter_models(lexicon_parse(lexicon))
+        for name in type(model).model_fields
+        if _has_mark(getattr(model, name))
+    }
+    expected = {
+        (model.__name__, name)
+        for model in vars(lexicon_models).values()
+        if isinstance(model, type) and issubclass(model, BaseModel) and model.__name__ not in _BASE_MODELS
+        for name, field in model.model_fields.items()
+        if _may_hold_text(field.annotation)
+    }
+
+    assert expected - covered == _LIMITED_FIELDS
 
 
 @pytest.mark.parametrize(

@@ -74,6 +74,13 @@ Generate typed models and a working client from lexicons of your own. No fork re
 Consume the whole network's event stream, verifiable or cheap.
 :::
 
+:::{grid-item-card} {octicon}`plug;1em;sd-mr-1` Servers
+:link: guides/server
+:link-type: doc
+
+Serve your own lexicons, a feed or a labeler. On its own, or inside of Flask, Django or FastAPI.
+:::
+
 :::{grid-item-card} {octicon}`package;1em;sd-mr-1` Model reference
 :link: models/lexicons
 :link-type: doc
@@ -85,7 +92,7 @@ Every lexicon on the network, generated as a Pydantic model and browsable by NSI
 
 ## What it covers
 
-This SDK implements what the AT Protocol provides: lexicon schemas, XRPC clients, OAuth, the firehose, Jetstream, identity resolution, DID keys, signatures, and the utilities around CIDs, NSIDs, AT-URIs, DAG-CBOR, CAR files, and DID documents.
+This SDK implements what the AT Protocol provides: lexicon schemas, XRPC clients and servers, OAuth, the firehose, Jetstream, identity resolution, DID keys, signatures, and the utilities around CIDs, NSIDs, AT-URIs, DAG-CBOR, CAR files, and DID documents.
 
 Every model, query, and procedure is generated from lexicons. The focus is on the lexicons of `atproto.com` and `bsky.app`, but there is no vendor lock: point [the code generator](cli/custom-lexicons.md) at your own and it produces the same typed models and clients for them. For the lexicons other services publish, that is already done: [Atmosphere lexicons](https://lex.atproto.blue) is an add-on package with them generated ahead of time.
 
@@ -94,6 +101,27 @@ Every model, query, and procedure is generated from lexicons. The focus is on th
 - A high-level client for common tasks, with the full XRPC surface underneath it
 - [OAuth](guides/oauth.md) and app password login, with token refresh handled for you
 - [Direct messages](guides/direct-messages.md), [firehose](guides/firehose.md) and [Jetstream](guides/jetstream.md) streaming, and [identity resolvers](guides/identity.md)
+- [Servers](guides/server.md) for any lexicon, with authentication, rate limits, [feed generators](guides/feed-generator.md) and [labelers](guides/labelers.md)
+- [Indexers](guides/indexer.md) that keep your own database in step with the network
+- [Tests without a network](guides/testing.md), against your server or a PDS in memory
+
+The server side in a few lines:
+
+```python
+from atproto import models
+from atproto_server import Context, XrpcServer
+
+server = XrpcServer()
+
+
+@server.query(models.ComAtprotoIdentityResolveHandle)
+def resolve_handle(
+    params: models.ComAtprotoIdentityResolveHandle.ServerParams, ctx: Context
+) -> models.ComAtprotoIdentityResolveHandle.Response:
+    return models.ComAtprotoIdentityResolveHandle.Response(did='did:plc:abc')
+```
+
+It runs with a standalone server, or inside of [a web framework](guides/server-frameworks.md). The frameworks are optional: the SDK does not install them.
 
 ## Not the protocol documentation
 
@@ -165,6 +193,15 @@ atproto_subscription/index
 ```
 
 ```{toctree}
+:caption: 🧩 Servers & indexers
+:maxdepth: 2
+
+atproto_server/index
+atproto_indexer/index
+atproto_testing/index
+```
+
+```{toctree}
 :caption: 🧱 Advanced
 :maxdepth: 2
 
@@ -173,7 +210,7 @@ atproto_identity/index
 atproto_oauth/index
 atproto_space/index
 atproto_crypto/index
-atproto_server/index
+atproto_repo/index
 atproto_lexicon/index
 exceptions
 ```

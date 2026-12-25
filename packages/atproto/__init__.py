@@ -42,6 +42,8 @@ if t.TYPE_CHECKING:
     from atproto_oauth import (
         AsyncOAuthClient,
         AsyncOAuthSession,
+        AsyncRedisStorage,
+        AsyncSQLiteStorage,
         JsonFileStore,
         LoopbackCallbackServer,
         MemoryStore,
@@ -50,6 +52,8 @@ if t.TYPE_CHECKING:
         OAuthSession,
         OAuthSessionData,
         OAuthStateData,
+        RedisStorage,
+        SQLiteStorage,
     )
     from atproto_server.auth.jwt import (
         JwtPayload,
@@ -103,6 +107,8 @@ __getattr__, __dir__ = lazy_exports(
         'atproto_oauth': (
             'AsyncOAuthClient',
             'AsyncOAuthSession',
+            'AsyncRedisStorage',
+            'AsyncSQLiteStorage',
             'JsonFileStore',
             'LoopbackCallbackServer',
             'MemoryStore',
@@ -111,6 +117,8 @@ __getattr__, __dir__ = lazy_exports(
             'OAuthSession',
             'OAuthSessionData',
             'OAuthStateData',
+            'RedisStorage',
+            'SQLiteStorage',
         ),
         'atproto_server.auth.jwt': (
             'JwtPayload',
@@ -191,6 +199,8 @@ __all__ = [  # noqa: RUF022
     # oauth
     'AsyncOAuthClient',
     'AsyncOAuthSession',
+    'AsyncRedisStorage',
+    'AsyncSQLiteStorage',
     'JsonFileStore',
     'LoopbackCallbackServer',
     'MemoryStore',
@@ -199,6 +209,8 @@ __all__ = [  # noqa: RUF022
     'OAuthSession',
     'OAuthSessionData',
     'OAuthStateData',
+    'RedisStorage',
+    'SQLiteStorage',
     # space
     'AsyncSpaceClient',
     'AsyncSpaceManager',

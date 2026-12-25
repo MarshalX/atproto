@@ -1,10 +1,13 @@
 """Generate the nested API reference tree for ``atproto_client.models``."""
 
+import ast
 import json
 import re
 import shutil
 import typing as t
 from pathlib import Path
+
+from atproto_codegen.utils import to_comment_text
 
 _REPO_ROOT = Path(__file__).absolute().parent.parent
 _LEXICONS_DIR = _REPO_ROOT / 'lexicons'
@@ -88,10 +91,12 @@ _CORE_MODULES: t.Dict[str, t.Tuple[str, str]] = {
     'blob_ref': ('file-media', 'References to blobs stored on a PDS.'),
     'bytes_type': ('file-binary', 'Lexicon bytes, carried as base64 in JSON.'),
     'common': ('package', 'Types shared across the generated models.'),
+    'data_model': ('arrow-switch', 'Encoding of models for DAG-CBOR and JSON.'),
     'dot_dict': ('code', 'Dict wrapper that also allows attribute access.'),
     'languages': ('globe', 'ISO language codes used by posts.'),
     'models_loader': ('sync', 'Lazy import of the generated model modules.'),
     'record_registry': ('database', 'Registry mapping record NSIDs to their model.'),
+    'strict_lexicon': ('checklist', 'Validation of the lexicon constraints that are not checked by default.'),
     'string_formats': ('checklist', 'Validation of the AT Protocol string formats.'),
     'type_conversion': ('arrow-switch', 'Conversion between models, dicts, and raw JSON.'),
     'unknown_type': ('question', 'Fallback for records of an unrecognised type.'),
@@ -139,6 +144,17 @@ class _Page(t.NamedTuple):
     children: t.List['_Page']
 
 
+def _get_server_classes(module: str) -> t.List[str]:
+    """Names of the classes that a method module loads from its private twin for servers."""
+    package, _, name = module[len(_MODELS_MODULE) + 1 :].rpartition('.')
+    path = _MODELS_PKG.joinpath(*package.split('.'), f'_{name}.py')
+    if not path.exists():
+        return []
+
+    tree = ast.parse(path.read_text(encoding='UTF-8'))
+    return [node.name for node in tree.body if isinstance(node, ast.ClassDef) and node.name.startswith('Server')]
+
+
 def _to_snake_case(name: str) -> str:
     name = re.sub('(.)([A-Z][a-z]+)', r'\1_\2', name)
     return re.sub('([a-z0-9])([A-Z])', r'\1_\2', name).lower()
@@ -181,7 +197,7 @@ def _read_lexicons() -> t.Dict[str, _Lexicon]:
         if not description:
             description = 'Shared type definitions.' if segments[-1] == 'defs' else _to_sentence(segments[-1])
 
-        lexicons[module] = _Lexicon(nsid, description, _TYPE_ICONS.get(main.get('type'), 'file-code'))
+        lexicons[module] = _Lexicon(nsid, to_comment_text(description), _TYPE_ICONS.get(main.get('type'), 'file-code'))
 
     return lexicons
 
@@ -205,7 +221,7 @@ def _collect(directory: Path, prefix: str, lexicons: t.Dict[str, _Lexicon]) -> t
                     children=_collect(path, f'{dotted}.', lexicons),
                 )
             )
-        elif path.suffix == '.py' and path.name != '__init__.py':
+        elif path.suffix == '.py' and not path.name.startswith('_'):
             dotted = f'{prefix}{path.stem}'
             lexicon = lexicons.get(dotted)
             if lexicon:
@@ -268,6 +284,11 @@ def _render_page(page: _Page) -> str:
     orphan = ':orphan:\n\n' if page.docname == 'models/index' else ''
     parts = [f'{orphan}{page.title}\n{"=" * len(page.title)}\n\n{_escape_rst(page.description)}\n']
     parts.append(f'\n.. automodule:: {page.module}\n   :members:\n   :show-inheritance:\n   :undoc-members:\n')
+
+    for name in _get_server_classes(page.module):
+        parts.append(
+            f'\n.. autopydantic_model:: {page.module}.{name}\n   :members:\n   :show-inheritance:\n   :undoc-members:\n'
+        )
 
     extra_directives = _MODULE_EXTRA_DIRECTIVES.get(page.module[len(_MODELS_MODULE) + 1 :])
     if extra_directives:

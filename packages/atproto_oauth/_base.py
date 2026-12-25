@@ -1,4 +1,5 @@
 import contextlib
+import dataclasses
 import random
 import time
 import typing as t
@@ -32,13 +33,16 @@ from atproto_oauth.metadata import (
 from atproto_oauth.models import AuthMethod, OAuthSessionData, OAuthStateData, TokenSet
 from atproto_oauth.pkce import generate_pkce
 from atproto_oauth.security import HttpResponse, get_origin
+from atproto_oauth.stores import _protocols
+from atproto_oauth.stores._codec import UnreadableDataError
+from atproto_oauth.stores._protocols import AtomicSessionStore
 
 if t.TYPE_CHECKING:
     from atproto_crypto.jwk import Jwk
 
     from atproto_oauth._flow import RefreshMode
 
-DEFAULT_STATE_TTL: t.Final = 3600.0
+DEFAULT_STATE_TTL: t.Final = _protocols.DEFAULT_STATE_TTL
 DEFAULT_MAX_PENDING_AUTHORIZATIONS: t.Final = 10_000
 # pause before checking whether another process refreshed the tokens first
 CONCURRENT_REFRESH_DELAY: t.Final = 1.0
@@ -71,6 +75,14 @@ class NewSession:
     @property
     def did(self) -> str:
         return self.data.token_set.sub
+
+
+class _UnreadableSessionError(TokenRefreshError):
+    """The stored session can not be read, for example because its encryption key is missing."""
+
+
+def _needs_refresh(data: OAuthSessionData, refresh: 'RefreshMode', rejected: t.Optional[TokenSet]) -> bool:
+    return _flow.needs_refresh(data.token_set, refresh, rejected, time.time(), random.random())  # noqa: S311
 
 
 def _as_list(value: t.Union[str, t.Sequence[str]]) -> t.List[str]:
@@ -231,7 +243,11 @@ class _OAuthClientBase:
     def _callback_flow(self, params: t.Dict[str, str]) -> Flow[NewSession]:
         state_key = _flow.get_callback_state_key(params)
 
-        stored = yield call(self._state_store.get, state_key)
+        try:
+            stored = yield call(self._state_store.get, state_key)
+        except UnreadableDataError as e:
+            raise OAuthCallbackError('The stored authorization request can not be read', params) from e
+
         if stored is None:
             raise OAuthCallbackError('Unknown authorization request', params)
 
@@ -273,18 +289,23 @@ class _OAuthClientBase:
 
         return NewSession(data, server, key, state.app_state)
 
-    def _adopt_session_flow(self, new: NewSession) -> Flow[None]:
+    def _adopt_session_flow(self, new: NewSession) -> Flow[OAuthSessionData]:
         """Store a new session in place of the previous one of the account. Runs under the lock of the account."""
+        previous: t.Optional[OAuthSessionData] = None
         try:
             # a previous session of the account would otherwise stay alive on the server
             with contextlib.suppress(OAuthError):
-                yield from self._revoke_stored_session_flow(new.did)
+                previous = yield from self._revoke_stored_session_flow(new.did)
         except BaseException:
             # the previous session could not be looked at, so it is left as it is
             yield from self._revoke_session_tokens_flow(new.data, new.server, new.key)
             raise
 
-        yield from self._store_session_flow(new.did, new.data, new.server, new.key, False)
+        login_id = (previous.login_id if previous else None) or generate_nonce()
+        data = dataclasses.replace(new.data, login_id=login_id)
+        yield from self._store_session_flow(new.did, data, new.server, new.key)
+
+        return data
 
     def _revoke_session_tokens_flow(
         self, data: OAuthSessionData, server: AuthServerMetadata, key: DpopKey
@@ -294,15 +315,18 @@ class _OAuthClientBase:
             server, key, data.auth_method, token_set.refresh_token or token_set.access_token
         )
 
-    def _revoke_stored_session_flow(self, did: str) -> Flow[None]:
-        """Revoke and delete the stored session of an account. Runs under the lock of the account."""
+    def _revoke_stored_session_flow(self, did: str) -> Flow[t.Optional[OAuthSessionData]]:
+        """Revoke, delete and return the stored session of an account. Runs under the lock of the account."""
         try:
             data = yield from self._load_session_flow(did)
+        except _UnreadableSessionError as e:
+            yield from self._delete_session_flow(did, e)
+            return None
         except TokenRefreshError:
-            return
+            return None
 
         if data is None:
-            return
+            return None
 
         try:
             server = yield from self._resolver._get_auth_server_metadata_flow(data.token_set.iss, False)
@@ -313,7 +337,9 @@ class _OAuthClientBase:
             # the session is forgotten even when the server could not be told
             pass
 
-        yield from self._delete_session_flow(did, TokenRevokedError(did))
+        yield from self._delete_session_flow(did, TokenRevokedError(did), data)
+
+        return data
 
     def _drop_rejected_session_flow(self, did: str, rejected: TokenSet) -> Flow[None]:
         """Delete the session whose fresh tokens the resource server rejected. Runs under the lock of the account."""
@@ -324,10 +350,14 @@ class _OAuthClientBase:
 
         # tokens someone else stored since are not the rejected ones
         if data is not None and data.token_set.access_token == rejected.access_token:
-            yield from self._delete_session_flow(did, TokenInvalidError(did))
+            yield from self._delete_session_flow(did, TokenInvalidError(did), data)
 
     def _read_session_flow(self, did: str) -> Flow[t.Optional[OAuthSessionData]]:
-        stored = yield call(self._session_store.get, did)
+        try:
+            stored = yield call(self._session_store.get, did)
+        except UnreadableDataError as e:
+            raise _UnreadableSessionError(did, str(e)) from e
+
         if stored is None:
             return None
 
@@ -336,13 +366,21 @@ class _OAuthClientBase:
     def _load_session_flow(self, did: str) -> Flow[t.Optional[OAuthSessionData]]:
         try:
             return (yield from self._read_session_flow(did))
+        except _UnreadableSessionError:
+            # it is readable again once the right key is configured
+            raise
         except TokenRefreshError as e:
             yield from self._delete_session_flow(did, e)
             raise
 
     def _store_session_flow(
-        self, did: str, data: OAuthSessionData, server: AuthServerMetadata, key: DpopKey, replaces_stored: bool
-    ) -> Flow[None]:
+        self,
+        did: str,
+        data: OAuthSessionData,
+        server: AuthServerMetadata,
+        key: DpopKey,
+        spent: t.Optional[OAuthSessionData] = None,
+    ) -> Flow[bool]:
         """Store freshly issued tokens, or revoke them when they can not be stored.
 
         Args:
@@ -350,28 +388,53 @@ class _OAuthClientBase:
             data: Session with the new tokens.
             server: Authorization server that issued the tokens.
             key: Key of the session.
-            replaces_stored: Whether the stored tokens were spent to get the new ones.
+            spent: Stored session whose tokens were spent to get the new ones.
+
+        Returns:
+            :obj:`bool`: Whether the tokens were stored. They are not when the spent session was replaced meanwhile.
         """
         if data.token_set.sub != did:
             raise OAuthError('Session belongs to another account')
 
         try:
-            yield call(self._session_store.set, did, data)
+            stored = yield from self._write_session_flow(did, data, spent)
         except BaseException as e:
             yield from self._revoke_session_tokens_flow(data, server, key)
-            if replaces_stored:
+            if spent is not None:
                 with contextlib.suppress(Exception):
-                    yield from self._delete_session_flow(did, e)
+                    yield from self._delete_session_flow(did, e, spent)
 
             raise
 
-        if self._on_session_updated is not None:
+        if stored and self._on_session_updated is not None:
             yield call(self._on_session_updated, did, data)
 
-    def _delete_session_flow(self, did: str, cause: BaseException) -> Flow[None]:
-        yield call(self._session_store.delete, did)
-        if self._on_session_deleted is not None:
+        return stored
+
+    def _delete_session_flow(
+        self, did: str, cause: BaseException, expected: t.Optional[OAuthSessionData] = None
+    ) -> Flow[bool]:
+        """Delete the session of an account, unless another one than expected is stored by now."""
+        deleted = yield from self._write_session_flow(did, None, expected)
+        if deleted and self._on_session_deleted is not None:
             yield call(self._on_session_deleted, did, cause)
+
+        return deleted
+
+    def _write_session_flow(
+        self, did: str, data: t.Optional[OAuthSessionData], expected: t.Optional[OAuthSessionData]
+    ) -> Flow[bool]:
+        store = self._session_store
+        if expected is not None and isinstance(store, AtomicSessionStore):
+            written: bool = yield call(store.compare_and_set, did, expected, data)
+            return written
+
+        if data is None:
+            yield call(store.delete, did)
+        else:
+            yield call(store.set, did, data)
+
+        return True
 
     def _resolve_did_flow(self, identifier: str) -> Flow[str]:
         if identifier.startswith('did:'):
@@ -381,6 +444,17 @@ class _OAuthClientBase:
         did: str = identity.did
         return did
 
+    def _read_fresh_session_flow(
+        self, did: str, refresh: 'RefreshMode', rejected: t.Optional[TokenSet]
+    ) -> Flow[t.Optional[OAuthSessionData]]:
+        """Read the session of an account if it can be used as it is. Everything else is done under the lock."""
+        try:
+            data = yield from self._read_session_flow(did)
+        except TokenRefreshError:
+            return None
+
+        return None if data is None or _needs_refresh(data, refresh, rejected) else data
+
     def _get_session_flow(
         self, did: str, refresh: 'RefreshMode', rejected: t.Optional[TokenSet]
     ) -> Flow[OAuthSessionData]:
@@ -389,14 +463,20 @@ class _OAuthClientBase:
         if data is None:
             raise TokenRefreshError(did, 'No session is stored')
 
-        if not _flow.needs_refresh(data.token_set, refresh, rejected, time.time(), random.random()):  # noqa: S311
+        if not _needs_refresh(data, refresh, rejected):
             return data
 
         try:
             return (yield from self._refresh_session_flow(did, data))
         except (TokenRefreshError, AuthMethodUnsatisfiableError) as e:
-            yield from self._delete_session_flow(did, e)
-            raise
+            if (yield from self._delete_session_flow(did, e, data)):
+                raise
+
+            current = yield from self._read_session_flow(did)
+            if current is None:
+                raise
+
+            return current
 
     def _refresh_session_flow(self, did: str, data: OAuthSessionData) -> Flow[OAuthSessionData]:
         """Get new tokens. The caller deletes the session when it can no longer be refreshed."""
@@ -412,18 +492,34 @@ class _OAuthClientBase:
         if pds is None:
             raise TokenRefreshError(did, 'The account is no longer served by the authorization server')
 
+        # the lock can be lost while other servers are asked
+        replacement = yield from self._read_replacement_flow(did, data)
+        if replacement is not None:
+            return replacement
+
         key = DpopKey(data.dpop_jwk)
-        requested_at = time.time()
         try:
-            body = yield from self._server_request_flow(
-                server, server.token_endpoint, _flow.build_refresh_form(token_set.refresh_token), key, data.auth_method
-            )
+            refreshed = yield from self._spend_refresh_token_flow(data, token_set.refresh_token, server, key, pds)
         except OAuthResponseError as e:
             if not _flow.is_invalid_grant(e):
                 raise
 
             return (yield from self._recover_from_invalid_grant_flow(did, data, e))
 
+        if (yield from self._store_session_flow(did, refreshed, server, key, data)):
+            return refreshed
+
+        return (yield from self._yield_to_stored_session_flow(did, refreshed, server, key))
+
+    def _spend_refresh_token_flow(
+        self, data: OAuthSessionData, refresh_token: str, server: AuthServerMetadata, key: DpopKey, pds: str
+    ) -> Flow[OAuthSessionData]:
+        """Exchange the refresh token for new ones, or revoke them when the answer is not acceptable."""
+        did = data.token_set.sub
+        requested_at = time.time()
+        body = yield from self._server_request_flow(
+            server, server.token_endpoint, _flow.build_refresh_form(refresh_token), key, data.auth_method
+        )
         try:
             response = _flow.parse_token_response(body)
             if response.sub != did:
@@ -435,25 +531,43 @@ class _OAuthClientBase:
         refreshed = _flow.build_session_data(
             data.dpop_jwk, data.auth_method, response, server.issuer, pds, requested_at
         )
-        yield from self._store_session_flow(did, refreshed, server, key, True)
+        return dataclasses.replace(refreshed, login_id=data.login_id)
 
-        return refreshed
+    def _yield_to_stored_session_flow(
+        self, did: str, refreshed: OAuthSessionData, server: AuthServerMetadata, key: DpopKey
+    ) -> Flow[OAuthSessionData]:
+        """Give up refreshed tokens for the session another process stored meanwhile."""
+        current = yield from self._read_session_flow(did)
+        # a session with the same key came from the same login, which a revocation would end
+        if current is None or current.dpop_jwk != refreshed.dpop_jwk:
+            yield from self._revoke_session_tokens_flow(refreshed, server, key)
+
+        if current is None:
+            raise TokenRefreshError(did, 'The session was deleted by another process')
+
+        return current
 
     def _recover_from_invalid_grant_flow(
         self, did: str, data: OAuthSessionData, error: OAuthResponseError
     ) -> Flow[OAuthSessionData]:
         if self._lock is None:
-            # without a lock shared by every process, another one may have refreshed first
+            # another process that refreshes right now needs time to store the tokens
             yield Sleep(CONCURRENT_REFRESH_DELAY)
 
-            current = yield from self._read_session_flow(did)
-            if current is None:
-                raise TokenRefreshError(did, 'The session was deleted by another process') from error
-
-            if current.token_set != data.token_set:
-                return current
+        # even a shared lock can be lost by a process that was paused for too long
+        replacement = yield from self._read_replacement_flow(did, data)
+        if replacement is not None:
+            return replacement
 
         raise TokenRefreshError(did, error.error_description or 'The session was revoked') from error
+
+    def _read_replacement_flow(self, did: str, data: OAuthSessionData) -> Flow[t.Optional[OAuthSessionData]]:
+        """Return the session another process stored in place of the given one, if any."""
+        current = yield from self._read_session_flow(did)
+        if current is None:
+            raise TokenRefreshError(did, 'The session was deleted by another process')
+
+        return current if current.token_set != data.token_set else None
 
     def _verify_issuer_flow(self, did: str, issuer: str) -> Flow[t.Optional[str]]:
         """Return the PDS of the account when the authorization server is the one that serves it."""

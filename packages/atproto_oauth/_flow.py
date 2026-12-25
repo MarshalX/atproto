@@ -44,6 +44,7 @@ _CLIENT_ASSERTION_LIFETIME: t.Final = 60
 
 _STALE_LEEWAY: t.Final = 10.0
 _STALE_JITTER: t.Final = 30.0
+_MAX_TOKEN_LIFETIME: t.Final = 10 * 365 * 24 * 3600
 
 # parameters the client sets itself and a caller must not override
 _RESERVED_PAR_PARAMS: t.Final = frozenset(
@@ -249,10 +250,14 @@ def parse_par_response(body: Json) -> str:
     return request_uri
 
 
+def _is_token(value: object) -> te.TypeGuard[str]:
+    return isinstance(value, str) and value.isascii() and value.isprintable()
+
+
 def parse_token_response(body: Json) -> TokenResponse:
     """Validate a token response against the AT Protocol OAuth profile."""
     access_token = body.get('access_token')
-    if not isinstance(access_token, str) or not access_token:
+    if not _is_token(access_token) or not access_token:
         raise OAuthError('Token response has no "access_token"')
 
     if body.get('token_type') != 'DPoP':
@@ -270,12 +275,15 @@ def parse_token_response(body: Json) -> TokenResponse:
         raise OAuthError('Token response must not have an "id_token"')
 
     refresh_token = body.get('refresh_token')
-    if refresh_token is not None and not isinstance(refresh_token, str):
+    if refresh_token is not None and not _is_token(refresh_token):
         raise OAuthError('Token response has an invalid "refresh_token"')
 
     expires_in = body.get('expires_in')
     if expires_in is not None and (isinstance(expires_in, bool) or not isinstance(expires_in, (int, float))):
         raise OAuthError('Token response has an invalid "expires_in"')
+
+    if expires_in is not None and not 0 <= expires_in <= _MAX_TOKEN_LIFETIME:
+        raise OAuthError('Token response has an "expires_in" out of range')
 
     return TokenResponse(
         access_token=access_token,

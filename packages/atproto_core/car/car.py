@@ -3,8 +3,8 @@ import typing as t
 from dataclasses import dataclass
 
 import libipld
+from atproto_repo._mst import Leaf, Node, ReadBlock, TreeDiff, Walker, diff_trees, record_cids
 
-from atproto_core.car._mst import Leaf, Node, ReadBlock, TreeDiff, Walker, diff_trees, record_cids
 from atproto_core.cid import CID
 from atproto_core.exceptions import InvalidCARFile, RepoVerificationError
 
@@ -85,14 +85,18 @@ class CAR:
 
         Returns:
             :obj:`atproto.CAR`: Parsed CAR file.
+
+        Raises:
+            :class:`atproto.exceptions.InvalidCARFile`: If the file is malformed or has no root.
         """
-        header, blocks = libipld.decode_car(data)
+        try:
+            header, blocks = libipld.decode_car(data)
+        except (ValueError, RecursionError) as e:
+            raise InvalidCARFile(f'Invalid CAR file. {e}') from e
 
         roots = header.get('roots')
         if isinstance(roots, list) and len(roots) and isinstance(roots[0], CID):
-            # The first element of the CAR roots metadata array must be the CID of the most relevant Commit object.
-            # For a generic export, this is the current (most recent) commit.
-            # Additional CIDs may also be present in the roots array, with (for now) undefined meaning or order.
+            # the first root is the latest commit, and the meaning of others is undefined
             root: CID = roots[0]
         else:
             raise InvalidCARFile('Invalid CAR file. Expected at least one root.')
@@ -185,7 +189,10 @@ class CAR:
         if update.root != self._root and new['rev'] <= old['rev']:
             raise RepoVerificationError(f'Commit rev {new["rev"]} is not newer than {old["rev"]}')
         if signing_key is not None:
-            _verify_signature(new, signing_key)
+            # imported on use: `cryptography` is slow to import
+            from atproto_repo._signature import check_signature
+
+            check_signature(new, signing_key)
 
         tree = diff_trees(Node(old['data'], read_old), Node(new['data'], read_new))
 
@@ -283,29 +290,3 @@ def _read_commit(read: ReadBlock, cid: CID) -> t.Dict[str, t.Any]:
         raise InvalidCARFile(f'Commit {cid} does not have a TID as its rev')
 
     return commit
-
-
-def _verify_signature(commit: t.Dict[str, t.Any], signing_key: str) -> None:
-    # imported on use: `cryptography` is slow to import
-    from atproto_crypto.exceptions import DidKeyError, InvalidCompressedPubkeyError, UnsupportedSignatureAlgorithmError
-    from atproto_crypto.verify import verify_signature
-    from cryptography.exceptions import UnsupportedAlgorithm
-
-    sig = commit.get('sig')
-    if not isinstance(sig, bytes):
-        raise RepoVerificationError('Commit is not signed')
-
-    unsigned = libipld.encode_dag_cbor({key: value for key, value in commit.items() if key != 'sig'})
-    try:
-        valid = verify_signature(signing_key, unsigned, sig)
-    except (
-        DidKeyError,
-        InvalidCompressedPubkeyError,
-        UnsupportedSignatureAlgorithmError,
-        UnsupportedAlgorithm,
-        ValueError,
-    ) as e:
-        raise RepoVerificationError(f'Could not verify the commit signature with {signing_key}') from e
-
-    if not valid:
-        raise RepoVerificationError('Invalid commit signature')

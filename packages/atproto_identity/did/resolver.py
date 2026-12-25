@@ -45,6 +45,8 @@ class DidResolver(_DidResolverBase, BaseResolver):
         plc_url: PLC directory URL.
         timeout: Request timeout.
         cache: DID cache.
+        allow_localhost: Resolve ``did:web:localhost``, with or without a port, over HTTP. For development.
+        allow_private_network: Also resolve ``did:web`` hosts of a private network.
     """
 
     def __init__(
@@ -52,6 +54,9 @@ class DidResolver(_DidResolverBase, BaseResolver):
         plc_url: t.Optional[str] = None,
         timeout: t.Optional[float] = None,
         cache: t.Optional['DidBaseCache'] = None,
+        *,
+        allow_localhost: bool = False,
+        allow_private_network: bool = False,
     ) -> None:
         super().__init__()
         BaseResolver.__init__(self, cache)
@@ -62,7 +67,12 @@ class DidResolver(_DidResolverBase, BaseResolver):
         if timeout is None:
             timeout = _DEFAULT_TIMEOUT
 
-        self._methods = {'plc': DidPlcResolver(plc_url, timeout, cache), 'web': DidWebResolver(timeout)}
+        self._methods = {
+            'plc': DidPlcResolver(plc_url, timeout, cache),
+            'web': DidWebResolver(
+                timeout, allow_localhost=allow_localhost, allow_private_network=allow_private_network
+            ),
+        }
 
     def resolve_without_validation(self, did: str) -> t.Optional[t.Dict[str, t.Any]]:
         """Resolve DID without validation.
@@ -86,6 +96,8 @@ class AsyncDidResolver(_DidResolverBase, AsyncBaseResolver):
         plc_url: PLC directory URL.
         timeout: Request timeout.
         cache: DID cache.
+        allow_localhost: Resolve ``did:web:localhost``, with or without a port, over HTTP. For development.
+        allow_private_network: Also resolve ``did:web`` hosts of a private network.
     """
 
     def __init__(
@@ -93,6 +105,9 @@ class AsyncDidResolver(_DidResolverBase, AsyncBaseResolver):
         plc_url: t.Optional[str] = None,
         timeout: t.Optional[float] = None,
         cache: t.Optional['AsyncDidBaseCache'] = None,
+        *,
+        allow_localhost: bool = False,
+        allow_private_network: bool = False,
     ) -> None:
         super().__init__()
         AsyncBaseResolver.__init__(self, cache)
@@ -103,7 +118,12 @@ class AsyncDidResolver(_DidResolverBase, AsyncBaseResolver):
         if timeout is None:
             timeout = _DEFAULT_TIMEOUT
 
-        self._methods = {'plc': AsyncDidPlcResolver(plc_url, timeout, cache), 'web': AsyncDidWebResolver(timeout)}
+        self._methods = {
+            'plc': AsyncDidPlcResolver(plc_url, timeout, cache),
+            'web': AsyncDidWebResolver(
+                timeout, allow_localhost=allow_localhost, allow_private_network=allow_private_network
+            ),
+        }
 
     async def resolve_without_validation(self, did: str) -> t.Optional[t.Dict[str, t.Any]]:
         """Resolve DID without validation.

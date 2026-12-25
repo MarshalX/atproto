@@ -181,6 +181,9 @@ class DidDocument(BaseModel):
 
         Returns:
             :obj:`str`: The DID key of the given DID document, or ``None`` if not found.
+
+        Raises:
+            :class:`atproto_crypto.exceptions.MalformedPublicKeyError`: The signing key is malformed.
         """
         key = self.get_signing_key()
         if key is None:
@@ -193,6 +196,9 @@ class DidDocument(BaseModel):
 
         Returns:
             :obj:`str`: The DID key of the KEM key of the given DID document, or ``None`` if not found.
+
+        Raises:
+            :class:`atproto_crypto.exceptions.MalformedPublicKeyError`: The KEM key is malformed.
         """
         did = self.get_did()
 
@@ -215,6 +221,9 @@ class DidDocument(BaseModel):
 
         Returns:
             :obj:`AtprotoData`: The AtprotoData of the given DID document.
+
+        Raises:
+            :class:`atproto_crypto.exceptions.MalformedPublicKeyError`: The signing key is malformed.
         """
         return AtprotoData(
             did=self.id,

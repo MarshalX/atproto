@@ -3,11 +3,8 @@ import typing as t
 
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from atproto_crypto.algs.p256 import P256
-from atproto_crypto.consts import P256_JWT_ALG
+from atproto_crypto.algs import get_private_key_algorithm
 from atproto_crypto.jwk import base64url_encode
-
-_P256: t.Final = P256()
 
 
 def _encode_segment(segment: t.Mapping[str, t.Any]) -> str:
@@ -17,17 +14,22 @@ def _encode_segment(segment: t.Mapping[str, t.Any]) -> str:
 def sign_jwt(
     header: t.Mapping[str, t.Any], payload: t.Mapping[str, t.Any], private_key: ec.EllipticCurvePrivateKey
 ) -> str:
-    """Sign a JWT with ES256.
+    """Sign a JWT with ES256 or ES256K, according to the curve of the key.
 
     Args:
-        header: JOSE header. ``alg`` is set to ``ES256``.
+        header: JOSE header. ``alg`` is set to ``ES256`` or ``ES256K``.
         payload: Claims.
-        private_key: P-256 private key.
+        private_key: P-256 or secp256k1 private key.
 
     Returns:
         :obj:`str`: JWT in the compact serialization.
+
+    Raises:
+        :class:`atproto_crypto.exceptions.UnsupportedKeyTypeError`: The private key is on another curve.
     """
-    signing_input = f'{_encode_segment({**header, "alg": P256_JWT_ALG})}.{_encode_segment(payload)}'
-    signature = _P256.sign(private_key, signing_input.encode('ascii'))
+    algorithm = get_private_key_algorithm(private_key)
+
+    signing_input = f'{_encode_segment({**header, "alg": algorithm.NAME})}.{_encode_segment(payload)}'
+    signature = algorithm.sign(private_key, signing_input.encode('ascii'))
 
     return f'{signing_input}.{base64url_encode(signature)}'

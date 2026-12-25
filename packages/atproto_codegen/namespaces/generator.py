@@ -59,13 +59,22 @@ _NAMESPACES_ASYNC_FILENAME = 'async_ns.py'
 _NAMESPACE_SUFFIX = 'Namespace'
 _RECORD_SUFFIX = 'Record'
 
+#: Names that the annotations of methods use. A method of the same name would replace them in the class body.
+_ANNOTATION_NAMES = frozenset({'models', 't'})
+
+
+def _join_name_parts(path_parts: t.List[str]) -> str:
+    # `a-b` and `a.b` would have the same name otherwise, and one class would replace the other
+    separator = '_' if any('-' in part for part in path_parts) else ''
+    return separator.join(to_pascal_case([part]) for part in path_parts)
+
 
 def get_namespace_name(path_parts: t.List[str]) -> str:
-    return to_pascal_case(path_parts) + _NAMESPACE_SUFFIX
+    return _join_name_parts(path_parts) + _NAMESPACE_SUFFIX
 
 
 def get_record_name(path_parts: t.List[str]) -> str:
-    return to_pascal_case(path_parts) + _RECORD_SUFFIX
+    return _join_name_parts(path_parts) + _RECORD_SUFFIX
 
 
 def _get_body_model_path(nsid: NSID, ref: str) -> str:
@@ -404,6 +413,9 @@ def _get_namespace_method_signature(method_info: MethodInfo, *, sync: bool) -> s
     d, __ = get_sync_async_keywords(sync=sync)
 
     name = to_identifier(convert_camel_case_to_snake_case(method_info.name))
+    if name in _ANNOTATION_NAMES:
+        name = f'{name}_'
+
     args = _get_namespace_method_signature_args(method_info)
     return_type, is_model = _get_namespace_method_return_type(method_info)
 
@@ -480,6 +492,8 @@ def _generate_namespace_in_output(
 
         if methods:
             output.append(_get_namespace_methods_block(methods, sync=sync))
+        elif not sub_namespace_names and not record_names:
+            output.append(f'{_(1)}pass')
 
         if sub_node.children:
             _generate_namespace_in_output(sub_node, output, sync=sync, parent_nodes=nodes_path)

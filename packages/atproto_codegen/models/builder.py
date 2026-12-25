@@ -2,15 +2,18 @@ import importlib
 import typing as t
 from functools import lru_cache
 from pathlib import Path
+from types import ModuleType
 
 from atproto_core.nsid import NSID
 from atproto_lexicon import models
 from atproto_lexicon.exceptions import LexiconParsingError
+from atproto_lexicon.method import Procedure, Query, Subscription
 from atproto_lexicon.parser import lexicon_parse_dir
+from pydantic import BaseModel
 
 from atproto_codegen.config import CodegenConfig, get_config
 from atproto_codegen.diagnostics import warn
-from atproto_codegen.exceptions import LexiconsNotFoundError
+from atproto_codegen.exceptions import LexiconsNotFoundError, UnsupportedLexiconError
 
 _D = t.TypeVar('_D')
 
@@ -24,6 +27,21 @@ def _parse_dirs(dirs: t.Tuple[Path, ...], *, skip_invalid: bool) -> t.List[model
     return [lexicon for lexicon_dir in dirs for lexicon in lexicon_parse_dir(lexicon_dir, on_error=on_error)]
 
 
+def _filter_generatable(lexicons: t.List[models.LexiconDoc], config: CodegenConfig) -> t.Iterator[models.LexiconDoc]:
+    """Leave out the lexicons that can not be generated if the run skips invalid input. A strict run fails on them."""
+    from atproto_codegen.models.checks import find_problem
+
+    modules: t.Dict[str, NSID] = {}
+    for lexicon in lexicons:
+        problem = find_problem(lexicon, modules)
+        if problem is None:
+            yield lexicon
+        elif config.skip_invalid:
+            warn(f'Skipped {lexicon.id}: {problem}')
+        else:
+            raise UnsupportedLexiconError(f"'{lexicon.id}' can not be generated: {problem}")
+
+
 @lru_cache(maxsize=16)
 def parse_lexicons(config: CodegenConfig) -> t.Tuple[models.LexiconDoc, ...]:
     """Parse the lexicons to generate code for.
@@ -35,7 +53,8 @@ def parse_lexicons(config: CodegenConfig) -> t.Tuple[models.LexiconDoc, ...]:
         if not lexicon_dir.is_dir():
             raise LexiconsNotFoundError(f'Lexicon directory does not exist: {lexicon_dir}')
 
-    lexicons = tuple(_parse_dirs(config.emit_lexicon_dirs, skip_invalid=config.skip_invalid))
+    parsed = _parse_dirs(config.emit_lexicon_dirs, skip_invalid=config.skip_invalid)
+    lexicons = tuple(_filter_generatable(parsed, config))
     if not lexicons:
         dirs = ', '.join(str(d) for d in config.emit_lexicon_dirs)
         if config.skip_invalid and any(
@@ -66,13 +85,36 @@ def reference_model_exists(nsid: NSID, alias: str, model_name: str, config: t.Op
     if config.is_self_gen:
         return False
 
-    models_module = importlib.import_module(f'{config.base_package}.models')
-    try:
-        module = getattr(models_module, alias)
-    except AttributeError:
+    if not is_base_module(alias, nsid, config):
         return False
 
-    return hasattr(module, model_name)
+    model = getattr(get_base_module(alias, config), model_name, None)
+    # the main definition of a method is its descriptor and not a type
+    return model is not None and not isinstance(model, (Query, Procedure, Subscription))
+
+
+def get_base_module(alias: str, config: t.Optional[CodegenConfig] = None) -> t.Optional[ModuleType]:
+    """Return the model module that the base package exposes under a name. A run for the SDK itself has no base."""
+    config = config or get_config()
+    if config.is_self_gen:
+        return None
+
+    module = getattr(importlib.import_module(f'{config.base_package}.models'), alias, None)
+    return module if isinstance(module, ModuleType) else None
+
+
+def is_base_module(alias: str, nsid: NSID, config: t.Optional[CodegenConfig] = None) -> bool:
+    """Return whether the base package exposes this lexicon, and not another one, under a name."""
+    from atproto_codegen.utils import get_module_path_parts
+
+    module = get_base_module(alias, config)
+    return module is not None and module.__name__.endswith('.'.join(['.models', *get_module_path_parts(nsid)]))
+
+
+def is_base_model(alias: str, model_name: str, config: t.Optional[CodegenConfig] = None) -> bool:
+    """Return whether the base package has a model class, and not another type, under a name."""
+    model = getattr(get_base_module(alias, config), model_name, None)
+    return isinstance(model, type) and issubclass(model, BaseModel)
 
 
 @lru_cache(maxsize=16)
@@ -98,7 +140,7 @@ def _emitted_defs(config: CodegenConfig) -> t.Dict[NSID, t.Dict[str, models.LexD
 def _emitted_aliases(config: CodegenConfig) -> t.Dict[NSID, str]:
     from atproto_codegen.utils import build_aliases
 
-    return build_aliases(emitted_nsids(config))
+    return build_aliases(emitted_nsids(config), config)
 
 
 def get_alias(nsid: NSID, config: t.Optional[CodegenConfig] = None) -> t.Optional[str]:

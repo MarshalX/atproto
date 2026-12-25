@@ -105,6 +105,10 @@ def test_lexicon_parse_accepts(doc: t.Dict[str, t.Any]) -> None:
         _doc({'main': _object({'name': {'type': 'string'}}, required=['missing'])}),
         _doc({'main': _object({'name': {'type': 'string'}}, nullable=['missing'])}),
         _doc({'main': {'type': 'record', 'record': _object({})}}),
+        _doc({'main': _record(record={'properties': {}})}),
+        _doc({'main': {'type': 'query', 'parameters': {'properties': {}}}}),
+        _doc({'main': {'type': 'subscription', 'message': {'schema': {'refs': ['#x']}}}}),
+        _doc({'main': {'type': 'permission-set', 'permissions': [{'resource': 'repo'}]}}),
         _doc({'main': _record(key='self')}),
         _doc({'main': _record(key='literal:')}),
         _doc({'main': _record(key='literal:self\n')}),
@@ -139,6 +143,10 @@ def test_lexicon_parse_accepts(doc: t.Dict[str, t.Any]) -> None:
         'required-not-in-properties',
         'nullable-not-in-properties',
         'record-without-key',
+        'record-object-without-type',
+        'parameters-without-type',
+        'message-schema-without-type',
+        'permission-without-type',
         'invalid-record-key',
         'empty-literal-record-key',
         'literal-record-key-with-trailing-newline',
@@ -197,3 +205,32 @@ def test_lexicon_parse_file_reports_location(tmp_path: Path) -> None:
         LexiconParsingError, match=r'com\.example\.thing\.json.*defs\.main\.record\.key: Field required'
     ):
         lexicon_parse_file(path)
+
+
+@pytest.mark.parametrize('char', ['\n', '\r', '\x00', '\x1f', '\x7f', '\x85', '\u2028', '\u2029'])
+@pytest.mark.parametrize(
+    'defs',
+    [
+        {'NAME': {'type': 'token'}},
+        {'main': {'type': 'object', 'properties': {'NAME': {'type': 'string'}}}},
+        {'main': {'type': 'query', 'parameters': {'type': 'params', 'properties': {'NAME': {'type': 'string'}}}}},
+        {'main': {'type': 'query', 'errors': [{'name': 'NAME'}]}},
+        {
+            'main': {
+                'type': 'subscription',
+                'message': {'schema': {'type': 'union', 'refs': []}},
+                'infos': [{'name': 'NAME'}],
+            }
+        },
+    ],
+    ids=['definition', 'property', 'parameter', 'error', 'info'],
+)
+def test_names_have_no_control_characters(defs: t.Any, char: str) -> None:
+    def parse(name: str) -> None:
+        named_defs = json.loads(json.dumps(defs).replace('NAME', json.dumps(name)[1:-1]))
+        lexicon_parse({'lexicon': 1, 'id': 'com.example.test', 'defs': named_defs})
+
+    parse('ordinary-name é')
+    for name in (f'a{char}b', f'a{char}', f'{char}a'):
+        with pytest.raises(ValidationError, match='control characters'):
+            parse(name)

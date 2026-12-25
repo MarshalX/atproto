@@ -1,3 +1,4 @@
+import socket
 import typing as t
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime
@@ -396,3 +397,42 @@ def test_rate_limit_exceeded_error_without_response() -> None:
     assert error.reset_at is None
     assert error.policy is None
     assert error.retry_after is None
+
+
+def _redirect_to_malformed_host(request: httpx.Request) -> httpx.Response:
+    # httpx decodes the name when a hook, a cookie or a proxy pattern looks at it
+    assert request.url.host
+    return httpx.Response(307, headers={'Location': 'https://xn--a.example/'})
+
+
+def _look_up_long_name(_: httpx.Request) -> httpx.Response:
+    socket.getaddrinfo(f'{"a" * 64}.example', 443)
+    return httpx.Response(200)
+
+
+_MALFORMED_HOSTS = [
+    pytest.param(_redirect_to_malformed_host, id='punycode'),
+    pytest.param(_look_up_long_name, id='too long'),
+]
+
+
+@pytest.mark.parametrize('handle', _MALFORMED_HOSTS)
+def test_malformed_host_is_a_network_error(handle: t.Callable[[httpx.Request], httpx.Response]) -> None:
+    with pytest.raises(exceptions.NetworkError) as error:
+        Request(transport=httpx.MockTransport(handle)).get(_URL)
+
+    assert isinstance(error.value.__cause__, UnicodeError)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('handle', _MALFORMED_HOSTS)
+async def test_async_malformed_host_is_a_network_error(handle: t.Callable[[httpx.Request], httpx.Response]) -> None:
+    with pytest.raises(exceptions.NetworkError) as error:
+        await AsyncRequest(transport=httpx.MockTransport(handle)).get(_URL)
+
+    assert isinstance(error.value.__cause__, UnicodeError)
+
+
+def test_header_that_can_not_be_encoded_is_not_a_network_error() -> None:
+    with pytest.raises(UnicodeEncodeError):
+        Request().get(_URL, headers={'X-Name': '\u2603'})

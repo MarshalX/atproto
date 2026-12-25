@@ -1,0 +1,53 @@
+name: Newest server frameworks
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1' # at 06:00 on Monday
+
+permissions:
+  contents: read
+
+jobs:
+  newest_frameworks:
+    runs-on: ubuntu-24.04
+
+    env:
+      POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
+    steps:
+      - name: Checkout repository.
+        uses: actions/checkout@v5
+
+      # The newest Python that every framework has wheels for.
+      - name: Set up Python.
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Setup Poetry.
+        uses: snok/install-poetry@v1
+        with:
+          version: 2.4.1
+
+      - name: Install dependencies.
+        run: poetry install --without docs --with frameworks
+
+      # Other packages stay as in poetry.lock, unless a framework needs a newer one.
+      - name: Install the newest versions.
+        run: |
+          .venv/bin/python -m pip install --upgrade "pip>=25.1"
+          .venv/bin/python -m pip install --upgrade --group frameworks
+          .venv/bin/python -m pip check
+
+      - name: Print the versions.
+        run: .venv/bin/python -m pip list
+
+      # The tests skip a framework that is not installed.
+      - name: Check that every framework is installed.
+        run: >
+          .venv/bin/python -c "import aiohttp, blacksheep, bottle, django, falcon, fastapi, flask, litestar,
+          pyramid.config, quart, rest_framework, sanic, starlette, tornado"
+
+      - name: Run Tests.
+        run: poetry run pytest tests/test_atproto_server

@@ -40,6 +40,7 @@ class _ClientOptions(te.TypedDict, total=False):
     id_resolver: 'IdResolver'
     transport: 'httpx.BaseTransport'
     allow_http: bool
+    allow_private_network: bool
     lock: LockFactory
     on_session_updated: SessionUpdatedCallback
     on_session_deleted: SessionDeletedCallback
@@ -61,12 +62,15 @@ class OAuthClient(_OAuthClientBase):
         id_resolver: Identity resolver.
         transport: ``httpx`` transport for requests to the PDS and the authorization server.
         allow_http: Accept ``http`` URLs and loopback hosts. For development environments.
+        allow_private_network: Also request handles, ``did:web`` hosts, PDSs and authorization servers
+            of a private network. An ``id_resolver`` of your own has the same option.
         lock: Returns a context manager that is exclusive for a DID across processes.
             Without it, concurrent token refreshes are only prevented within this client.
         on_session_updated: Called with the DID and the session data after a session is stored.
             Runs under the lock of the account, so it must not call this client for the same account.
             An exception it raises propagates; the session stays stored.
         on_session_deleted: Called with the DID and the cause after a session is deleted.
+            May rarely be called twice for one deletion.
             Runs under the lock of the account as well.
         state_ttl: Seconds an authorization request may take.
         timeout: Timeout of requests to the PDS and the authorization server, in seconds.
@@ -117,6 +121,7 @@ class OAuthClient(_OAuthClientBase):
         id_resolver: t.Optional['IdResolver'] = None,
         transport: t.Optional['httpx.BaseTransport'] = None,
         allow_http: bool = False,
+        allow_private_network: bool = False,
         lock: t.Optional[LockFactory] = None,
         on_session_updated: t.Optional[SessionUpdatedCallback] = None,
         on_session_deleted: t.Optional[SessionDeletedCallback] = None,
@@ -126,18 +131,18 @@ class OAuthClient(_OAuthClientBase):
         if id_resolver is None:
             from atproto_identity.resolver import IdResolver
 
-            id_resolver = IdResolver()
+            id_resolver = IdResolver(allow_localhost=allow_http, allow_private_network=allow_private_network)
 
         if state_store is None:
             state_store = MemoryStore(ttl=state_ttl, max_size=DEFAULT_MAX_PENDING_AUTHORIZATIONS)
 
-        http = HttpClient(transport, allow_http, timeout)
+        http = HttpClient(transport, allow_http, timeout, allow_private_network=allow_private_network)
         super().__init__(
             client_metadata,
             keys,
             state_store,
             session_store if session_store is not None else MemoryStore(),
-            OAuthResolver(id_resolver, http, allow_http),
+            OAuthResolver(id_resolver, http, allow_http, allow_private_network=allow_private_network),
             http,
             lock,
             on_session_updated,
@@ -197,10 +202,18 @@ class OAuthClient(_OAuthClientBase):
             :class:`atproto_oauth.exceptions.OAuthCallbackError`: The authorization failed.
         """
         new = run_flow(self._callback_flow(dict(params)))
-        with self._session_lock(new.did):
-            run_flow(self._adopt_session_flow(new))
+        is_locked = False
+        try:
+            with self._session_lock(new.did):
+                is_locked = True
+                data = run_flow(self._adopt_session_flow(new))
+        except BaseException:
+            if not is_locked:
+                run_flow(self._revoke_session_tokens_flow(new.data, new.server, new.key))
 
-        return OAuthCallbackResult(OAuthSession(self, new.data), new.app_state)
+            raise
+
+        return OAuthCallbackResult(OAuthSession(self, data), new.app_state)
 
     def login_with_browser(
         self,
@@ -273,6 +286,10 @@ class OAuthClient(_OAuthClientBase):
     def _get_session(
         self, did: str, refresh: 'RefreshMode' = 'auto', rejected: t.Optional['TokenSet'] = None
     ) -> 'OAuthSessionData':
+        fresh = run_flow(self._read_fresh_session_flow(did, refresh, rejected))
+        if fresh is not None:
+            return fresh
+
         with self._session_lock(did):
             return run_flow(self._get_session_flow(did, refresh, rejected))
 

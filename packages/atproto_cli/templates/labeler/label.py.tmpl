@@ -1,0 +1,33 @@
+"""Add a label or take it back: python label.py add did:plc:abc spam."""
+
+import argparse
+import asyncio
+
+from app import labeler
+
+
+async def change_label(action: str, uri: str, value: str) -> None:
+    if action == 'add':
+        await labeler.create(uri, value)
+        print(f'{uri} is labeled as {value}')
+    elif await labeler.negate(uri, value):
+        print(f'{uri} is no longer labeled as {value}')
+    else:
+        print(f'{uri} has no label {value}')
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['add', 'remove'])
+    parser.add_argument('uri', help='AT URI of a record, or DID of an account')
+    parser.add_argument('value', help='label, such as spam')
+    arguments = parser.parse_args()
+
+    try:
+        asyncio.run(change_label(arguments.action, arguments.uri, arguments.value))
+    except ValueError as e:
+        parser.error(str(e))
+
+
+if __name__ == '__main__':
+    main()

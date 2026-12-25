@@ -45,6 +45,13 @@ def test_client_does_not_load_streams_or_crypto() -> None:
     assert 'cryptography' not in modules
 
 
+def test_client_loads_tokens_and_oauth_requests_on_use() -> None:
+    modules = _imported_modules('from atproto import Client; Client()')
+
+    assert 'atproto_server.auth.jwt' not in modules
+    assert 'atproto_client.client.auth' not in modules
+
+
 def test_firehose_does_not_load_the_http_client() -> None:
     modules = _imported_modules('from atproto import FirehoseSubscribeReposClient')
 

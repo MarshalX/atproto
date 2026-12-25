@@ -3,6 +3,7 @@ import json
 import threading
 import time
 import typing as t
+from pathlib import Path
 from urllib.parse import parse_qs
 
 import httpx
@@ -14,6 +15,7 @@ from atproto_oauth import _base as oauth_base
 from atproto_oauth.exceptions import (
     AuthMethodUnsatisfiableError,
     OAuthCallbackError,
+    OAuthError,
     OAuthRequestError,
     OAuthResolverError,
     OAuthResponseError,
@@ -22,6 +24,8 @@ from atproto_oauth.exceptions import (
     UnsafeUrlError,
     UnsupportedAuthServerError,
 )
+from atproto_oauth.stores import SQLiteStorage
+from cryptography.fernet import Fernet
 
 from tests.test_atproto_oauth.fake_server import (
     BOB_DID,
@@ -503,7 +507,7 @@ def test_refresh_adopts_tokens_refreshed_by_another_process(
     store.set(DID, stale)
 
     # this process reads the stale session, fails to refresh, then finds what the other one stored
-    reads = iter([stale, fresh])
+    reads = iter([stale, stale, stale, fresh])
 
     def read(key: str) -> OAuthSessionData:
         return next(reads)
@@ -640,6 +644,11 @@ def test_handle_must_be_claimed_by_the_did_document(server: FakeServer) -> None:
         ({'token_endpoint': 'http://auth.test/token'}, 'token_endpoint'),
         ({'pushed_authorization_request_endpoint': None}, 'pushed_authorization_request_endpoint'),
         ({'require_request_uri_registration': False}, 'require_request_uri_registration'),
+        ({'authorization_endpoint': f'{ISSUER}/\u2603'}, 'authorization_endpoint'),
+        ({'authorization_endpoint': f'{ISSUER}/a\r\nb'}, 'authorization_endpoint'),
+        ({'authorization_endpoint': f'{ISSUER}/a b'}, 'authorization_endpoint'),
+        ({'authorization_endpoint': f'{ISSUER}\\@evil.test/'}, 'authorization_endpoint'),
+        ({'token_endpoint': f'{ISSUER}/\x01'}, 'token_endpoint'),
     ],
 )
 def test_authorization_server_metadata_is_validated(
@@ -996,3 +1005,126 @@ def test_stored_authorization_request_with_a_broken_key_is_a_callback_error(serv
 
     with pytest.raises(OAuthCallbackError, match='invalid'):
         client.callback(params)
+
+
+@pytest.mark.parametrize(
+    'changes',
+    [
+        {'expires_in': 10**400},
+        {'expires_in': 10**12},
+        {'expires_in': float('inf')},
+        {'expires_in': float('nan')},
+        {'expires_in': -5},
+        {'access_token': '\ud800'},
+        {'access_token': 'a\nb'},
+        {'refresh_token': '\u00e9'},
+    ],
+)
+def test_unacceptable_tokens_are_revoked(server: FakeServer, changes: t.Dict[str, t.Any]) -> None:
+    is_hostile = False
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        response = server.handle(request)
+        if not is_hostile or request.url.path != '/oauth/token' or response.status_code != 200:
+            return response
+
+        content = json.dumps({**response.json(), **changes})
+        return httpx.Response(200, content=content, headers={'content-type': 'application/json'})
+
+    store: MemoryStore[OAuthSessionData] = MemoryStore()
+    client = OAuthClient.loopback(
+        REDIRECT_URI,
+        SCOPE,
+        transport=httpx.MockTransport(handle),
+        id_resolver=fake_id_resolver(server),
+        session_store=store,
+    )
+    login(client, server)
+    is_hostile = True
+    with pytest.raises(TokenRefreshError):
+        client.restore(DID, refresh=True)
+
+    assert store.get(DID) is None
+    if 'expires_in' in changes:
+        assert server.grants[0].revoked
+
+    with pytest.raises(OAuthCallbackError):
+        login(client, server)
+
+    assert store.get(DID) is None
+    if 'expires_in' in changes:
+        assert server.grants[1].revoked
+
+
+def test_other_process_gets_time_to_store_its_refresh(server: FakeServer, monkeypatch: pytest.MonkeyPatch) -> None:
+    store: MemoryStore[OAuthSessionData] = MemoryStore()
+    client = make_client(server, session_store=store)
+    login(client, server)
+    spent = get_stored_session(store)
+    make_client(server, session_store=store).restore(DID, refresh=True)
+    refreshed = get_stored_session(store)
+    store.set(DID, spent)
+
+    monkeypatch.setattr(oauth_base, 'CONCURRENT_REFRESH_DELAY', 0.5)
+    pauses: t.List[float] = []
+
+    def store_meanwhile(seconds: float) -> None:
+        pauses.append(seconds)
+        store.set(DID, refreshed)
+
+    monkeypatch.setattr('atproto_core._effects.time.sleep', store_meanwhile)
+    assert client.restore(DID, refresh=True)._data == refreshed
+    assert pauses == [0.5]
+
+
+def test_fresh_session_is_restored_without_the_lock(server: FakeServer) -> None:
+    locked: t.List[str] = []
+
+    @contextlib.contextmanager
+    def lock(did: str) -> t.Generator[None, None, None]:
+        locked.append(did)
+        yield
+
+    client = make_client(server, lock=lock)
+    login(client, server)
+    locked.clear()
+
+    assert client.restore(DID).did == DID
+    assert client.restore(DID, refresh=False).did == DID
+    assert locked == []
+
+    client.restore(DID, refresh=True)
+    assert locked == [DID]
+
+
+def test_callback_that_gets_no_lock_revokes_its_tokens(server: FakeServer) -> None:
+    @contextlib.contextmanager
+    def lock(did: str) -> t.Generator[None, None, None]:
+        if is_busy:
+            raise OAuthError('Timed out')
+
+        yield
+
+    is_busy = False
+    client = make_client(server, lock=lock)
+    login(client, server)
+    before = get_stored_session(client._session_store)
+
+    is_busy = True
+    with pytest.raises(OAuthError, match='Timed out'):
+        login(client, server)
+
+    assert [grant.revoked for grant in server.grants] == [False, True]
+    assert get_stored_session(client._session_store) == before
+
+
+def test_callback_with_a_request_encrypted_with_another_key(server: FakeServer, tmp_path: Path) -> None:
+    def create_client() -> OAuthClient:
+        storage = SQLiteStorage(tmp_path / 'oauth.sqlite3', cipher=Fernet(Fernet.generate_key()))
+        return make_client(server, state_store=storage.states)
+
+    params = server.approve(create_client().authorize(HANDLE))
+    with pytest.raises(OAuthCallbackError, match='can not be read') as error:
+        create_client().callback(params)
+
+    assert error.value.params == params

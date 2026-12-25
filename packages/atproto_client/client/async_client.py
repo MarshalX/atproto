@@ -7,7 +7,6 @@
 import asyncio
 import typing as t
 import warnings
-from asyncio import Lock
 
 import typing_extensions as te
 from atproto_core.exceptions import AtProtocolError
@@ -25,6 +24,7 @@ from atproto_client.models.languages import DEFAULT_LANGUAGE_CODE1
 from atproto_client.utils import TextBuilder, facet_detection
 
 if t.TYPE_CHECKING:
+    from atproto_client._response_limit import MaxResponseSize
     from atproto_client.client.auth import AuthSession
     from atproto_client.client.base import InvokeType
     from atproto_client.request import Response
@@ -37,8 +37,6 @@ class AsyncClient(
 
     def __init__(self, base_url: t.Optional[str] = None, *args: t.Any, **kwargs: t.Any) -> None:
         super().__init__(base_url, *args, **kwargs)
-
-        self._refresh_lock = Lock()
 
         #: Profile of the logged-in account, when it was fetched at login.
         self.me: t.Optional[models.AppBskyActorDefs.ProfileViewDetailed] = None
@@ -139,7 +137,10 @@ class AsyncClient(
         return self.me
 
     async def login_oauth(
-        self, session: 'AuthSession', fetch_bsky_profile: bool = False
+        self,
+        session: 'AuthSession',
+        fetch_bsky_profile: bool = False,
+        max_response_size: 'MaxResponseSize' = 'auto',
     ) -> t.Optional['models.AppBskyActorDefs.ProfileViewDetailed']:
         """Authorize a client with an OAuth session.
 
@@ -150,6 +151,10 @@ class AsyncClient(
             session: OAuth session from :py:mod:`atproto_oauth`.
             fetch_bsky_profile: Look up the Bluesky profile of the account.
                 The granted scope must allow ``app.bsky.actor.getProfile``.
+            max_response_size: Number of bytes that any response may have after decompression.
+                ``'auto'`` allows 16 MiB to methods that answer with JSON or with nothing, and does not limit
+                methods that answer with a file, queries invoked without ``output_encoding``
+                and requests sent through ``request``. :obj:`None` removes the limit.
 
         Note:
             Session change callbacks are not called and the session can not be exported as a string.
@@ -162,7 +167,7 @@ class AsyncClient(
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        self._session_dispatcher.set_auth_session(session)
+        self._session_dispatcher.set_auth_session(session, max_response_size)
 
         self.me = None
         if fetch_bsky_profile:

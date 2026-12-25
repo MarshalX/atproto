@@ -2,7 +2,7 @@
 
 A lexicon is the schema of an AT Protocol record, query, procedure or subscription: a JSON document describing what a `app.bsky.feed.post` contains or what `com.atproto.repo.createRecord` takes and returns. The format is the protocol's. See [atproto.com/specs/lexicon](https://atproto.com/specs/lexicon).
 
-This package parses those documents into typed models. It does not generate code, make requests or validate records; it is the reader that everything else is built on.
+This package parses those documents into typed models, and checks data against them. It does not generate code.
 
 ## Parsing
 
@@ -21,6 +21,26 @@ docs = lexicon_parse_dir('lexicons')
 `lexicon_parse_dir` with no argument reads the lexicons vendored in this repository. Both accept `soft_fail=True`, which skips documents that do not parse instead of raising `LexiconParsingError`, which is useful when you point them at a directory you do not control.
 
 A parsed document is a [LexiconDoc](#atproto_lexicon.models.LexiconDoc): `lexicon` (the format version), `id` (the NSID), `defs` (a mapping of definition name to definition), and optionally `description` and `revision`. Each definition is one of the `Lex*` models in [Models](models.rst): `LexRecord`, `LexXrpcQuery`, `LexXrpcProcedure`, `LexSubscription`, `LexObject`, and the primitives they are built from.
+
+## Checking data
+
+The generated models check data of the lexicons that they were generated from. [LexiconValidator](#atproto_lexicon.validator.LexiconValidator) does it for lexicons that you have only as documents:
+
+```python
+import json
+
+from atproto_lexicon.parser import lexicon_parse
+from atproto_lexicon.validator import LexiconValidator
+
+with open('lexicons/com.example.note.json') as f:
+    validator = LexiconValidator([lexicon_parse(json.load(f))])
+
+validator.validate_record({'$type': 'com.example.note', 'text': 'Hello'})
+```
+
+It raises [LexiconValidationError](#atproto_lexicon.exceptions.LexiconValidationError) if the record does not match. [LexiconCatalog](#atproto_lexicon.catalog.LexiconCatalog) gets the lexicons from the network when it needs them, and keeps them in a [store](stores.rst).
+
+Without a `store`, the catalog keeps lexicons in about 32 MiB of memory and drops the least recently used ones first. That is several times the size of all lexicons known in 2026. A store that you pass has only the limits that you give it.
 
 ## What consumes it
 
@@ -42,4 +62,8 @@ That is also why you would use this package yourself: to generate the same bindi
 
 parser
 models
+validator
+catalog
+stores
+method
 ```
