@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -32,3 +32,9 @@ class Response(base.ResponseModelBase):
     )
     is_valid: bool  #: Indicates whether the feed generator service is compatible with the record declaration.
     view: 'models.AppBskyFeedDefs.GeneratorView'  #: View.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.feed._get_feed_generator import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -11,6 +11,10 @@ INTEROP_TEST_FILES_DIR = Path(os.path.join(Path(__file__).parent, 'interop-test-
 # https://github.com/bluesky-social/atproto-interop-tests/tree/6aefa11249f9d722cac5b5afd421ea62f350eabe/mst
 MST_TEST_FILES_DIR = INTEROP_TEST_FILES_DIR.parent / 'mst'
 
+# Commit proofs and firehose events sourced from bluesky-social/indigo repo:
+# https://github.com/bluesky-social/indigo/tree/81de3b7efa82978951763d921afda38e98e3350f/atproto/repo/testdata
+REPO_TEST_FILES_DIR = INTEROP_TEST_FILES_DIR.parent / 'repo'
+
 
 def get_test_cases(filename: str) -> list[str]:
     """Get non-comment, non-empty lines from an interop test file.

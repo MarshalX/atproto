@@ -7,3 +7,8 @@ Enumerate all accounts to which the requesting account is subscribed to receive 
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.notification.list_activity_subscriptions.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

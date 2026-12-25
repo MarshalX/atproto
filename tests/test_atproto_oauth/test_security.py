@@ -178,6 +178,18 @@ def test_http_client_limits_the_response_size() -> None:
         client.request('GET', 'https://example.com')
 
 
+@pytest.mark.parametrize('client_type', [HttpClient, AsyncHttpClient])
+def test_malformed_redirect_raises_the_error_of_this_package(client_type: t.Any) -> None:
+    client = client_type(
+        httpx.MockTransport(lambda request: httpx.Response(302, headers={'location': 'https://xn--/'}))
+    )
+
+    with pytest.raises(OAuthRequestError, match='failed'):
+        response = client.request('GET', 'https://example.com')
+        if client_type is AsyncHttpClient:
+            asyncio.run(response)
+
+
 def test_http_response_json() -> None:
     client = HttpClient(
         httpx.MockTransport(
@@ -247,7 +259,7 @@ def test_development_did_web_needs_allow_http() -> None:
 
 def test_http_client_gives_up_on_a_response_that_keeps_coming(monkeypatch: pytest.MonkeyPatch) -> None:
     clock = iter([0.0, 100.0, 200.0, 300.0])
-    monkeypatch.setattr('atproto_oauth.security.time.monotonic', lambda: next(clock))
+    monkeypatch.setattr('atproto_core._safe_http.time.monotonic', lambda: next(clock))
     client = HttpClient(httpx.MockTransport(lambda request: httpx.Response(200, content=b'slow')), timeout=10)
 
     with pytest.raises(OAuthRequestError, match='took too long'):

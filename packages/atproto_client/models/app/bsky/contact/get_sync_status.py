@@ -7,6 +7,8 @@
 
 import typing as t
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -26,3 +28,9 @@ class Response(base.ResponseModelBase):
     sync_status: t.Optional['models.AppBskyContactDefs.SyncStatus'] = (
         None  #: If present, indicates the user has imported their contacts. If not present, indicates the user never used the feature or called `app.bsky.contact.removeData` and didn't import again since.
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.contact._get_sync_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -15,6 +15,8 @@ import dns.resolver
 import httpx
 import pytest
 import typing_extensions as te
+from atproto_client import _guarded_http
+from atproto_core import _safe_http
 from dns.rdtypes.ANY.TXT import TXT
 
 _DID_PLC = 'did:plc:kvwvcn5iqfooopmyzvb4qzba'
@@ -119,8 +121,17 @@ def _mock_network(monkeypatch: pytest.MonkeyPatch) -> None:
         kwargs.setdefault('transport', _AsyncMockTransport())
         return real_async_client(*args, **kwargs)
 
+    def make_guarded_transport(_: t.Any, **__: t.Any) -> httpx.BaseTransport:
+        return _MockTransport()
+
+    def make_async_guarded_transport(_: t.Any, **__: t.Any) -> httpx.AsyncBaseTransport:
+        return _AsyncMockTransport()
+
     monkeypatch.setattr(httpx, 'Client', make_client)
     monkeypatch.setattr(httpx, 'AsyncClient', make_async_client)
+    for module in (_safe_http, _guarded_http):
+        monkeypatch.setattr(module, 'GuardedTransport', make_guarded_transport)
+        monkeypatch.setattr(module, 'AsyncGuardedTransport', make_async_guarded_transport)
 
     monkeypatch.setattr(dns.resolver, 'resolve', _dns_resolve)
     monkeypatch.setattr(dns.asyncresolver, 'resolve', _dns_resolve_async)

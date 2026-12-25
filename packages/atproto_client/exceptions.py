@@ -87,6 +87,25 @@ class InvokeTimeoutError(NetworkError):
     """
 
 
+class ResponseTooLargeError(RequestErrorBase):
+    """The response is larger than the client accepts. See ``max_response_size`` of ``login_oauth``.
+
+    Note:
+        :attr:`~RequestErrorBase.response` is always :obj:`None`.
+
+    Attributes:
+        max_size: Number of bytes that the client accepts.
+    """
+
+    def __init__(self, max_size: int) -> None:
+        super().__init__()
+        self.max_size = max_size
+
+    @te.override
+    def __str__(self) -> str:
+        return f'The response is larger than {self.max_size} bytes'
+
+
 class UnauthorizedError(RequestErrorBase): ...
 
 

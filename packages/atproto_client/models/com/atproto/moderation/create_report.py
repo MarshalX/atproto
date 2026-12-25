@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,9 +28,9 @@ class Data(base.DataModelBase):
         t.Union['models.ComAtprotoAdminDefs.RepoRef', 'models.ComAtprotoRepoStrongRef.Main']
     ]  #: Subject.
     mod_tool: t.Optional['models.ComAtprotoModerationCreateReport.ModTool'] = None  #: Mod tool.
-    reason: te.Annotated[t.Optional[str], Field(max_length=20000)] = (
-        None  #: Additional context about the content and violation.
-    )
+    reason: te.Annotated[
+        t.Optional[str], Field(max_length=20000), strict_lexicon.StringLength(max_bytes=20000, max_graphemes=2000)
+    ] = None  #: Additional context about the content and violation.
 
 
 class DataDict(t.TypedDict):
@@ -54,7 +54,9 @@ class Response(base.ResponseModelBase):
     subject: unknown_union.OpenUnion[
         t.Union['models.ComAtprotoAdminDefs.RepoRef', 'models.ComAtprotoRepoStrongRef.Main']
     ]  #: Subject.
-    reason: te.Annotated[t.Optional[str], Field(max_length=20000)] = None  #: Reason.
+    reason: te.Annotated[
+        t.Optional[str], Field(max_length=20000), strict_lexicon.StringLength(max_bytes=20000, max_graphemes=2000)
+    ] = None  #: Reason.
 
 
 class ModTool(base.ModelBase):
@@ -66,3 +68,9 @@ class ModTool(base.ModelBase):
     py_type: t.Literal['com.atproto.moderation.createReport#modTool'] = Field(
         default='com.atproto.moderation.createReport#modTool', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.moderation._create_report import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

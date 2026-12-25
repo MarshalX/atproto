@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -33,13 +33,19 @@ class Preferences(base.ModelBase):
 class Record(base.RecordModelBase):
     """Record model for :obj:`site.standard.publication`."""
 
-    name: str = Field(max_length=5000)  #: Name of the publication.
+    name: te.Annotated[
+        str, Field(max_length=5000), strict_lexicon.StringLength(max_bytes=5000, max_graphemes=500)
+    ]  #: Name of the publication.
     url: string_formats.Uri  #: Base publication url (ex: https://standard.site). The canonical document URL is formed by combining this value with the document path.
     basic_theme: t.Optional['models.SiteStandardThemeBasic.Record'] = (
         None  #: Simplified publication theme for tools and apps to utilize when displaying content.
     )
-    description: te.Annotated[t.Optional[str], Field(max_length=30000)] = None  #: Brief description of the publication.
-    icon: t.Optional['BlobRef'] = None  #: Square image to identify the publication. Should be at least 256x256.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=30000), strict_lexicon.StringLength(max_bytes=30000, max_graphemes=3000)
+    ] = None  #: Brief description of the publication.
+    icon: te.Annotated[t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/*',), max_size=1000000)] = (
+        None  #: Square image to identify the publication. Should be at least 256x256.
+    )
     labels: t.Optional[unknown_union.OpenUnion['models.ComAtprotoLabelDefs.SelfLabels']] = (
         None  #: Self-label values for this publication. Effectively content warnings.
     )

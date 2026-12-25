@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -52,10 +52,16 @@ class Notify(base.ModelBase):
     """Definition model for :obj:`com.atproto.space.authorizeSpaceSync`."""
 
     endpoint: string_formats.Uri  #: Base HTTPS URL that notification methods are called against.
-    token: str = Field(
-        max_length=512
-    )  #: Opaque secret, included in the body of each request to the endpoint. The endpoint and token together identify the registration, so the token should stay the same across authorizations.
+    token: te.Annotated[
+        str, Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)
+    ]  #: Opaque secret, included in the body of each request to the endpoint. The endpoint and token together identify the registration, so the token should stay the same across authorizations.
 
     py_type: t.Literal['com.atproto.space.authorizeSpaceSync#notify'] = Field(
         default='com.atproto.space.authorizeSpaceSync#notify', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._authorize_space_sync import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

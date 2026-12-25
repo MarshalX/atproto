@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -21,8 +21,10 @@ class Record(base.RecordModelBase):
     """Record model for :obj:`social.grain.gallery`."""
 
     created_at: string_formats.DateTime  #: Created at.
-    title: str = Field(max_length=100)  #: Title.
-    description: te.Annotated[t.Optional[str], Field(max_length=1000)] = None  #: Description.
+    title: te.Annotated[str, Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)]  #: Title.
+    description: te.Annotated[t.Optional[str], Field(max_length=1000), strict_lexicon.StringLength(max_bytes=1000)] = (
+        None  #: Description.
+    )
     labels: t.Optional[unknown_union.OpenUnion['models.ComAtprotoLabelDefs.SelfLabels']] = (
         None  #: Self-label values for this post. Effectively content warnings.
     )

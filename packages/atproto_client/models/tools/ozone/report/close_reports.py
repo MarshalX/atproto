@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownInputType
@@ -84,3 +84,9 @@ class Response(base.ResponseModelBase):
 
     closed_count: int  #: Number of reports that were transitioned to closed.
     report_ids: t.List[int]  #: IDs of the reports that were closed.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.report._close_reports import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

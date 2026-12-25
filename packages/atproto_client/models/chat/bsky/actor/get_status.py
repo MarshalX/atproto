@@ -5,7 +5,9 @@
 #######################################################################
 
 
-from atproto_client.models import base
+import typing as t
+
+from atproto_client.models import base, models_loader
 
 
 class Response(base.ResponseModelBase):
@@ -14,3 +16,9 @@ class Response(base.ResponseModelBase):
     can_create_groups: bool  #: Whether the viewer's account is allowed to create group chats. New accounts are restricted from creating groups.
     chat_disabled: bool  #: True when the viewer's account is disabled and cannot actively participate in chat.
     group_member_limit: int  #: The maximum number of members allowed in a group conversation.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.actor._get_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -7,3 +7,8 @@ Get a skeleton of recommended Atmosphere Explore Grain galleries. Intended to be
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_gallery_recommendations.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

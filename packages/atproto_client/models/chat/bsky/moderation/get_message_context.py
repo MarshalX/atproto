@@ -10,6 +10,8 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base, unknown_union
@@ -57,3 +59,9 @@ class Response(base.ResponseModelBase):
             t.Union['models.ChatBskyConvoDefs.MessageView', 'models.ChatBskyConvoDefs.SystemMessageView']
         ]
     ]  #: Messages.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.moderation._get_message_context import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

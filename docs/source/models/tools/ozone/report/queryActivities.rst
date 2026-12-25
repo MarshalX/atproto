@@ -7,3 +7,8 @@ Query report activities across all reports, ordered by createdAt. Used by downst
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.report.query_activities.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

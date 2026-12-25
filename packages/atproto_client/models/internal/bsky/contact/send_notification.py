@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -24,3 +24,9 @@ class DataDict(t.TypedDict):
 
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`internal.bsky.contact.sendNotification`."""
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.internal.bsky.contact._send_notification import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

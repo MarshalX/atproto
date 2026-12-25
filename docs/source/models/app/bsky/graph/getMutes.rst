@@ -7,3 +7,8 @@ Enumerates accounts that the requesting account (actor) currently has fully mute
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.graph.get_mutes.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

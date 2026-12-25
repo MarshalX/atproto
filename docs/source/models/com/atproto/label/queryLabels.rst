@@ -7,3 +7,8 @@ Find labels relevant to the provided AT-URI patterns. Public endpoint for modera
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.label.query_labels.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

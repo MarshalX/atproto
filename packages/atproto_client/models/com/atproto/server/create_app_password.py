@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -40,3 +40,9 @@ class AppPassword(base.ModelBase):
     py_type: t.Literal['com.atproto.server.createAppPassword#appPassword'] = Field(
         default='com.atproto.server.createAppPassword#appPassword', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._create_app_password import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

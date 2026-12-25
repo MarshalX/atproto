@@ -1,5 +1,8 @@
+import asyncio
+import threading
 import typing as t
 from datetime import timedelta
+from functools import cached_property
 
 import typing_extensions as te
 from atproto_core.exceptions import AtProtocolError
@@ -44,6 +47,10 @@ class SessionMethodsMixin(TimeMethodsMixin, _ClientCommonMethodsMixin):
         return None
 
     @te.override
+    def _get_max_json_response_size(self) -> t.Optional[int]:
+        return self._session_dispatcher.get_max_json_response_size()
+
+    @te.override
     def _build_url(self, nsid: str) -> str:
         auth_session = self._auth_session
         if auth_session is None:
@@ -69,6 +76,8 @@ class SessionMethodsMixin(TimeMethodsMixin, _ClientCommonMethodsMixin):
             request.add_additional_headers_source(source)
 
         request.set_auth_source(self._session_dispatcher.get_httpx_auth)
+        request.set_max_response_size_source(self._session_dispatcher.get_max_response_size)
+        request.set_network_policy_source(self._session_dispatcher.get_network_policy)
 
     def _unregister_auth_headers_source(self) -> None:
         sources = self.request._additional_header_sources
@@ -169,6 +178,10 @@ class SessionMethodsMixin(TimeMethodsMixin, _ClientCommonMethodsMixin):
 
 
 class SessionDispatchMixin(SessionMethodsMixin):
+    def __init__(self, *args: t.Any, **kwargs: t.Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._refresh_lock = threading.Lock()
+
     def on_session_change(self, callback: SessionChangeCallback) -> None:
         """Register a callback for session change event.
 
@@ -205,6 +218,11 @@ class SessionDispatchMixin(SessionMethodsMixin):
 
 
 class AsyncSessionDispatchMixin(SessionMethodsMixin):
+    @cached_property
+    def _refresh_lock(self) -> asyncio.Lock:
+        # on Python 3.9 a lock can only be created in the event loop that uses it
+        return asyncio.Lock()
+
     def on_session_change(self, callback: t.Union['AsyncSessionChangeCallback', 'SessionChangeCallback']) -> None:
         """Register a callback for session change event.
 

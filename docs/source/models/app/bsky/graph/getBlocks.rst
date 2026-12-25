@@ -7,3 +7,8 @@ Enumerates which accounts the requesting account is currently blocking. Requires
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.graph.get_blocks.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

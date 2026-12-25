@@ -2,7 +2,7 @@ import typing as t
 
 import pytest
 from atproto_core.did_doc import DidDocument, is_valid_did_doc
-from atproto_crypto.exceptions import UnsupportedKeyTypeError
+from atproto_crypto.exceptions import MalformedPublicKeyError, UnsupportedKeyTypeError
 from atproto_crypto.kem import encapsulate
 
 _DID = 'did:plc:kvwvcn5iqfooopmyzvb4qzba'
@@ -105,3 +105,23 @@ def test_get_kem_key_does_not_check_the_curve() -> None:
 
     with pytest.raises(UnsupportedKeyTypeError):
         encapsulate(kem_key, b'info')
+
+
+@pytest.mark.parametrize(
+    ('key_type', 'key'),
+    [
+        ('EcdsaSecp256r1VerificationKey2019', 'z0OIl'),
+        ('EcdsaSecp256r1VerificationKey2019', 'z' + '2' * 1_000_000),
+        ('Multikey', 'z' + '2' * 1_000_000),
+    ],
+    ids=['malformed', 'oversized', 'oversized multikey'],
+)
+def test_malformed_keys(key_type: str, key: str) -> None:
+    with pytest.raises(MalformedPublicKeyError):
+        _doc_with_key(key_type, key).get_kem_key()
+
+    did_doc = _doc_with_key(key_type, key, key_id='#atproto')
+    with pytest.raises(MalformedPublicKeyError):
+        did_doc.get_did_key()
+    with pytest.raises(MalformedPublicKeyError):
+        did_doc.to_atproto_data()

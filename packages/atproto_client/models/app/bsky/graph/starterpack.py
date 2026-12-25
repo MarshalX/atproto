@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -32,8 +32,12 @@ class Record(base.RecordModelBase):
 
     created_at: string_formats.DateTime  #: Created at.
     list: string_formats.AtUri  #: Reference (AT-URI) to the list record.
-    name: str = Field(min_length=1, max_length=500)  #: Display name for starter pack; can not be empty.
-    description: te.Annotated[t.Optional[str], Field(max_length=3000)] = None  #: Description.
+    name: te.Annotated[
+        str, Field(min_length=1, max_length=500), strict_lexicon.StringLength(max_bytes=500, max_graphemes=50)
+    ]  #: Display name for starter pack; can not be empty.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ] = None  #: Description.
     description_facets: t.Optional[t.List['models.AppBskyRichtextFacet.Main']] = None  #: Description facets.
     feeds: te.Annotated[t.Optional[t.List['models.AppBskyGraphStarterpack.FeedItem']], Field(max_length=3)] = (
         None  #: Feeds.

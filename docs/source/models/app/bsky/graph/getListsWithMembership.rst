@@ -7,3 +7,8 @@ Enumerates the lists created by the session user, and includes membership inform
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.graph.get_lists_with_membership.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

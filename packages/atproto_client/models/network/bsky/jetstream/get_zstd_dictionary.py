@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Params(base.ParamsModelBase):
@@ -27,3 +27,9 @@ class ParamsDict(t.TypedDict):
 
 #: Response raw data type.
 Response: te.TypeAlias = bytes
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.network.bsky.jetstream._get_zstd_dictionary import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -28,3 +28,9 @@ class DataDict(t.TypedDict):
     service_did: string_formats.Did  #: Service did.
     token: str  #: Token.
     age_restricted: te.NotRequired[t.Optional[bool]]  #: Set to true when the actor is age restricted.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.notification._register_push import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -18,3 +18,9 @@ class Data(base.DataModelBase):
 
 class DataDict(t.TypedDict):
     report_id: int  #: The ID of the report to unassign.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.report._unassign_moderator import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

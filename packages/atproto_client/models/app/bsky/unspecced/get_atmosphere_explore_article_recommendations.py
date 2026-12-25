@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -50,3 +50,9 @@ class Article(base.ModelBase):
     py_type: t.Literal['app.bsky.unspecced.getAtmosphereExploreArticleRecommendations#article'] = Field(
         default='app.bsky.unspecced.getAtmosphereExploreArticleRecommendations#article', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.unspecced._get_atmosphere_explore_article_recommendations import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

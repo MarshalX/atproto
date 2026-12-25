@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -27,3 +27,9 @@ class Response(base.ResponseModelBase):
 
     assigned: int  #: The number of reports assigned to a queue.
     unmatched: int  #: The number of reports with no matching queue.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.queue._route_reports import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

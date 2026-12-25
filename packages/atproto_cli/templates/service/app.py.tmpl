@@ -1,0 +1,37 @@
+import os
+
+from atproto_server import Context, XrpcServer
+from atproto_server.auth import ServiceAuth, ServiceCredentials
+from atproto_server.well_known import DidService, DidWebDocument
+from lexicon import models
+
+DID = os.environ.get('SERVICE_DID', 'did:web:example.com')
+SERVICE_ID = '#greeter'
+
+# a PDS names only the DID in the tokens of its users, other callers may add the ID of the service
+auth = ServiceAuth([DID, f'{DID}{SERVICE_ID}'])
+
+server = XrpcServer()
+if DID.startswith('did:web:'):
+    server.http_routes.update(DidWebDocument(DID, services=[DidService(SERVICE_ID, 'Greeter')]).http_routes)
+
+settings = {'word': 'Hello'}
+
+
+@server.query(models.ComExampleGetGreeting)
+def get_greeting(
+    params: models.ComExampleGetGreeting.ServerParams, ctx: Context
+) -> models.ComExampleGetGreeting.Response:
+    return models.ComExampleGetGreeting.Response(text=f'{settings["word"]}, {params.name}!')
+
+
+@server.procedure(models.ComExampleSetGreeting, auth=auth)
+def set_greeting(data: models.ComExampleSetGreeting.Data, ctx: Context[ServiceCredentials]) -> None:
+    print(f'{ctx.auth.did} changes the greeting')
+    settings['word'] = data.word
+
+
+app = server.wsgi()
+
+if __name__ == '__main__':
+    server.run(port=int(os.environ.get('PORT', '8000')))

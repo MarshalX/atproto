@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -44,8 +44,16 @@ class Item(base.ModelBase):
     """Definition model for :obj:`app.bsky.unspecced.getAtmosphereActivityRecommendations`."""
 
     uri: string_formats.AtUri  #: Uri.
-    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000)] = None  #: Feed context.
+    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000), strict_lexicon.StringLength(max_bytes=2000)] = (
+        None  #: Feed context.
+    )
 
     py_type: t.Literal['app.bsky.unspecced.getAtmosphereActivityRecommendations#item'] = Field(
         default='app.bsky.unspecced.getAtmosphereActivityRecommendations#item', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.unspecced._get_atmosphere_activity_recommendations import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

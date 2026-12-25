@@ -5,10 +5,18 @@
 #######################################################################
 
 
-from atproto_client.models import base
+import typing as t
+
+from atproto_client.models import base, models_loader
 
 
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.server.requestEmailUpdate`."""
 
     token_required: bool  #: Token required.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._request_email_update import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

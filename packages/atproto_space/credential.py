@@ -2,13 +2,12 @@ import time
 import typing as t
 
 from atproto_crypto.did import private_key_to_did_key
+from cryptography.hazmat.primitives.asymmetric import ec
 
+from atproto_space._keys import ensure_p256_key
 from atproto_space.exceptions import SpaceTokenError
 from atproto_space.http_signature import create_credential_headers
 from atproto_space.tokens import parse_space_token
-
-if t.TYPE_CHECKING:
-    from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey
 
 _RENEWAL_MARGIN: t.Final = 60
 
@@ -26,7 +25,7 @@ class SpaceCredential:
     def __init__(
         self,
         token: str,
-        private_key: 'EllipticCurvePrivateKey',
+        private_key: ec.EllipticCurvePrivateKey,
         renew_at: float,
         space_rev: t.Optional[str] = None,
     ) -> None:
@@ -39,7 +38,7 @@ class SpaceCredential:
 
     @classmethod
     def parse(
-        cls, token: str, private_key: 'EllipticCurvePrivateKey', space_rev: t.Optional[str] = None
+        cls, token: str, private_key: ec.EllipticCurvePrivateKey, space_rev: t.Optional[str] = None
     ) -> 'SpaceCredential':
         """Parse a space credential that was requested for the given key.
 
@@ -56,7 +55,10 @@ class SpaceCredential:
 
         Raises:
             :class:`atproto_space.exceptions.SpaceTokenError`: The token is not a space credential bound to the key.
+            :class:`atproto_crypto.exceptions.UnsupportedKeyTypeError`: The private key is not a P-256 key.
         """
+        ensure_p256_key(private_key, 'Space credential key')
+
         space_token = parse_space_token('credential', token)
         if space_token.key_id != private_key_to_did_key(private_key):
             raise SpaceTokenError('Space credential is not bound to the requested key', 'BadJwtCnf')

@@ -7,3 +7,8 @@ Enumerates all the DID, rev, and commit CID for all repos hosted by this service
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.sync.list_repos.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

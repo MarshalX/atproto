@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -25,3 +25,9 @@ class Response(base.ResponseModelBase):
 
     convo_id: str  #: Convo id.
     rev: str  #: Rev.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.convo._leave_convo import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

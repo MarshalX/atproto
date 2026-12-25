@@ -1,9 +1,9 @@
 import typing as t
 
 from atproto_crypto.algs.p256 import P256
-from atproto_crypto.exceptions import UnsupportedKeyTypeError
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from atproto_space._keys import ensure_p256_key
 from atproto_space._structured_fields import InnerList, Item, serialize_dictionary, serialize_inner_list, serialize_item
 
 _P256: t.Final = P256()
@@ -54,8 +54,7 @@ def create_credential_headers(token: str, audience: str, private_key: ec.Ellipti
     Raises:
         :class:`atproto_crypto.exceptions.UnsupportedKeyTypeError`: The private key is not a P-256 key.
     """
-    if not isinstance(private_key.curve, ec.SECP256R1):
-        raise UnsupportedKeyTypeError('Signature key must be a P-256 key')
+    ensure_p256_key(private_key, 'Signature key')
 
     authorization = f'{_AUTHORIZATION_SCHEME} {token}'
     components = [Item(_AUTHORIZATION_HEADER), Item(_AUDIENCE_HEADER)]

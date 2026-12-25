@@ -4,9 +4,16 @@ import typing as t
 import warnings
 
 import typing_extensions as te
-from pydantic import BaseModel, ConfigDict, Field, alias_generators, model_validator
+from atproto_core._strict_lexicon import OPT_IN_KEY, is_strict_lexicon
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, alias_generators, model_validator
 
 from atproto_client.exceptions import ModelFieldNotFoundError
+from atproto_client.models.strict_lexicon import check_names, check_nulls
+
+if t.TYPE_CHECKING:
+    from pydantic import ModelWrapValidatorHandler
+
+_ModelT = t.TypeVar('_ModelT', bound='ModelBase')
 
 #: Most models come in a couple of shapes. The cap bounds memory if some producer varies them a lot.
 _MAX_SHARED_FIELDS_SETS_PER_MODEL = 16
@@ -29,6 +36,9 @@ class _SharedFieldsSet(t.Set[str]):
         return set, (list(self),)
 
 
+#: Setter of the slot itself. Runs for every parsed model, so it skips the attribute lookup of ``object.__setattr__``.
+_set_fields_set = BaseModel.__dict__['__pydantic_fields_set__'].__set__
+
 #: Without the GIL, two threads unsharing one model at once would each install a copy and lose an update.
 _UNSHARE_LOCK = threading.Lock()
 
@@ -45,6 +55,40 @@ def _unshare_fields_set(model: BaseModel) -> None:
 
 class AtProtocolBase:
     __slots__ = ()
+
+
+def _finish_model(model: _ModelT) -> _ModelT:
+    """Warn about unknown fields if asked to, and share the set of the set fields between models of one type."""
+    if model.__pydantic_extra__:
+        if os.environ.get('ATPROTO_LEXICON_WARN', '0') == '1':
+            # used for debugging purposes because gives false positives due to the way pydantic works
+            warnings.warn(
+                f'Extra fields found in the object of type {type(model)}: {model.model_extra}. '  # noqa: S608
+                f'Probably you are using the old version of SDK. '
+                f'Please update it using `pip install -U atproto`. '
+                f'In case you are working with custom lexicon ignore this warning. '
+                f'It is also possible that you are working with extended record. '
+                f'To disable this warning set `ATPROTO_LEXICON_WARN` to `0` in the environment variables.',
+                stacklevel=0,
+            )
+
+        # extra keys are arbitrary, so models with them are not worth sharing a set
+        return model
+
+    fields_set = model.__pydantic_fields_set__
+    shared_sets = model.__atproto_shared_fields_sets__
+    for shared in shared_sets:
+        # cheaper than building a hashable key
+        if shared == fields_set:
+            _set_fields_set(model, shared)
+            return model
+
+    if len(shared_sets) < _MAX_SHARED_FIELDS_SETS_PER_MODEL:
+        shared = _SharedFieldsSet(fields_set)
+        shared_sets.append(shared)
+        _set_fields_set(model, shared)
+
+    return model
 
 
 class ModelBase(BaseModel, AtProtocolBase):
@@ -73,38 +117,7 @@ class ModelBase(BaseModel, AtProtocolBase):
 
         raise ModelFieldNotFoundError(f"Can't find field '{item}' in the object of type {type(self)}.")
 
-    @model_validator(mode='after')
-    def __after_validation(self) -> 'ModelBase':
-        if self.__pydantic_extra__:
-            if os.environ.get('ATPROTO_LEXICON_WARN', '0') == '1':
-                # used for debugging purposes because gives false positives due to the way pydantic works
-                warnings.warn(
-                    f'Extra fields found in the object of type {type(self)}: {self.model_extra}. '  # noqa: S608
-                    f'Probably you are using the old version of SDK. '
-                    f'Please update it using `pip install -U atproto`. '
-                    f'In case you are working with custom lexicon ignore this warning. '
-                    f'It is also possible that you are working with extended record. '
-                    f'To disable this warning set `ATPROTO_LEXICON_WARN` to `0` in the environment variables.',
-                    stacklevel=0,
-                )
-
-            # extra keys are arbitrary, so models with them are not worth sharing a set
-            return self
-
-        fields_set = self.__pydantic_fields_set__
-        shared_sets = type(self).__atproto_shared_fields_sets__
-        for shared in shared_sets:
-            # cheaper than building a hashable key
-            if shared == fields_set:
-                object.__setattr__(self, '__pydantic_fields_set__', shared)
-                return self
-
-        if len(shared_sets) < _MAX_SHARED_FIELDS_SETS_PER_MODEL:
-            shared = _SharedFieldsSet(fields_set)
-            shared_sets.append(shared)
-            object.__setattr__(self, '__pydantic_fields_set__', shared)
-
-        return self
+    _finish_validation = model_validator(mode='after')(_finish_model)
 
     @te.override
     def __setattr__(self, name: str, value: t.Any) -> None:
@@ -131,15 +144,36 @@ class ModelBase(BaseModel, AtProtocolBase):
         return super().__fields_set__  # pyrefly: ignore[deprecated]
 
 
-class ParamsModelBase(ModelBase):
+class RootModelBase(ModelBase):
+    """Base class for the models that are validated on their own rather than as a part of another model."""
+
+    # replaces the validator of the parent, because a second one would slow down the parsing of every record
+    @model_validator(mode='wrap')
+    @classmethod
+    @te.override
+    def _finish_validation(
+        cls, value: object, handler: 'ModelWrapValidatorHandler[te.Self]', info: ValidationInfo
+    ) -> 'te.Self':
+        model = handler(value)
+        # runs for every parsed record, so the common dict context skips the call
+        context: object = info.context
+        is_strict: object = context.get(OPT_IN_KEY) if type(context) is dict else is_strict_lexicon(info)
+        if is_strict:
+            check_names(model, value)
+            check_nulls(model)
+
+        return _finish_model(model)
+
+
+class ParamsModelBase(RootModelBase):
     pass
 
 
-class DataModelBase(ModelBase):
+class DataModelBase(RootModelBase):
     pass
 
 
-class ResponseModelBase(ModelBase):
+class ResponseModelBase(RootModelBase):
     pass
 
 
@@ -159,5 +193,5 @@ class UnknownUnionModel(ModelBase):
     py_type: str = Field(alias='$type')
 
 
-class RecordModelBase(UnknownRecord):
+class RecordModelBase(RootModelBase, UnknownRecord):
     pass

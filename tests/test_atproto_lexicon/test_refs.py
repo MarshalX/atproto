@@ -1,8 +1,10 @@
 import typing as t
 
+import pytest
+from atproto_lexicon.exceptions import LexiconResolutionError
 from atproto_lexicon.models import LexiconDoc
 from atproto_lexicon.parser import _PATH_TO_LEXICONS, lexicon_parse, lexicon_parse_dir
-from atproto_lexicon.refs import find_unresolved_refs
+from atproto_lexicon.refs import _collect_with_references, find_unresolved_refs
 
 
 def _doc(nsid: str, defs: t.Dict[str, t.Any]) -> LexiconDoc:
@@ -97,3 +99,34 @@ def test_nested_refs_are_found() -> None:
         'com.missing.nested',
         'com.missing.record',
     }
+
+
+def _collect(graph: t.Dict[str, t.Set[str]], *roots: str) -> t.Dict[str, t.Set[str]]:
+    return _collect_with_references(roots, lambda nsids: [graph[nsid] for nsid in nsids], lambda references: references)
+
+
+def _chain(length: int) -> t.Dict[str, t.Set[str]]:
+    return {f'n{index}': {f'n{index + 1}'} for index in range(length)}
+
+
+def test_references_are_collected_once() -> None:
+    graph = {'a': {'b', 'c'}, 'b': {'a', 'c'}, 'c': set(), 'unused': {'a'}}
+
+    assert _collect(graph, 'a') == {'a': {'b', 'c'}, 'b': {'a', 'c'}, 'c': set()}
+    assert _collect(graph) == {}
+
+
+def test_depth_of_references_is_limited() -> None:
+    assert len(_collect({**_chain(64), 'n64': set()}, 'n0')) == 65
+
+    with pytest.raises(LexiconResolutionError, match='deeper than 64 levels, down to n65'):
+        _collect(_chain(66), 'n0')
+
+
+def test_number_of_referenced_lexicons_is_limited(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr('atproto_lexicon.refs._MAX_REFERENCED_LEXICONS', 2)
+    graph: t.Dict[str, t.Set[str]] = {'a': {'x'}, 'b': {'y'}, 'x': set(), 'y': {'z'}, 'z': set()}
+
+    assert len(_collect({**graph, 'y': set()}, 'a', 'b')) == 4
+    with pytest.raises(LexiconResolutionError, match='more than 2 others'):
+        _collect(graph, 'a', 'b')

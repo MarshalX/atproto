@@ -1,7 +1,9 @@
 import asyncio
 import contextlib
 import typing as t
+from pathlib import Path
 
+import anyio
 import httpx
 import pytest
 from atproto_crypto.jwk import generate_p256_jwk
@@ -9,11 +11,14 @@ from atproto_oauth import AsyncOAuthClient, MemoryStore, OAuthCallbackResult, OA
 from atproto_oauth.exceptions import (
     AuthMethodUnsatisfiableError,
     OAuthCallbackError,
+    OAuthError,
     OAuthResponseError,
     TokenRefreshError,
     TokenRevokedError,
     UnsupportedAuthServerError,
 )
+from atproto_oauth.stores import SQLiteStorage
+from cryptography.fernet import Fernet
 
 from tests.test_atproto_oauth.fake_server import (
     BOB_DID,
@@ -254,7 +259,7 @@ async def test_refresh_adopts_tokens_refreshed_by_another_process(
     store.set(DID, stale)
 
     # this process reads the stale session, fails to refresh, then finds what the other one stored
-    reads = iter([stale, fresh])
+    reads = iter([stale, stale, stale, fresh])
 
     def read(key: str) -> OAuthSessionData:
         return next(reads)
@@ -334,3 +339,175 @@ async def test_every_session_operation_takes_the_external_lock(server: FakeServe
     await client._drop_rejected_session(DID, get_stored_session(client._session_store).token_set)
     await client.revoke(DID)
     assert held == [DID, DID, DID]
+
+
+class _SlowTokens:
+    """Client whose authorization server spends a refresh token long before its answer arrives."""
+
+    def __init__(self, server: FakeServer) -> None:
+        self.spent = asyncio.Event()
+        self.answer = asyncio.Event()
+        self.answer.set()
+        self.store: MemoryStore[OAuthSessionData] = MemoryStore()
+        self._server = server
+        self.client = AsyncOAuthClient.loopback(
+            REDIRECT_URI,
+            SCOPE,
+            transport=httpx.MockTransport(self._handle),
+            id_resolver=async_fake_id_resolver(server),
+            session_store=self.store,
+        )
+
+    async def _handle(self, request: httpx.Request) -> httpx.Response:
+        response = self._server.handle(request)
+        if request.url.path == '/oauth/token':
+            self.spent.set()
+            await self.answer.wait()
+
+        return response
+
+    async def log_in(self) -> None:
+        await login(self.client, self._server)
+        self.spent.clear()
+        self.answer.clear()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('is_scope', [False, True])
+async def test_cancelled_refresh_is_stored(server: FakeServer, is_scope: bool) -> None:
+    slow = _SlowTokens(server)
+    await slow.log_in()
+    before = get_stored_session(slow.store)
+
+    if is_scope:
+        async with anyio.create_task_group() as group:
+            group.start_soon(slow.client.restore, DID, True)
+            await slow.spent.wait()
+            group.cancel_scope.cancel()
+    else:
+        task = asyncio.ensure_future(slow.client.restore(DID, refresh=True))
+        await slow.spent.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    assert get_stored_session(slow.store) == before
+    slow.answer.set()
+    await slow.client.close()
+
+    assert get_stored_session(slow.store) != before
+    assert not slow.client._tasks
+    assert len(slow.client._locks) == 0
+    other = make_client(server, session_store=slow.store)
+    assert (await other.restore(DID, refresh=True)).did == DID
+
+
+@pytest.mark.asyncio
+async def test_cancelled_caller_that_waits_for_the_lock_refreshes_nothing(server: FakeServer) -> None:
+    slow = _SlowTokens(server)
+    await slow.log_in()
+    first = asyncio.ensure_future(slow.client.restore(DID, refresh=True))
+    await slow.spent.wait()
+    second = asyncio.ensure_future(slow.client.restore(DID, refresh=True))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    second.cancel()
+    requests = server.count('/oauth/token')
+
+    slow.answer.set()
+    await first
+    await slow.client.close()
+    assert second.cancelled()
+    assert server.count('/oauth/token') == requests
+
+
+def test_loop_that_closes_during_a_refresh_does_not_lock_the_account(server: FakeServer) -> None:
+    async def start() -> _SlowTokens:
+        slow = _SlowTokens(server)
+        await slow.log_in()
+        task = asyncio.ensure_future(slow.client.restore(DID, refresh=True))
+        await slow.spent.wait()
+        task.cancel()
+        await asyncio.wait([task])
+        return slow
+
+    async def restore(slow: _SlowTokens) -> None:
+        await asyncio.wait_for(slow.client.restore(DID, refresh=False), 5)
+        await slow.client.close()
+
+    loop = asyncio.new_event_loop()
+    slow = loop.run_until_complete(start())
+    (abandoned,) = slow.client._tasks
+    loop.close()
+
+    asyncio.run(restore(slow))
+    assert not abandoned.done()
+
+
+@pytest.mark.asyncio
+async def test_fresh_session_is_restored_without_the_lock(server: FakeServer) -> None:
+    client = make_client(server)
+    await login(client, server)
+
+    async with client._session_lock(DID):
+        assert (await asyncio.wait_for(client.restore(DID), 5)).did == DID
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('waits_for', ['tokens', 'lock'])
+async def test_cancelled_callback_stores_the_session(server: FakeServer, waits_for: str) -> None:
+    slow = _SlowTokens(server)
+    await slow.log_in()
+    before = get_stored_session(slow.store)
+    params = server.approve(await slow.client.authorize(HANDLE))
+    if waits_for == 'lock':
+        slow.answer.set()
+
+    async with slow.client._session_lock(DID):
+        task = asyncio.ensure_future(slow.client.callback(params))
+        await slow.spent.wait()
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+        assert get_stored_session(slow.store) == before
+
+    slow.answer.set()
+    await slow.client.close()
+    assert get_stored_session(slow.store).token_set.access_token == server.grants[1].access_token
+
+
+@pytest.mark.asyncio
+async def test_callback_that_gets_no_lock_revokes_its_tokens(server: FakeServer) -> None:
+    @contextlib.asynccontextmanager
+    async def lock(did: str) -> t.AsyncGenerator[None, None]:
+        if is_busy:
+            raise OAuthError('Timed out')
+
+        yield
+
+    is_busy = False
+    client = make_client(server, lock=lock)
+    await login(client, server)
+    before = get_stored_session(client._session_store)
+
+    is_busy = True
+    with pytest.raises(OAuthError, match='Timed out'):
+        await login(client, server)
+
+    assert [grant.revoked for grant in server.grants] == [False, True]
+    assert get_stored_session(client._session_store) == before
+
+
+@pytest.mark.asyncio
+async def test_callback_with_a_request_encrypted_with_another_key(server: FakeServer, tmp_path: Path) -> None:
+    def create_client() -> AsyncOAuthClient:
+        storage = SQLiteStorage(tmp_path / 'oauth.sqlite3', cipher=Fernet(Fernet.generate_key()))
+        return make_client(server, state_store=storage.states)
+
+    params = server.approve(await create_client().authorize(HANDLE))
+    with pytest.raises(OAuthCallbackError, match='can not be read') as error:
+        await create_client().callback(params)
+
+    assert error.value.params == params

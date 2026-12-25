@@ -104,6 +104,12 @@ The hand-written machinery every generated model is built on.
 
       Types shared across the generated models.
 
+   .. grid-item-card:: :octicon:`arrow-switch;1em;sd-mr-1` data_model
+      :link: /models/data_model
+      :link-type: doc
+
+      Encoding of models for DAG-CBOR and JSON.
+
    .. grid-item-card:: :octicon:`code;1em;sd-mr-1` dot_dict
       :link: /models/dot_dict
       :link-type: doc
@@ -127,6 +133,12 @@ The hand-written machinery every generated model is built on.
       :link-type: doc
 
       Registry mapping record NSIDs to their model.
+
+   .. grid-item-card:: :octicon:`checklist;1em;sd-mr-1` strict_lexicon
+      :link: /models/strict_lexicon
+      :link-type: doc
+
+      Validation of the lexicon constraints that are not checked by default.
 
    .. grid-item-card:: :octicon:`checklist;1em;sd-mr-1` string_formats
       :link: /models/string_formats

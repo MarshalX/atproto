@@ -6,14 +6,16 @@ from enum import Enum
 
 import typing_extensions as te
 from atproto_core.did_doc import DidDocument, is_valid_did_doc
-from atproto_server.auth.jwt import get_jwt_payload
+
+from atproto_client._response_limit import MAX_JSON_RESPONSE_SIZE
 
 if t.TYPE_CHECKING:
     import httpx
     from atproto_server.auth.jwt import JwtPayload
 
     from atproto_client import models
-    from atproto_client.client.auth import AuthSession
+    from atproto_client._response_limit import MaxResponseSize
+    from atproto_client.client.auth import AuthSession, NetworkPolicy
 
 
 _SESSION_STRING_SEPARATOR: t.Final = ':::'
@@ -35,6 +37,13 @@ SessionChangeCallback = t.Callable[[SessionEvent, 'Session'], None]
 AsyncSessionChangeCallback = t.Callable[[SessionEvent, 'Session'], t.Coroutine[t.Any, t.Any, None]]
 
 
+def _get_jwt_payload(jwt: str) -> 'JwtPayload':
+    # only a client with a session needs it, and it takes longer to import than the rest of this module
+    from atproto_server.auth.jwt import get_jwt_payload
+
+    return get_jwt_payload(jwt)
+
+
 def _session_exists(session: t.Optional['Session']) -> te.TypeGuard['Session']:
     if not session:
         raise ValueError('Session does not exists. It is not possible to dispatch session change event.')
@@ -46,6 +55,7 @@ class SessionDispatcher:
     def __init__(self, session: t.Optional['Session'] = None) -> None:
         self._session: t.Optional[Session] = session
         self._auth_session: t.Optional[AuthSession] = None
+        self._max_response_size: MaxResponseSize = None
 
         self._on_session_change_callbacks: t.List[SessionChangeCallback] = []
         self._on_session_change_async_callbacks: t.List[AsyncSessionChangeCallback] = []
@@ -64,10 +74,40 @@ class SessionDispatcher:
         """Session that authenticates requests by itself. Shared by every client cloned from the same original."""
         return self._auth_session
 
-    def set_auth_session(self, auth_session: t.Optional['AuthSession']) -> None:
+    def set_auth_session(
+        self, auth_session: t.Optional['AuthSession'], max_response_size: 'MaxResponseSize' = None
+    ) -> None:
         """Replace the session with one that authenticates requests by itself, or drop it."""
         self._session = None
         self._auth_session = auth_session
+        self._max_response_size = max_response_size
+
+    def get_max_response_size(self) -> t.Optional[int]:
+        """Return the limit of every response, if one came with the session that authenticates requests by itself."""
+        if self._auth_session is None or self._max_response_size == 'auto':
+            return None
+
+        return self._max_response_size
+
+    def get_max_json_response_size(self) -> t.Optional[int]:
+        """Return the limit of the methods that do not answer with a file, if they have a limit of their own."""
+        if self._auth_session is None or self._max_response_size != 'auto':
+            return None
+
+        return MAX_JSON_RESPONSE_SIZE
+
+    def get_network_policy(self) -> t.Optional['NetworkPolicy']:
+        """Return what may be connected to with the session that authenticates requests by itself, if there is one."""
+        session = self._auth_session
+        if session is None:
+            return None
+
+        from atproto_client.client.auth import NetworkPolicy
+
+        return NetworkPolicy(
+            allow_http=bool(getattr(session, 'allow_http', False)),
+            allow_private_network=bool(getattr(session, 'allow_private_network', False)),
+        )
 
     def get_httpx_auth(self) -> t.Optional['httpx.Auth']:
         """Return the authentication of the session that authenticates requests by itself, if there is one."""
@@ -133,11 +173,11 @@ class Session:
 
     @property
     def access_jwt_payload(self) -> 'JwtPayload':
-        return get_jwt_payload(self.access_jwt)
+        return _get_jwt_payload(self.access_jwt)
 
     @property
     def refresh_jwt_payload(self) -> 'JwtPayload':
-        return get_jwt_payload(self.refresh_jwt)
+        return _get_jwt_payload(self.refresh_jwt)
 
     def __repr__(self) -> str:
         return f'<Session handle={self.handle} did={self.did}>'

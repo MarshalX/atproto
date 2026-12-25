@@ -7,3 +7,8 @@ Get the current trends on the network
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_trends.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

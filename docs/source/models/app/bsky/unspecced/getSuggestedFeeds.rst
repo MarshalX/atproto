@@ -7,3 +7,8 @@ Get a list of suggested feeds
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_suggested_feeds.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

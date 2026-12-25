@@ -1,8 +1,11 @@
+import json
+import typing as t
+
 import libipld
 import pytest
 from atproto_core.car import CAR
 from atproto_core.cid import CID, CIDType
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from .car_builder import encode_car, make_cid
 
@@ -121,3 +124,31 @@ def test_cid_fields_match_decode_cid() -> None:
 def test_cid_decode_still_validates() -> None:
     with pytest.raises(ValueError):
         CID.decode('not-a-cid')
+
+
+_CID = 'bafyreihiurhwu7dp63wcu5x266pa7fiqm2zea7za4zfxz7hb3jhien7y5a'
+_STRICT = {'strict_lexicon': True}
+
+
+@pytest.mark.parametrize('context', [None, _STRICT])
+def test_cid_type_link(context: t.Optional[t.Dict[str, bool]]) -> None:
+    data = {'cid': {'$link': _CID}}
+
+    assert _TestModel.model_validate(data, context=context).cid == CID(_CID)
+    assert _TestModel.model_validate_json(json.dumps(data), context=context).cid == CID(_CID)
+    assert _TestModel.model_validate({'cid': CID(_CID)}, context=context).cid == CID(_CID)
+
+
+@pytest.mark.parametrize('link', [{'$link': _CID, 'a': 'b'}, {'link': _CID}, {}, {'$link': 'nope'}, {'$link': 1}])
+def test_cid_type_malformed_link(link: t.Dict[str, t.Any]) -> None:
+    with pytest.raises(ValidationError):
+        _TestModel.model_validate({'cid': link})
+    with pytest.raises(ValidationError):
+        _TestModel.model_validate_json(json.dumps({'cid': link}))
+
+
+@pytest.mark.parametrize('bare', [_CID, bytes(CID(_CID))])
+def test_cid_type_strict_mode_refuses_bare_forms(bare: t.Union[str, bytes]) -> None:
+    assert _TestModel.model_validate({'cid': bare}).cid == CID(_CID)
+    with pytest.raises(ValidationError, match='cid_not_link'):
+        _TestModel.model_validate({'cid': bare}, context=_STRICT)

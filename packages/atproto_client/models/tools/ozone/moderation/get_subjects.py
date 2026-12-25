@@ -9,6 +9,8 @@ import typing as t
 
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -28,3 +30,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`tools.ozone.moderation.getSubjects`."""
 
     subjects: t.List['models.ToolsOzoneModerationDefs.SubjectView']  #: Subjects.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.moderation._get_subjects import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

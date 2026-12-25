@@ -7,3 +7,8 @@ Search for accounts that match one or more threat signature values.
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.signature.search_accounts.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

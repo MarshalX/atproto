@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -41,9 +41,9 @@ class Params(base.ParamsModelBase):
         None  #: Filter results for posts after the indicated datetime (inclusive). Expected to use 'sortAt' timestamp, which may not match 'createdAt'. Can be a datetime, or just an ISO date (YYYY-MM-DD).
     )
     sort: t.Optional[t.Union[t.Literal['top', 'latest'], str]] = 'latest'  #: Specifies the ranking order of results.
-    tag: t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]] = (
-        None  #: Filter to posts with the given tag (hashtag), based on rich-text facet or tag field. Do not include the hash (#) prefix. Multiple tags can be specified, with 'AND' matching.
-    )
+    tag: t.Optional[
+        t.List[te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]]
+    ] = None  #: Filter to posts with the given tag (hashtag), based on rich-text facet or tag field. Do not include the hash (#) prefix. Multiple tags can be specified, with 'AND' matching.
     until: t.Optional[str] = (
         None  #: Filter results for posts before the indicated datetime (not inclusive). Expected to use 'sortAt' timestamp, which may not match 'createdAt'. Can be a datetime, or just an ISO date (YYY-MM-DD).
     )
@@ -80,7 +80,11 @@ class ParamsDict(t.TypedDict):
         t.Optional[t.Union[t.Literal['top', 'latest'], str]]
     ]  #: Specifies the ranking order of results.
     tag: te.NotRequired[
-        t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]]
+        t.Optional[
+            t.List[
+                te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]
+            ]
+        ]
     ]  #: Filter to posts with the given tag (hashtag), based on rich-text facet or tag field. Do not include the hash (#) prefix. Multiple tags can be specified, with 'AND' matching.
     until: te.NotRequired[
         t.Optional[str]
@@ -105,3 +109,9 @@ class Response(base.ResponseModelBase):
     def get_page_items(self) -> t.List['models.AppBskyUnspeccedDefs.SkeletonSearchPost']:
         """Get the items of this page."""
         return self.posts
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.unspecced._search_posts_skeleton import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

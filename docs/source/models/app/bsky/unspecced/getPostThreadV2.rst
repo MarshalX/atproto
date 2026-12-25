@@ -7,3 +7,8 @@ app.bsky.unspecced.getPostThreadV2
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_post_thread_v2.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

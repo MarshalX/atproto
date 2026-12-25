@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -24,3 +24,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`chat.bsky.convo.acceptConvo`."""
 
     rev: t.Optional[str] = None  #: Rev when the convo was accepted. If not present, the convo was already accepted.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.convo._accept_convo import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

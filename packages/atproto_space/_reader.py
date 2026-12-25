@@ -64,6 +64,12 @@ _UNREADABLE_REPO_ERRORS: t.Final = frozenset(
     {_REPO_NOT_FOUND_ERROR, 'RepoTakendown', 'RepoSuspended', 'RepoDeactivated'}
 )
 
+_JSON_ENCODING: t.Final = 'application/json'
+_FILE_ENCODINGS: t.Final[t.Mapping[str, str]] = {
+    'com.atproto.space.getBlob': '*/*',
+    'com.atproto.space.getRepo': 'application/vnd.dasl.star',
+}
+
 _TYPE_FIELD: t.Final = '$type'
 
 _QueryResult = t.Tuple['Response', t.Optional[Encapsulation]]
@@ -452,7 +458,8 @@ class _SpaceReaderBase:
         """Query the PDS of a repo, as its account when the reader acts for it, with the space credential otherwise."""
         client = self._get_account_client(repo)
         if client is not None:
-            response: Response = yield call(client.invoke_query, nsid, params=params)
+            encoding = _FILE_ENCODINGS.get(nsid, _JSON_ENCODING)
+            response: Response = yield call(client.invoke_query, nsid, params=params, output_encoding=encoding)
         else:
             response, _ = yield from self._credentialed_query_flow(repo, nsid, params)
 
@@ -477,7 +484,8 @@ class _SpaceReaderBase:
         """
         client = self._get_account_client(repo)
         if client is not None:
-            response: Response = yield call(client.invoke_query, nsid, params=params)
+            encoding = _FILE_ENCODINGS.get(nsid, _JSON_ENCODING)
+            response: Response = yield call(client.invoke_query, nsid, params=params, output_encoding=encoding)
             return response, None
 
         kem_key = yield from self._resolve_kem_key_flow(repo, refresh_kem_key)

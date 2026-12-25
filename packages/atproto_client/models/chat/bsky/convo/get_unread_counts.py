@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Params(base.ParamsModelBase):
@@ -27,3 +27,9 @@ class Response(base.ResponseModelBase):
 
     unread_accepted_convos: int  #: Number of unread, unlocked accepted convos. Counts convos with unread messages and unread join requests. Capped at 100, where 100 means more than 99.
     unread_request_convos: int  #: Number of unread, unlocked request convos. Includes convos with unread messages, but not with unread join request, since only the owner of a group has join requests to read, and the group would necessarily be accepted. Capped at 100, where 100 means more than 99.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.convo._get_unread_counts import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -40,3 +40,9 @@ class Response(base.ResponseModelBase):
     def get_page_items(self) -> t.List['models.AppBskyFeedDefs.FeedViewPost']:
         """Get the items of this page."""
         return self.feed
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.feed._get_actor_likes import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

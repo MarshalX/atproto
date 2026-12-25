@@ -112,15 +112,22 @@ intersphinx_disabled_reftypes = ['*.std:doc']
 # Targets that cannot resolve, rather than ones that merely do not yet.
 nitpick_ignore_regex = [
     # a link to a private name would point at something callers cannot use
-    (r'py:.*', r'.*\._[A-Za-z][A-Za-z0-9_]*'),
+    (r'py:.*', r'.*\._[A-Za-z]\w*(\..*)?'),
     # type variables carry no documentation of their own
-    (r'py:class', r'atproto_client\.models\.utils\.[MR]'),
-    (r'py:class', r'atproto_lexicon\.parser\.L'),
     # `t` is this codebase's alias for `typing`, whose members are documented as py:data upstream,
     # which a py:class reference cannot match
     (r'py:class', r't\.[A-Za-z]+'),
+    (r'py:(class|obj)', r'(.*\.)?([A-Z]|[A-Z]\w*[a-z]T)(_co)?'),
+    # libraries without an object inventory in intersphinx_mapping
+    (
+        r'py:class',
+        (
+            r'(aiohttp|blacksheep|bottle|cryptography|django|falcon|fastapi|flask|httpx|litestar|ninja|pyramid'
+            r'|quart|rest_framework|sanic|starlette|tornado|websockets)\..*'
+        ),
+    ),
     # annotated_types publishes no object inventory to link into
-    (r'py:class', r'MaxLen'),
+    (r'py:class', r'(annotated_types\.)?(Ge|Le|MaxLen|MinLen)'),
 ]
 
 myst_enable_extensions = ['colon_fence', 'alert', 'strikethrough', 'deflist', 'html_image', 'gfm_autolink']
@@ -265,6 +272,25 @@ googleanalytics_enabled = True
 
 autodoc_default_options = {'exclude-members': 'py_type'}
 autodoc_member_order = 'bysource'
+# the adapters are documented without their frameworks, which are optional
+autodoc_mock_imports = [
+    'aiohttp',
+    'blacksheep',
+    'bottle',
+    'django',
+    'falcon',
+    'fastapi',
+    'flask',
+    'litestar',
+    'ninja',
+    'pyramid',
+    'quart',
+    'rest_framework',
+    'sanic',
+    'starlette',
+    'tornado',
+    'werkzeug',
+]
 
 # -- Pydantic models ---------------------------------------------------
 autodoc_pydantic_model_undoc_members = True
@@ -352,7 +378,9 @@ def scope_pygments_to_theme(app: 'Sphinx', exception: t.Optional[Exception]) -> 
 
 def setup(app: 'Sphinx') -> None:
     from docs.source.alias_resolver import resolve_internal_aliases, resolve_intersphinx_aliases
+    from docs.source.field_documenter import FieldDocumenter
 
+    app.add_autodocumenter(FieldDocumenter, override=True)
     app.connect('builder-inited', disable_search_index)
     app.connect('builder-inited', prepare_model_modules)
     # around Napoleon, which connects at the default priority

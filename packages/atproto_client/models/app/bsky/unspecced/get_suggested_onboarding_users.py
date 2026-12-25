@@ -10,6 +10,8 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -33,3 +35,9 @@ class Response(base.ResponseModelBase):
     actors: t.List['models.AppBskyActorDefs.ProfileView']  #: Actors.
     rec_id: t.Optional[str] = None  #: DEPRECATED: use recIdStr instead.
     rec_id_str: t.Optional[str] = None  #: Snowflake for this recommendation, use when submitting recommendation events.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.unspecced._get_suggested_onboarding_users import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

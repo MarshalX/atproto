@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -23,15 +23,21 @@ class Record(base.RecordModelBase):
 
     created_at: string_formats.DateTime  #: Created at.
     did: string_formats.Did  #: Did.
-    display_name: str = Field(max_length=240)  #: Display name.
+    display_name: te.Annotated[
+        str, Field(max_length=240), strict_lexicon.StringLength(max_bytes=240, max_graphemes=24)
+    ]  #: Display name.
     accepts_interactions: t.Optional[bool] = (
         None  #: Declaration that a feed accepts feedback interactions from a client through app.bsky.feed.sendInteractions.
     )
-    avatar: t.Optional['BlobRef'] = None  #: Avatar.
+    avatar: te.Annotated[
+        t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/png', 'image/jpeg'), max_size=1000000)
+    ] = None  #: Avatar.
     content_mode: t.Optional[
         t.Union['models.AppBskyFeedDefs.ContentModeUnspecified', 'models.AppBskyFeedDefs.ContentModeVideo', str]
     ] = None  #: Content mode.
-    description: te.Annotated[t.Optional[str], Field(max_length=3000)] = None  #: Description.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ] = None  #: Description.
     description_facets: t.Optional[t.List['models.AppBskyRichtextFacet.Main']] = None  #: Description facets.
     labels: t.Optional[unknown_union.OpenUnion['models.ComAtprotoLabelDefs.SelfLabels']] = None  #: Self-label values.
 

@@ -27,7 +27,7 @@ def gen_client(input_filename: str, output_filename: str) -> None:
         '_invoke',
     ]
 
-    code = code.replace('from threading', 'import asyncio\nfrom asyncio')
+    code = code.replace('import typing as t\n', 'import asyncio\nimport typing as t\n', 1)
     code = code.replace('client.raw', 'client.async_raw')
     code = code.replace('class Client', 'class AsyncClient')
     code = code.replace('ClientRaw', 'AsyncClientRaw')

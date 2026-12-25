@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -24,3 +24,9 @@ class DataDict(t.TypedDict):
     actor: string_formats.Did  #: Actor.
     allow_access: bool  #: Allow access.
     ref: te.NotRequired[t.Optional[str]]  #: Ref.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.moderation._update_actor_access import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

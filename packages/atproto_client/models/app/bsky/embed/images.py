@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -29,7 +30,9 @@ class Image(base.ModelBase):
     """Definition model for :obj:`app.bsky.embed.images`."""
 
     alt: str  #: Alt text description of the image, for accessibility.
-    image: 'BlobRef'  #: The raw image file. May be up to 2 MB, formerly limited to 1 MB.
+    image: te.Annotated[
+        'BlobRef', strict_lexicon.Blob(accept=('image/*',), max_size=2000000)
+    ]  #: The raw image file. May be up to 2 MB, formerly limited to 1 MB.
     aspect_ratio: t.Optional['models.AppBskyEmbedDefs.AspectRatio'] = None  #: Aspect ratio.
 
     py_type: t.Literal['app.bsky.embed.images#image'] = Field(

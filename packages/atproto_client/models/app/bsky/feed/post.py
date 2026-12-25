@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -55,7 +55,9 @@ class Record(base.RecordModelBase):
     """Record model for :obj:`app.bsky.feed.post`."""
 
     created_at: string_formats.DateTime  #: Client-declared timestamp when this post was originally created.
-    text: str = Field(max_length=3000)  #: The primary post content. May be an empty string, if there are embeds.
+    text: te.Annotated[
+        str, Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ]  #: The primary post content. May be an empty string, if there are embeds.
     embed: t.Optional[
         unknown_union.OpenUnion[
             t.Union[
@@ -81,9 +83,14 @@ class Record(base.RecordModelBase):
         None  #: Indicates human language of post primary text content.
     )
     reply: t.Optional['models.AppBskyFeedPost.ReplyRef'] = None  #: Reply.
-    tags: te.Annotated[t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]], Field(max_length=8)] = (
-        None  #: Additional hashtags, in addition to any included in post text and facets.
-    )
+    tags: te.Annotated[
+        t.Optional[
+            t.List[
+                te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]
+            ]
+        ],
+        Field(max_length=8),
+    ] = None  #: Additional hashtags, in addition to any included in post text and facets.
 
     py_type: t.Literal['app.bsky.feed.post'] = Field(default='app.bsky.feed.post', alias='$type', frozen=True)
 

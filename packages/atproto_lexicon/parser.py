@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from pydantic_core import from_json
 
 from atproto_lexicon import models
+from atproto_lexicon._messages import join_reasons, shorten
 from atproto_lexicon.exceptions import LexiconParsingError
 
 _PATH_TO_LEXICONS = Path(__file__).parent.parent.parent.joinpath('lexicons').absolute()
@@ -16,13 +17,14 @@ L = t.TypeVar('L')
 
 def _describe_error(error: Exception) -> str:
     if not isinstance(error, ValidationError):
-        return str(error)
+        return shorten(str(error))
 
     reasons = []
     for details in error.errors(include_url=False, include_input=False):
         location = '.'.join(str(part) for part in details['loc'])
         reasons.append(f'{location}: {details["msg"]}' if location else details['msg'])
-    return '; '.join(reasons)
+
+    return join_reasons(reasons, '; ')
 
 
 def lexicon_parse(data: t.Dict[str, t.Any], model_class: t.Type[L] = models.LexiconDoc) -> L:

@@ -1,4 +1,5 @@
 import pytest
+from atproto_crypto import did as did_module
 from atproto_crypto.consts import P256_JWT_ALG, SECP256K1_JWT_ALG
 from atproto_crypto.did import (
     Multikey,
@@ -9,24 +10,27 @@ from atproto_crypto.did import (
     parse_did_key,
     private_key_to_did_key,
 )
-from atproto_crypto.exceptions import IncorrectMultikeyPrefixError, UnsupportedKeyTypeError
+from atproto_crypto.exceptions import (
+    DidKeyError,
+    IncorrectMultikeyPrefixError,
+    MalformedPublicKeyError,
+    UnsupportedKeyTypeError,
+)
 from cryptography.hazmat.primitives.asymmetric import ec
 
+_each_multikey = pytest.mark.parametrize(
+    ('multikey', 'jwt_alg'),
+    [
+        ('zDnaembgSGUhZULN2Caob4HLJPaxBh92N7rtH21TErzqf8HQo', P256_JWT_ALG),
+        ('zQ3shc6V2kvUxn7hNmPy9JMToKT7u2NH27SnKNxGL1GcBcS4j', SECP256K1_JWT_ALG),
+    ],
+    ids=['p256', 'secp256k1'],
+)
 
-def test_get_multikey_alg_secp256k1() -> None:
-    pubkey_multibase = 'zQ3shc6V2kvUxn7hNmPy9JMToKT7u2NH27SnKNxGL1GcBcS4j'
-    expected_jwt_alg = SECP256K1_JWT_ALG
 
-    jwt_alg = get_multikey_alg(pubkey_multibase)
-    assert jwt_alg == expected_jwt_alg
-
-
-def test_get_multikey_alg_p256() -> None:
-    pubkey_multibase = 'zDnaembgSGUhZULN2Caob4HLJPaxBh92N7rtH21TErzqf8HQo'
-    expected_jwt_alg = P256_JWT_ALG
-
-    jwt_alg = get_multikey_alg(pubkey_multibase)
-    assert jwt_alg == expected_jwt_alg
+@_each_multikey
+def test_get_multikey_alg(multikey: str, jwt_alg: str) -> None:
+    assert get_multikey_alg(multikey) == jwt_alg
 
 
 def test_get_multikey_alg_unsupported_key_type() -> None:
@@ -39,26 +43,13 @@ def test_get_multikey_alg_wrong_multibase() -> None:
         get_multikey_alg('uVGhlIEFUIFByb3RvY29sIFNESyBmb3IgUHl0aG9uIGJ5IE1hcnNoYWw')
 
 
-def test_multikey_p256_compress_decompress() -> None:
-    expected_pubkey_multibase = 'zDnaembgSGUhZULN2Caob4HLJPaxBh92N7rtH21TErzqf8HQo'
+@_each_multikey
+def test_multikey_compress_decompress(multikey: str, jwt_alg: str) -> None:
+    parsed = Multikey.from_str(multikey)
 
-    multikey = Multikey.from_str(expected_pubkey_multibase)
-    assert multikey.jwt_alg == P256_JWT_ALG
-
-    did_key = format_multikey(multikey.jwt_alg, multikey.key_bytes)
-    did_key2 = multikey.to_str()
-    assert did_key == expected_pubkey_multibase
-    assert did_key2 == expected_pubkey_multibase
-
-
-def test_multikey_secp256k1_compress_decompress() -> None:
-    expected_pubkey_multibase = 'zQ3shc6V2kvUxn7hNmPy9JMToKT7u2NH27SnKNxGL1GcBcS4j'
-
-    multikey = Multikey.from_str(expected_pubkey_multibase)
-    assert multikey.jwt_alg == SECP256K1_JWT_ALG
-
-    did_key = format_multikey(multikey.jwt_alg, multikey.key_bytes)
-    assert did_key == expected_pubkey_multibase
+    assert parsed.jwt_alg == jwt_alg
+    assert parsed.to_str() == multikey
+    assert format_multikey(parsed.jwt_alg, parsed.key_bytes) == multikey
 
 
 def test_parse_multikey_unsupported_key_type() -> None:
@@ -71,31 +62,53 @@ def test_parse_multikey_alg_wrong_multibase() -> None:
         Multikey.from_str('uVGhlIEFUIFByb3RvY29sIFNESyBmb3IgUHl0aG9uIGJ5IE1hcnNoYWw')
 
 
-def test_get_did_key_with_secp256k1() -> None:
-    key_type = 'EcdsaSecp256k1VerificationKey2019'
-    pubkey_multibase = 'zQYEBzXeuTM9UR3rfvNag6L3RNAs5pQZyYPsomTsgQhsxLdEgCrPTLgFna8yqCnxPpNT7DBk6Ym3dgPKNu86vt9GR'
-    expected_did_key = 'did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF'
+@pytest.mark.parametrize(
+    ('key_type', 'key', 'did_key'),
+    [
+        (
+            'EcdsaSecp256r1VerificationKey2019',
+            'zxdM8dSstjrpZaRUwBmDvjGXweKuEMVN95A9oJBFjkWMh',
+            'did:key:zDnaembgSGUhZULN2Caob4HLJPaxBh92N7rtH21TErzqf8HQo',
+        ),
+        (
+            'EcdsaSecp256k1VerificationKey2019',
+            'zQYEBzXeuTM9UR3rfvNag6L3RNAs5pQZyYPsomTsgQhsxLdEgCrPTLgFna8yqCnxPpNT7DBk6Ym3dgPKNu86vt9GR',
+            'did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF',
+        ),
+        (
+            'Multikey',
+            'zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF',
+            'did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF',
+        ),
+    ],
+    ids=['p256', 'secp256k1', 'multikey'],
+)
+def test_get_did_key(key_type: str, key: str, did_key: str) -> None:
+    assert get_did_key(key_type, key) == did_key
 
-    did_key = get_did_key(key_type, pubkey_multibase)
-    assert did_key == expected_did_key
+
+@pytest.mark.parametrize('key_type', ['EcdsaSecp256r1VerificationKey2019', 'EcdsaSecp256k1VerificationKey2019'])
+@pytest.mark.parametrize('key', ['', 'z', '!', 'z0OIl', 'zzz', 'f04' + 'ff' * 64])
+def test_get_did_key_malformed_key(key_type: str, key: str) -> None:
+    with pytest.raises(MalformedPublicKeyError):
+        get_did_key(key_type, key)
 
 
-def test_get_did_key_with_p256() -> None:
-    key_type = 'EcdsaSecp256r1VerificationKey2019'
-    pubkey_multibase = 'zxdM8dSstjrpZaRUwBmDvjGXweKuEMVN95A9oJBFjkWMh'
-    expected_did_key = 'did:key:zDnaembgSGUhZULN2Caob4HLJPaxBh92N7rtH21TErzqf8HQo'
-
-    did_key = get_did_key(key_type, pubkey_multibase)
-    assert did_key == expected_did_key
+def _fail_to_decode(data: str) -> bytes:
+    pytest.fail('decoded')
 
 
-def test_get_did_key_with_multikey() -> None:
-    key_type = 'Multikey'
-    pubkey_multibase = 'zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF'
-    expected_did_key = 'did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF'
+@pytest.mark.parametrize('key_type', ['EcdsaSecp256r1VerificationKey2019', 'Multikey'])
+def test_get_did_key_does_not_decode_oversized_key(monkeypatch: pytest.MonkeyPatch, key_type: str) -> None:
+    monkeypatch.setattr(did_module, 'multibase_to_bytes', _fail_to_decode)
 
-    did_key = get_did_key(key_type, pubkey_multibase)
-    assert did_key == expected_did_key
+    with pytest.raises(MalformedPublicKeyError):
+        get_did_key(key_type, 'z' + '2' * 1024)
+
+
+def test_malformed_key_error_is_did_key_error_and_value_error() -> None:
+    assert issubclass(MalformedPublicKeyError, DidKeyError)
+    assert issubclass(MalformedPublicKeyError, ValueError)
 
 
 def test_format_did_key_unsupported_key_type() -> None:
@@ -103,21 +116,39 @@ def test_format_did_key_unsupported_key_type() -> None:
         format_did_key('blabla', b'')
 
 
-def test_private_key_to_did_key() -> None:
-    # the public key of the private value 3
-    expected_key_bytes = bytes.fromhex(
-        '045ecbe4d1a6330a44c8f7ef951d4bf165e6c6b721efada985fb41661bc6e7fd6c'
-        '8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032'
-    )
+@pytest.mark.parametrize(
+    ('curve', 'jwt_alg', 'public_key_of_3'),
+    [
+        (
+            ec.SECP256R1(),
+            P256_JWT_ALG,
+            (
+                '045ecbe4d1a6330a44c8f7ef951d4bf165e6c6b721efada985fb41661bc6e7fd6c'
+                '8734640c4998ff7e374b06ce1a64a2ecd82ab036384fb83d9a79b127a27d5032'
+            ),
+        ),
+        (
+            ec.SECP256K1(),
+            SECP256K1_JWT_ALG,
+            (
+                '04f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9'
+                '388f7b0f632de8140fe337e62a37f3566500a99934c2231b6cb9fd7584b8e672'
+            ),
+        ),
+    ],
+    ids=['p256', 'secp256k1'],
+)
+def test_private_key_to_did_key(curve: ec.EllipticCurve, jwt_alg: str, public_key_of_3: str) -> None:
+    key_bytes = bytes.fromhex(public_key_of_3)
 
-    did_key = private_key_to_did_key(ec.derive_private_key(3, ec.SECP256R1()))
-    assert did_key == format_did_key(P256_JWT_ALG, expected_key_bytes)
+    did_key = private_key_to_did_key(ec.derive_private_key(3, curve))
+    assert did_key == format_did_key(jwt_alg, key_bytes)
 
     multikey = parse_did_key(did_key)
-    assert multikey.jwt_alg == P256_JWT_ALG
-    assert multikey.key_bytes == expected_key_bytes
+    assert multikey.jwt_alg == jwt_alg
+    assert multikey.key_bytes == key_bytes
 
 
 def test_private_key_to_did_key_unsupported_key_type() -> None:
     with pytest.raises(UnsupportedKeyTypeError):
-        private_key_to_did_key(ec.generate_private_key(ec.SECP256K1()))
+        private_key_to_did_key(ec.generate_private_key(ec.SECP384R1()))

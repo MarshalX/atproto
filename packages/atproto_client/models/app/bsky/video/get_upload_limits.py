@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Response(base.ResponseModelBase):
@@ -18,3 +18,9 @@ class Response(base.ResponseModelBase):
     message: t.Optional[str] = None  #: Message.
     remaining_daily_bytes: t.Optional[int] = None  #: Remaining daily bytes.
     remaining_daily_videos: t.Optional[int] = None  #: Remaining daily videos.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.video._get_upload_limits import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

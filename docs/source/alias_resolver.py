@@ -1,3 +1,4 @@
+import re
 import types
 import typing as t
 
@@ -9,6 +10,7 @@ from docs.source.aliases_db import ALIASES_DB
 if t.TYPE_CHECKING:
     from docutils.nodes import Element, Node, TextElement
     from sphinx.application import Sphinx
+    from sphinx.domains.python import ObjectEntry
     from sphinx.environment import BuildEnvironment
 
 
@@ -162,6 +164,51 @@ def get_alias_from_db(alias: str) -> t.Optional[str]:
     return _get_renamed_module_alias(alias)
 
 
+# also after the package that re-exports the class, such as ``atproto.CAR.from_bytes``
+_BARE_NAME = re.compile(r'(?:atproto\w*\.)?([A-Z]\w*(?:\.\w+)?)')
+
+
+def find_by_bare_name(objects: t.Mapping[str, 'ObjectEntry'], name: str, module: t.Optional[str]) -> t.Optional[str]:
+    """Find the class, or the member of a class, that a docstring of another module names without its full path.
+
+    Args:
+        objects: Documented objects by path.
+        name: Name as written, such as ``XrpcServer`` or ``XrpcServer.wsgi``.
+        module: Module of the docstring. Its package decides between several objects of the same name.
+
+    Returns:
+        Path of the object, or :obj:`None` if there is no such object or the name is ambiguous.
+    """
+    match = _BARE_NAME.fullmatch(name)
+    if match is None:
+        return None
+
+    found = [
+        path
+        for path, entry in objects.items()
+        if path.endswith(f'.{match.group(1)}') and not entry.aliased and not path.startswith(_MODELS_MODULE_PREFIX)
+    ]
+    if len(found) > 1 and module:
+        package = module.split('.')[0]
+        found = [path for path in found if path.startswith(f'{package}.')]
+
+    return found[0] if len(found) == 1 else None
+
+
+def _resolve_bare_name(
+    app: 'Sphinx', env: 'BuildEnvironment', node: pending_xref, contnode: 'TextElement'
+) -> t.Optional['Element']:
+    if node.get('refdomain') != 'py':
+        return None
+
+    domain = env.domains.python_domain
+    path = find_by_bare_name(domain.objects, node['reftarget'], node.get('py:module'))
+    if path is None:
+        return None
+
+    return domain.resolve_xref(env, node['refdoc'], app.builder, 'obj', path, node, contnode)
+
+
 # annotate
 def resolve_intersphinx_aliases(
     app: 'Sphinx', env: 'BuildEnvironment', node: pending_xref, contnode: 'TextElement'
@@ -175,7 +222,7 @@ def resolve_intersphinx_aliases(
         node['reftarget'] = resolved_alias
         return missing_reference(app, env, node, contnode)
 
-    return None
+    return _resolve_bare_name(app, env, node, contnode)
 
 
 def resolve_internal_aliases(_: 'Sphinx', doctree: 'Node') -> None:

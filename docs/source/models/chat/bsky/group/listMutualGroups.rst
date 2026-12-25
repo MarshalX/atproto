@@ -7,3 +7,8 @@ Returns a page of group conversations that both the requester and the specified 
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.group.list_mutual_groups.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

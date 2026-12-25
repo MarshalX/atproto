@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -31,3 +31,9 @@ class ParamsDict(t.TypedDict):
         t.Optional[string_formats.Did]
     ]  #: Account to preview. Defaults to the authenticated account; another account requires an active moderator, triage, or admin credential.
     limit: te.NotRequired[t.Optional[int]]  #: Maximum number of actions to return.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.inbox._get_actioned_subject import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

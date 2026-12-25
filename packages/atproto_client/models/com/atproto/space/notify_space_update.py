@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -20,7 +21,9 @@ class Data(base.DataModelBase):
     """Input data model for :obj:`com.atproto.space.notifySpaceUpdate`."""
 
     space: string_formats.SpaceRef  #: Space.
-    token: str = Field(max_length=512)  #: The token the endpoint was registered with.
+    token: te.Annotated[
+        str, Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)
+    ]  #: The token the endpoint was registered with.
     update: unknown_union.OpenUnion[
         t.Union[
             'models.ComAtprotoSpaceDefs.RepoWrite',
@@ -60,3 +63,9 @@ class RegistrationExpired(base.ModelBase):
     py_type: t.Literal['com.atproto.space.notifySpaceUpdate#registrationExpired'] = Field(
         default='com.atproto.space.notifySpaceUpdate#registrationExpired', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._notify_space_update import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

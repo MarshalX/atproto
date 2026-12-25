@@ -17,6 +17,9 @@ _UTILS_EXPORTS = frozenset(
     }
 )
 
+# Names of a method module that only a server uses. They live in a module next to it.
+_SERVER_EXPORTS = frozenset({'ErrorName', 'Main', 'Message', 'ServerData', 'ServerParams'})
+
 _NOT_REBUILT_CLASSES = {
     'BaseModel',
     'ModelBase',
@@ -143,6 +146,29 @@ def make_lazy_accessors(
         return sorted(names)
 
     return __getattr__, __dir__
+
+
+def make_server_accessor(module_name: str) -> t.Callable[[str], t.Any]:
+    """Build ``__getattr__`` of a method module, which loads the definitions for servers on first access.
+
+    Args:
+        module_name: The generated module this accessor belongs to.
+    """
+    import importlib
+
+    def __getattr__(name: str) -> t.Any:
+        if name in _SERVER_EXPORTS:
+            package_name, _, own_name = module_name.rpartition('.')
+            server_module = importlib.import_module(f'{package_name}._{own_name}')
+            prepare_model_module(server_module)
+            if name in vars(server_module):
+                value: object = getattr(server_module, name)
+                setattr(importlib.import_module(module_name), name, value)
+                return value
+
+        raise AttributeError(f'module {module_name!r} has no attribute {name!r}')
+
+    return __getattr__
 
 
 def prepare_model_module(module: 'ModuleType', models_root: t.Optional['ModuleType'] = None) -> None:

@@ -1,0 +1,27 @@
+{
+  "lexicon": 1,
+  "id": "com.example.getGreeting",
+  "defs": {
+    "main": {
+      "type": "query",
+      "description": "Greet somebody.",
+      "parameters": {
+        "type": "params",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["text"],
+          "properties": {
+            "text": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

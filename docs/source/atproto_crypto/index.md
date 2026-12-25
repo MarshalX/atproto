@@ -2,7 +2,7 @@
 
 Signature verification and key parsing. This package exists so that a service can check that a request really came from the account that claims to have sent it: you resolve the issuer's signing key from its DID document, and verify the signature against it.
 
-You need it directly only when you are handling raw signatures. Verifying an inbound service-auth JWT, the common case, goes through [Server](../atproto_server/index.md), which uses this package underneath. See [Building a feed generator](../guides/feed-generator.md).
+You need it directly only when you are handling raw signatures. Verifying an inbound service-auth JWT, the common case, goes through [Authentication](../atproto_server/auth.md), which uses this package underneath. See [Building a feed generator](../guides/feed-generator.md).
 
 ## Verifying a signature
 
@@ -72,7 +72,7 @@ public_jwk = get_public_jwk(jwk)
 jwt = sign_jwt({'typ': 'JWT', 'kid': 'key-1'}, {'iss': 'did:web:example.com'}, load_private_jwk(jwk))
 ```
 
-Signatures are produced in the low-S form, so they verify with [verify_signature](#atproto_crypto.verify.verify_signature). secp256k1 keys remain verify-only.
+Signatures are produced in the low-S form, so they verify with [verify_signature](#atproto_crypto.verify.verify_signature). [sign_jwt](#atproto_crypto.jws.sign_jwt) picks `ES256` or `ES256K` from the curve of the key, so it signs with secp256k1 keys too. The JWK helpers support P-256 only.
 
 ## Set hash and key agreement
 

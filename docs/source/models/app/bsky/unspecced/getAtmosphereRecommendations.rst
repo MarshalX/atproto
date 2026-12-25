@@ -7,3 +7,8 @@ Get dedicated Atmosphere recommendations of a single kind in recommendation orde
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_atmosphere_recommendations.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

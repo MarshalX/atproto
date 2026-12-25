@@ -25,6 +25,7 @@ _DID_WEB_PREFIX: t.Final = 'did:web:'
 _HOSTNAME: t.Final = re.compile(r'[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+')
 # did:web of a development server: a host without dots, or a port
 _DEVELOPMENT_HOSTNAME: t.Final = re.compile(r'[a-z0-9.-]+(%3A[0-9]{1,5})?', re.IGNORECASE)
+_PRIVATE_HOSTNAME: t.Final = re.compile(r'[a-z0-9.-]+')
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,14 @@ def _normalize_handle(handle: str) -> str:
     return handle.lstrip('@').lower()
 
 
-def ensure_safe_identifier(identifier: str, allow_http: bool) -> None:
+def _get_did_web_pattern(allow_http: bool, allow_private_network: bool) -> 're.Pattern[str]':
+    if allow_http:
+        return _DEVELOPMENT_HOSTNAME
+
+    return _PRIVATE_HOSTNAME if allow_private_network else _HOSTNAME
+
+
+def ensure_safe_identifier(identifier: str, allow_http: bool, allow_private_network: bool = False) -> None:
     """Ensure that resolving a handle or a DID only requests URLs the request policy allows.
 
     The identity resolver requests ``https://<handle>/`` and, for ``did:web``, ``https://<host>/``,
@@ -85,18 +93,18 @@ def ensure_safe_identifier(identifier: str, allow_http: bool) -> None:
 
     if identifier.startswith('did:'):
         host = identifier[len(_DID_WEB_PREFIX) :] if identifier.startswith(_DID_WEB_PREFIX) else ''
-        pattern = _DEVELOPMENT_HOSTNAME if allow_http else _HOSTNAME
-        if not pattern.fullmatch(host):
+        if not _get_did_web_pattern(allow_http, allow_private_network).fullmatch(host):
             raise OAuthResolverError(f'Not a supported DID: {identifier!r}')
 
-        ensure_safe_url(f'https://{host.replace("%3A", ":").replace("%3a", ":")}', allow_http)
+        address = host.replace('%3A', ':').replace('%3a', ':')
+        ensure_safe_url(f'https://{address}', allow_http, allow_private_network)
         return
 
     handle = _normalize_handle(identifier)
     if not _HOSTNAME.fullmatch(handle):
         raise OAuthResolverError(f'Not a handle or a DID: {identifier!r}')
 
-    ensure_safe_url(f'https://{handle}', allow_http)
+    ensure_safe_url(f'https://{handle}', allow_http, allow_private_network)
 
 
 def _get_identity(identifier: str, did: str, handle: t.Optional[str], pds: t.Optional[str]) -> ResolvedIdentity:
@@ -130,10 +138,17 @@ def _decode_metadata(response: HttpResponse, url: str) -> t.Any:
 
 
 class _OAuthResolverBase:
-    def __init__(self, id_resolver: t.Any, http: t.Union[HttpClient, AsyncHttpClient], allow_http: bool) -> None:
+    def __init__(
+        self,
+        id_resolver: t.Any,
+        http: t.Union[HttpClient, AsyncHttpClient],
+        allow_http: bool,
+        allow_private_network: bool,
+    ) -> None:
         self._id_resolver = id_resolver
         self._http = http
         self._allow_http = allow_http
+        self._allow_private_network = allow_private_network
         self._issuers: MemoryStore[str] = MemoryStore(ttl=_CACHE_TTL, max_size=_CACHE_MAX_SIZE)
         self._servers: MemoryStore[AuthServerMetadata] = MemoryStore(ttl=_CACHE_TTL, max_size=_CACHE_MAX_SIZE)
 
@@ -161,7 +176,7 @@ class _OAuthResolverBase:
             raise
 
     def _resolve_identity_flow(self, identifier: str, no_cache: bool) -> Flow[ResolvedIdentity]:
-        ensure_safe_identifier(identifier, self._allow_http)
+        ensure_safe_identifier(identifier, self._allow_http, self._allow_private_network)
 
         try:
             did = identifier
@@ -172,7 +187,7 @@ class _OAuthResolverBase:
                     raise OAuthResolverError(f'Handle {identifier!r} does not resolve to a DID')
 
                 did = resolved
-                ensure_safe_identifier(did, self._allow_http)
+                ensure_safe_identifier(did, self._allow_http, self._allow_private_network)
 
             data = yield call(self._id_resolver.did.resolve_atproto_data, did, no_cache)
         except OAuthError:
@@ -190,7 +205,7 @@ class _OAuthResolverBase:
             url = f'{origin}{_PROTECTED_RESOURCE_PATH}'
             response: HttpResponse = yield call(self._http.request, 'GET', url, headers=_HEADERS)
             issuer = get_issuer_from_protected_resource_metadata(
-                _decode_metadata(response, url), origin, self._allow_http
+                _decode_metadata(response, url), origin, self._allow_http, self._allow_private_network
             )
             self._issuers.set(origin, issuer)
 
@@ -205,7 +220,9 @@ class _OAuthResolverBase:
         if server is None:
             url = f'{issuer}{_AUTH_SERVER_PATH}'
             response: HttpResponse = yield call(self._http.request, 'GET', url, headers=_HEADERS)
-            server = AuthServerMetadata.from_dict(_decode_metadata(response, url), issuer, self._allow_http)
+            server = AuthServerMetadata.from_dict(
+                _decode_metadata(response, url), issuer, self._allow_http, self._allow_private_network
+            )
             self._servers.set(issuer, server)
 
         return server
@@ -218,10 +235,18 @@ class OAuthResolver(_OAuthResolverBase):
         id_resolver: Identity resolver.
         http: Client for requests to the PDS and the authorization server.
         allow_http: Accept ``http`` URLs. For development environments.
+        allow_private_network: Also accept hosts of a private network.
     """
 
-    def __init__(self, id_resolver: 'IdResolver', http: HttpClient, allow_http: bool = False) -> None:
-        super().__init__(id_resolver, http, allow_http)
+    def __init__(
+        self,
+        id_resolver: 'IdResolver',
+        http: HttpClient,
+        allow_http: bool = False,
+        *,
+        allow_private_network: bool = False,
+    ) -> None:
+        super().__init__(id_resolver, http, allow_http, allow_private_network)
 
     def resolve(self, identifier: str) -> ResolvedServer:
         """Resolve the authorization server of a handle, a DID, a PDS URL or an entryway URL.
@@ -269,10 +294,18 @@ class AsyncOAuthResolver(_OAuthResolverBase):
         id_resolver: Identity resolver.
         http: Client for requests to the PDS and the authorization server.
         allow_http: Accept ``http`` URLs. For development environments.
+        allow_private_network: Also accept hosts of a private network.
     """
 
-    def __init__(self, id_resolver: 'AsyncIdResolver', http: AsyncHttpClient, allow_http: bool = False) -> None:
-        super().__init__(id_resolver, http, allow_http)
+    def __init__(
+        self,
+        id_resolver: 'AsyncIdResolver',
+        http: AsyncHttpClient,
+        allow_http: bool = False,
+        *,
+        allow_private_network: bool = False,
+    ) -> None:
+        super().__init__(id_resolver, http, allow_http, allow_private_network)
 
     async def resolve(self, identifier: str) -> ResolvedServer:
         """Resolve the authorization server of a handle, a DID, a PDS URL or an entryway URL.

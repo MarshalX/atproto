@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -18,3 +18,9 @@ class Data(base.DataModelBase):
 
 class DataDict(t.TypedDict):
     hostname: str  #: Hostname of the current service (usually a PDS) that is notifying of update.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.sync._notify_of_update import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

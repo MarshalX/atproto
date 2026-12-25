@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -23,9 +23,9 @@ class Data(base.DataModelBase):
     uris: t.List[string_formats.AtUri] = Field(
         max_length=100
     )  #: Array of verification record uris to revoke. The AT-URI of the verification record to revoke.
-    revoke_reason: te.Annotated[t.Optional[str], Field(max_length=1000)] = (
-        None  #: Reason for revoking the verification. This is optional and can be omitted if not needed.
-    )
+    revoke_reason: te.Annotated[
+        t.Optional[str], Field(max_length=1000), strict_lexicon.StringLength(max_bytes=1000)
+    ] = None  #: Reason for revoking the verification. This is optional and can be omitted if not needed.
 
 
 class DataDict(t.TypedDict):
@@ -55,3 +55,9 @@ class RevokeError(base.ModelBase):
     py_type: t.Literal['tools.ozone.verification.revokeVerifications#revokeError'] = Field(
         default='tools.ozone.verification.revokeVerifications#revokeError', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.verification._revoke_verifications import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

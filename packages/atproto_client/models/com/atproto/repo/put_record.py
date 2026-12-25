@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -24,9 +24,11 @@ class Data(base.DataModelBase):
     collection: string_formats.Nsid  #: The NSID of the record collection.
     record: 'UnknownInputType'  #: The record to write.
     repo: string_formats.AtIdentifier  #: The handle or DID of the repo (aka, current account).
-    rkey: string_formats.RecordKey = Field(max_length=512)  #: The Record Key.
+    rkey: te.Annotated[
+        string_formats.RecordKey, Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)
+    ]  #: The Record Key.
     swap_commit: t.Optional[string_formats.Cid] = None  #: Compare and swap with the previous commit by CID.
-    swap_record: t.Optional[string_formats.Cid] = (
+    swap_record: te.Annotated[t.Optional[string_formats.Cid], strict_lexicon.Nullable()] = (
         None  #: Compare and swap with the previous record by CID. WARNING: nullable and optional field; may cause problems with golang implementation.
     )
     validate_: t.Optional[bool] = (
@@ -55,3 +57,9 @@ class Response(base.ResponseModelBase):
     uri: string_formats.AtUri  #: Uri.
     commit: t.Optional['models.ComAtprotoRepoDefs.CommitMeta'] = None  #: Commit.
     validation_status: t.Optional[t.Union[t.Literal['valid', 'unknown'], str]] = None  #: Validation status.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.repo._put_record import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import bytes_type, string_formats
+from atproto_client.models import bytes_type, models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_core.cid import CIDType
@@ -35,7 +35,9 @@ class Commit(base.ModelBase):
     blobs: t.List[
         'CIDType'
     ]  #: Blobs. DEPRECATED -- will soon always be empty. List of new blobs (by CID) referenced by records in this commit.
-    blocks: bytes_type.BytesType  #: CAR file containing relevant blocks, as a diff since the previous repo state. The commit must be included as a block, and the commit block CID must be the first entry in the CAR header 'roots' list.
+    blocks: te.Annotated[
+        bytes_type.BytesType, strict_lexicon.BytesLength(max_length=2000000)
+    ]  #: CAR file containing relevant blocks, as a diff since the previous repo state. The commit must be included as a block, and the commit block CID must be the first entry in the CAR header 'roots' list.
     commit: 'CIDType'  #: Repo commit object CID.
     ops: t.List['models.ComAtprotoSyncSubscribeRepos.RepoOp'] = Field(
         max_length=200
@@ -51,7 +53,9 @@ class Commit(base.ModelBase):
     prev_data: t.Optional['CIDType'] = (
         None  #: The root CID of the MST tree for the previous commit from this repo (indicated by the 'since' revision field in this message). Corresponds to the 'data' field in the repo commit object. NOTE: this field is effectively required for the 'inductive' version of firehose.
     )
-    since: t.Optional[string_formats.Tid] = None  #: The rev of the last emitted commit from this repo (if any).
+    since: te.Annotated[t.Optional[string_formats.Tid], strict_lexicon.Nullable(required=True)] = (
+        None  #: The rev of the last emitted commit from this repo (if any).
+    )
 
     py_type: t.Literal['com.atproto.sync.subscribeRepos#commit'] = Field(
         default='com.atproto.sync.subscribeRepos#commit', alias='$type', frozen=True
@@ -61,7 +65,9 @@ class Commit(base.ModelBase):
 class Sync(base.ModelBase):
     """Definition model for :obj:`com.atproto.sync.subscribeRepos`. Updates the repo to a new state, without necessarily including that state on the firehose. Used to recover from broken commit streams, data loss incidents, or in situations where upstream host does not know recent state of the repository."""
 
-    blocks: bytes_type.BytesType  #: CAR file containing the commit, as a block. The CAR header must include the commit block CID as the first 'root'.
+    blocks: te.Annotated[
+        bytes_type.BytesType, strict_lexicon.BytesLength(max_length=10000)
+    ]  #: CAR file containing the commit, as a block. The CAR header must include the commit block CID as the first 'root'.
     did: string_formats.Did  #: The account this repo event corresponds to. Must match that in the commit object.
     rev: str  #: The rev of the commit. This value must match that in the commit object.
     seq: int  #: The stream sequence number of this message.
@@ -121,7 +127,9 @@ class RepoOp(base.ModelBase):
 
     action: t.Union[t.Literal['create', 'update', 'delete'], str]  #: Action.
     path: str  #: Path.
-    cid: t.Optional['CIDType'] = None  #: For creates and updates, the new record CID. For deletions, null.
+    cid: te.Annotated[t.Optional['CIDType'], strict_lexicon.Nullable(required=True)] = (
+        None  #: For creates and updates, the new record CID. For deletions, null.
+    )
     prev: t.Optional['CIDType'] = (
         None  #: For updates and deletes, the previous record CID (required for inductive firehose). For creations, field should not be defined.
     )
@@ -129,3 +137,9 @@ class RepoOp(base.ModelBase):
     py_type: t.Literal['com.atproto.sync.subscribeRepos#repoOp'] = Field(
         default='com.atproto.sync.subscribeRepos#repoOp', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.sync._subscribe_repos import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

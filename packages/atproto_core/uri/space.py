@@ -7,8 +7,8 @@ from atproto_core.nsid import validate_nsid
 
 SPACE_URI_PREFIX: t.Final = 'at:space/'
 
+MAX_DID_LENGTH: t.Final = 2048
 _MAX_URI_LEN: t.Final = 8192
-_MAX_DID_LEN: t.Final = 2048
 
 # ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/syntax/src/aturi_validation.ts
 _SPACE_URI_REGEX: t.Final = re.compile(
@@ -23,7 +23,7 @@ _RECORD_KEY_FORBIDDEN: t.Final = frozenset({'.', '..'})
 
 
 def is_did(value: str) -> bool:
-    return len(value) <= _MAX_DID_LEN and _DID_REGEX.fullmatch(value) is not None
+    return len(value) <= MAX_DID_LENGTH and _DID_REGEX.fullmatch(value) is not None
 
 
 def _is_nsid(value: str) -> bool:

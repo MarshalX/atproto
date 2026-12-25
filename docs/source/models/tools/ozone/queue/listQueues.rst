@@ -7,3 +7,8 @@ List all configured moderation queues with statistics.
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.queue.list_queues.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

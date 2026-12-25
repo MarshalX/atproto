@@ -5,7 +5,17 @@
 #######################################################################
 
 
+import typing as t
+
 import typing_extensions as te
+
+from atproto_client.models import models_loader
 
 #: Response raw data type.
 Response: te.TypeAlias = bytes
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.actor._export_account_data import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

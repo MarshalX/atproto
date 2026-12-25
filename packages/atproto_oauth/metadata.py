@@ -8,7 +8,7 @@ from atproto_oauth.dpop import DPOP_ALG
 from atproto_oauth.exceptions import OAuthResolverError, UnsupportedAuthServerError
 from atproto_oauth.keys import CLIENT_ASSERTION_ALG, Keyset
 from atproto_oauth.models import AUTH_METHOD_NONE, AUTH_METHOD_PRIVATE_KEY_JWT
-from atproto_oauth.security import get_origin
+from atproto_oauth.security import get_origin, is_safe_url
 
 ClientMetadata = t.Dict[str, t.Any]
 
@@ -25,6 +25,7 @@ _LOOPBACK_HOSTS: t.Final = frozenset({'localhost', '127.0.0.1', '[::1]'})
 # what a URL parser leaves untouched, so that the value is its own canonical form
 _CANONICAL_PATH: t.Final = re.compile(r"(?:/(?:[A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})*)+")
 _CANONICAL_QUERY: t.Final = re.compile(r"(?:[A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*")
+_URL_CHARACTERS: t.Final = re.compile(r'[!-\[\]-~]+')
 _DOT_SEGMENT: t.Final = re.compile(r'/(?:\.|%2e){1,2}(?=/|$)', re.IGNORECASE)
 # scope-token of RFC 6749: printable ASCII without the double quote and the backslash
 _SCOPE: t.Final = re.compile(r'[\x21\x23-\x5B\x5D-\x7E]+(?: [\x21\x23-\x5B\x5D-\x7E]+)*')
@@ -43,7 +44,7 @@ def _is_public_domain(hostname: str) -> bool:
     return bool(_DOMAIN.fullmatch(hostname)) and not hostname.endswith('.local') and not _is_ip(hostname)
 
 
-def _is_origin(url: t.Any, allow_http: bool) -> bool:
+def _is_origin(url: t.Any, allow_http: bool, allow_private_network: bool = False) -> bool:
     """Tell whether a value is the origin of a server, written the way a URL parser would write it."""
     if not isinstance(url, str):
         return False
@@ -60,6 +61,9 @@ def _is_origin(url: t.Any, allow_http: bool) -> bool:
     if allow_http:
         return parts.scheme in {'https', 'http'}
 
+    if allow_private_network:
+        return is_safe_url(url, allow_private_network=True)
+
     hostname = parts.hostname or ''
     if parts.scheme != 'https' or hostname == 'localhost':
         return False
@@ -71,7 +75,7 @@ def _is_origin(url: t.Any, allow_http: bool) -> bool:
 
 
 def _is_endpoint(url: t.Any, allow_http: bool) -> bool:
-    if not isinstance(url, str):
+    if not isinstance(url, str) or not _URL_CHARACTERS.fullmatch(url):
         return False
 
     try:
@@ -109,13 +113,16 @@ class AuthServerMetadata:
     raw: t.Dict[str, t.Any] = field(default_factory=dict, repr=False, compare=False)
 
     @classmethod
-    def from_dict(cls, data: t.Any, issuer: str, allow_http: bool = False) -> 'AuthServerMetadata':
+    def from_dict(
+        cls, data: t.Any, issuer: str, allow_http: bool = False, allow_private_network: bool = False
+    ) -> 'AuthServerMetadata':
         """Validate a metadata document.
 
         Args:
             data: Decoded metadata document.
             issuer: Issuer the document was requested for.
             allow_http: Accept ``http`` URLs. For development environments.
+            allow_private_network: Also accept hosts of a private network.
 
         Raises:
             :class:`atproto_oauth.exceptions.UnsupportedAuthServerError`: The server can not be used.
@@ -124,7 +131,9 @@ class AuthServerMetadata:
             raise UnsupportedAuthServerError('Authorization server metadata is not a JSON object')
 
         metadata = t.cast('t.Dict[str, t.Any]', data)
-        for requirement, satisfied in _get_auth_server_requirements(metadata, issuer, allow_http):
+        for requirement, satisfied in _get_auth_server_requirements(
+            metadata, issuer, allow_http, allow_private_network
+        ):
             if not satisfied:
                 raise UnsupportedAuthServerError(f'Authorization server {issuer!r}: {requirement}')
 
@@ -146,7 +155,7 @@ class AuthServerMetadata:
 
 
 def _get_auth_server_requirements(
-    data: t.Mapping[str, t.Any], issuer: str, allow_http: bool
+    data: t.Mapping[str, t.Any], issuer: str, allow_http: bool, allow_private_network: bool
 ) -> t.List[t.Tuple[str, bool]]:
     auth_methods = _string_list(data, 'token_endpoint_auth_methods_supported')
     auth_algs = _string_list(data, 'token_endpoint_auth_signing_alg_values_supported')
@@ -154,7 +163,7 @@ def _get_auth_server_requirements(
     revocation_endpoint = data.get('revocation_endpoint')
 
     return [
-        ('"issuer" must be an origin', _is_origin(data.get('issuer'), allow_http)),
+        ('"issuer" must be an origin', _is_origin(data.get('issuer'), allow_http, allow_private_network)),
         ('"issuer" must match the requested issuer', data.get('issuer') == issuer),
         ('"authorization_endpoint" is required', _is_endpoint(data.get('authorization_endpoint'), allow_http)),
         ('"token_endpoint" is required', _is_endpoint(data.get('token_endpoint'), allow_http)),
@@ -207,13 +216,16 @@ def _get_auth_server_requirements(
     ]
 
 
-def get_issuer_from_protected_resource_metadata(data: t.Any, origin: str, allow_http: bool = False) -> str:
+def get_issuer_from_protected_resource_metadata(
+    data: t.Any, origin: str, allow_http: bool = False, allow_private_network: bool = False
+) -> str:
     """Validate protected resource metadata of a PDS and return the issuer of its authorization server.
 
     Args:
         data: Decoded metadata document.
         origin: Origin of the PDS the document was requested from.
         allow_http: Accept ``http`` URLs. For development environments.
+        allow_private_network: Also accept hosts of a private network.
 
     Raises:
         :class:`atproto_oauth.exceptions.OAuthResolverError`: The document is invalid.
@@ -229,7 +241,7 @@ def get_issuer_from_protected_resource_metadata(data: t.Any, origin: str, allow_
         raise OAuthResolverError(f'{origin!r} must declare exactly one authorization server')
 
     issuer: t.Any = servers[0]
-    if not isinstance(issuer, str) or not _is_origin(issuer, allow_http):
+    if not isinstance(issuer, str) or not _is_origin(issuer, allow_http, allow_private_network):
         raise OAuthResolverError(f'Authorization server of {origin!r} is not an origin: {issuer!r}')
 
     return issuer

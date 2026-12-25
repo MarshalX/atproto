@@ -1,3 +1,7 @@
+import asyncio
+import base64
+import json
+import time
 import typing as t
 
 import httpx
@@ -6,7 +10,7 @@ from atproto_client import Session, SessionEvent
 from atproto_client.client.async_client import AsyncClient
 from atproto_client.client.client import Client
 from atproto_client.client.methods_mixin.headers import _ATPROTO_ACCEPT_LABELERS_HEADER, _ATPROTO_PROXY_HEADER
-from atproto_client.request import Request
+from atproto_client.request import AsyncRequest, Request
 
 
 def test_client_with_bsky_chat_proxy() -> None:
@@ -157,3 +161,33 @@ def test_client_clone_of_subclass_with_fixed_init_signature() -> None:
     assert cloned_client._session is session
     assert len(cloned_client.request._additional_header_sources) == 1
     assert cloned_client.request.get_headers()['Authorization'] == 'Bearer access'
+
+
+def _build_token(lifetime: int) -> str:
+    parts = ({'alg': 'none'}, {'exp': int(time.time()) + lifetime})
+    encoded = [base64.urlsafe_b64encode(json.dumps(part).encode()).decode().rstrip('=') for part in parts]
+    return '.'.join([*encoded, 'c2ln'])
+
+
+def test_async_client_made_without_a_loop_refreshes_once() -> None:
+    paths: t.List[str] = []
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path.rpartition('.')[2])
+        await asyncio.sleep(0.01)
+        tokens = {'accessJwt': _build_token(3600), 'refreshJwt': 'new', 'did': 'did:plc:test', 'handle': 'a.test'}
+        return httpx.Response(200, json=tokens)
+
+    async def nothing() -> None: ...
+
+    # leaves the thread without a current event loop
+    asyncio.run(nothing())
+    client = AsyncClient(request=AsyncRequest(transport=httpx.MockTransport(handle)))
+    session = Session(handle='a.test', did='did:plc:test', access_jwt=_build_token(-60), refresh_jwt='old')
+    client._session_dispatcher.set_session(session)
+
+    async def request_all() -> None:
+        await asyncio.gather(*[client.invoke_query('com.example.get') for _ in range(20)])
+
+    asyncio.run(request_all())
+    assert paths == ['refreshSession', *['get'] * 20]

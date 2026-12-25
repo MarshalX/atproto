@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -82,3 +82,9 @@ class ReportTypeBreakdown(base.ModelBase):
     py_type: t.Literal['tools.ozone.report.getStatGroupDetails#reportTypeBreakdown'] = Field(
         default='tools.ozone.report.getStatGroupDetails#reportTypeBreakdown', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.report._get_stat_group_details import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

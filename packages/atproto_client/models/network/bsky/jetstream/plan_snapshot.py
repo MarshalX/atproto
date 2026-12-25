@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -69,9 +69,9 @@ class Response(base.ResponseModelBase):
 class Segment(base.ModelBase):
     """Definition model for :obj:`network.bsky.jetstream.planSnapshot`."""
 
-    checksum: str = Field(
-        min_length=16, max_length=16
-    )  #: The segment's xxh3 metadata checksum, encoded as 16 hexadecimal characters.
+    checksum: te.Annotated[
+        str, Field(min_length=16, max_length=16), strict_lexicon.StringLength(min_bytes=16, max_bytes=16)
+    ]  #: The segment's xxh3 metadata checksum, encoded as 16 hexadecimal characters.
     index: int = Field(ge=0)  #: Zero-based segment index.
     max_seq: int = Field(ge=0)  #: Max seq.
     min_seq: int = Field(ge=0)  #: Min seq.
@@ -110,3 +110,9 @@ class Stats(base.ModelBase):
     py_type: t.Literal['network.bsky.jetstream.planSnapshot#stats'] = Field(
         default='network.bsky.jetstream.planSnapshot#stats', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.network.bsky.jetstream._plan_snapshot import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -20,3 +20,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     password: str  #: Password.
     token: str  #: Token.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._reset_password import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -63,7 +63,9 @@ class ReportView(base.ModelBase):
     account_status: t.Optional['models.ToolsOzoneInboxGetReport.AccountStatus'] = (
         None  #: Current status of the reported account or record owner, independent of the report's resolution.
     )
-    reason: te.Annotated[t.Optional[str], Field(max_length=20000)] = None  #: Reason.
+    reason: te.Annotated[
+        t.Optional[str], Field(max_length=20000), strict_lexicon.StringLength(max_bytes=20000, max_graphemes=2000)
+    ] = None  #: Reason.
     record: t.Optional['UnknownType'] = (
         None  #: Raw record JSON for the subject, when the subject is a record and the record is available.
     )
@@ -115,3 +117,9 @@ class ResolutionView(base.ModelBase):
     py_type: t.Literal['tools.ozone.inbox.getReport#resolutionView'] = Field(
         default='tools.ozone.inbox.getReport#resolutionView', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.inbox._get_report import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

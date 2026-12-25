@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -20,3 +20,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     did: string_formats.Did  #: Did.
     handle: string_formats.Handle  #: Handle.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.admin._update_account_handle import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

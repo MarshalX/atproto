@@ -72,6 +72,28 @@ if __name__ == '__main__':
 ```
 </details>
 
+<details>
+  <summary>Code snippet of a server</summary>
+
+```python
+from atproto import models
+from atproto_server import Context, XrpcServer
+
+server = XrpcServer()
+
+
+@server.query(models.ComAtprotoIdentityResolveHandle)
+def resolve_handle(
+    params: models.ComAtprotoIdentityResolveHandle.ServerParams, ctx: Context
+) -> models.ComAtprotoIdentityResolveHandle.Response:
+    return models.ComAtprotoIdentityResolveHandle.Response(did='did:plc:abc')
+
+
+if __name__ == '__main__':
+    server.run(port=8000)  # for development, needs waitress or werkzeug
+```
+</details>
+
 ### Installing
 
 ```bash
@@ -79,6 +101,13 @@ pip install atproto
 ```
 
 Python 3.9 or higher.
+
+Optional extras:
+
+| Extra   | Install                        | What for                                                                 |
+| ------- | ------------------------------ | ------------------------------------------------------------------------ |
+| `redis` | `pip install "atproto[redis]"` | OAuth sessions, rate limits and state of repositories in Redis.          |
+| `zstd`  | `pip install "atproto[zstd]"`  | Faster Jetstream on Python 3.14+. Older versions have it already.        |
 
 ### What you get
 
@@ -89,6 +118,9 @@ This SDK attempts to implement everything that ATProto provides. There is suppor
 - **A high-level client** for common tasks, with the complete XRPC surface underneath it.
 - **OAuth and app passwords**, with PAR, PKCE, DPoP and token refresh handled for you.
 - **Real-time streaming** over the Firehose or Jetstream, including archive backfill.
+- **Servers for any lexicon**, sync and async: typed handlers, authentication, rate limits, and ready-made routers for feed generators and labelers. They run on their own, or inside of Flask, Django, FastAPI and other frameworks, which are optional and not installed with the SDK.
+- **Indexers** that call your functions for the records of the network, with verified events and recovery from gaps.
+- **Tests without a network**: a client connected to your server, and a PDS in memory.
 - **Your own lexicons**, compiled into an importable package by `atp gen custom`.
 - **Third-party lexicons, ready to import**: `pip install atproto-lexicons` adds typed models and client methods for the services of the Atmosphere. Search them at [lex.atproto.blue](https://lex.atproto.blue).
 
@@ -103,12 +135,16 @@ The documentation is live at [atproto.blue](https://atproto.blue/).
 | 💡 [Examples](https://atproto.blue/en/latest/examples/)                                                                        | Every runnable example, inlined                    |
 | 🧩 [Custom lexicons](https://atproto.blue/en/latest/cli/custom-lexicons/)                                                      | Generate models and clients from your own lexicons |
 | 🪐 [Atmosphere lexicons](https://lex.atproto.blue)                                                                             | Third-party lexicons, generated ahead of time      |
-| 🛠 [The `atp` CLI](https://atproto.blue/en/latest/cli/)                                                                        | The code generator's command line                  |
+| 🛠 [The `atp` CLI](https://atproto.blue/en/latest/cli/)                                                                        | Code generation, new services, and indexers        |
 | 🔐 [OAuth](https://atproto.blue/en/latest/guides/oauth/)                                                                       | Log users in without their password                |
 | 🔒 [Spaces](https://atproto.blue/en/latest/guides/spaces/)                                                                     | Permissioned data: private and group records       |
 | 💬 [Direct messages](https://atproto.blue/en/latest/guides/direct-messages/)                                                   | Chats, messages, and reactions                     |
 | 🔥 [Firehose](https://atproto.blue/en/latest/guides/firehose/) & [Jetstream](https://atproto.blue/en/latest/guides/jetstream/) | Data streaming from the whole network              |
 | 🌐 [Identity](https://atproto.blue/en/latest/guides/identity/)                                                                 | DID and handle resolvers                           |
+| 🔌 [Building a server](https://atproto.blue/en/latest/guides/server/)                                                          | Serve lexicon methods, alone or in a web framework |
+| 🗂 [Building an indexer](https://atproto.blue/en/latest/guides/indexer/)                                                       | Keep a database in step with the network           |
+| 🏷 [Building a labeler](https://atproto.blue/en/latest/guides/labelers/)                                                       | Sign and serve labels, receive reports             |
+| 🧪 [Testing](https://atproto.blue/en/latest/guides/testing/)                                                                   | Tests of bots and servers without a network        |
 | 📖 [Model reference](https://atproto.blue/en/latest/models/lexicons/)                                                          | Every lexicon on the network, as a Pydantic model  |
 | 🍿 [Feed generator](https://atproto.blue/en/latest/guides/feed-generator/)                                                     | Build a custom feed, end to end                    |
 
@@ -121,21 +157,24 @@ The SDK is built upon the following components:
 | Package                | Description                                                                 |
 | ---------------------- | --------------------------------------------------------------------------- |
 | `atproto`              | Import shortcuts to other packages.                                         |
-| `atproto_cli`          | CLI tool to generate code.                                                  |
+| `atproto_cli`          | CLI tool to generate code, start new services, and run indexers.            |
 | `atproto_client`       | XRPC Client, data models, and utils like rich text helper.                  |
 | `atproto_codegen`      | Code generator of models, clients, and namespaces.                          |
 | `atproto_core`         | Tools to work with NSID, AT URI Schemes, CID, CAR files, and DID Documents. |
 | `atproto_crypto`       | Crypto utils like multibase, signature verification, work with DID keys.    |
 | `atproto_firehose`     | Firehose (data streaming) client and models.                                |
 | `atproto_identity`     | Identity resolvers for DID, Handle, AT Protocol data, signing keys.         |
+| `atproto_indexer`      | Handlers for the records and accounts of the network.                       |
 | `atproto_jetstream`    | Jetstream v2 (data streaming) client and models.                            |
-| `atproto_lexicon`      | Lexicon parser.                                                             |
+| `atproto_lexicon`      | Lexicon parser, and validation of data against lexicons.                    |
 | `atproto_oauth`        | OAuth client with PAR, PKCE, DPoP, scopes and session storage.              |
-| `atproto_server`       | Server-side utils like JWT.                                                 |
+| `atproto_repo`         | Repositories: writes, signed commits, and verification of the firehose.     |
+| `atproto_server`       | XRPC servers, authentication of calls, feed generators, and labelers.       |
 | `atproto_space`        | Spaces (permissioned data) client, in beta.                                |
 | `atproto_subscription` | Websocket subscription runtime behind the streaming clients.                |
+| `atproto_testing`      | Tests of clients and servers without a network.                             |
 
-I highly recommend that you use the `atproto` package to import everything that you need. It contains shortcuts to all other packages.
+I highly recommend that you use the `atproto` package to import everything that you need. It contains shortcuts to most of the other packages. Import servers, indexers, repositories and testing tools from `atproto_server`, `atproto_indexer`, `atproto_repo` and `atproto_testing`.
 
 ### Getting help
 
@@ -151,6 +190,18 @@ The full change log is available in [CHANGES.md](https://github.com/MarshalX/atp
 ### Contributing
 
 Contributions of all sizes are welcome. The contribution guidelines will be presented later.
+
+Install the project with [Poetry](https://python-poetry.org/) and run the checks:
+```bash
+poetry install --with frameworks,typing
+poetry run pytest
+poetry run ruff check .
+poetry run ruff format --check .
+poetry run pyrefly check
+poetry run python tests/typing/check.py
+```
+
+The `frameworks` and `typing` groups are optional. Without `frameworks`, pytest skips the tests of the web frameworks, and `pyrefly check` reports missing imports. `tests/typing/check.py` is not a part of pytest. It runs mypy, pyright and pyrefly over the files in `tests/typing`: every checker must accept `*accepted.py` and report each marked line of `*rejected.py`. Pass names to run only some of them, for example `check.py mypy`. The `typing` group needs Python 3.12 or newer.
 
 ### License
 

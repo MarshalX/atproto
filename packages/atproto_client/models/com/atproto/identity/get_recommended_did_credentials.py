@@ -7,6 +7,8 @@
 
 import typing as t
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownType
 from atproto_client.models import base
@@ -21,3 +23,9 @@ class Response(base.ResponseModelBase):
     )
     services: t.Optional['UnknownType'] = None  #: Services.
     verification_methods: t.Optional['UnknownType'] = None  #: Verification methods.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.identity._get_recommended_did_credentials import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

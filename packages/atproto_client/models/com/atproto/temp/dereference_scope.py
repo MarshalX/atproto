@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Params(base.ParamsModelBase):
@@ -24,3 +24,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.temp.dereferenceScope`."""
 
     scope: str  #: The full oauth permission scope.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.temp._dereference_scope import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

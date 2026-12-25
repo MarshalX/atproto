@@ -7,3 +7,8 @@ Returns the matched contacts (contacts that were mutually imported). Excludes di
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.contact.get_matches.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

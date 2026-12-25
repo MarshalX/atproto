@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -77,9 +77,17 @@ class ReportView(base.ModelBase):
     last_action_taken: t.Optional[str] = (
         None  #: Public action associated with this report's transition to resolved. See the public action vocabulary table.
     )
-    reason: te.Annotated[t.Optional[str], Field(max_length=20000)] = None  #: Reason.
+    reason: te.Annotated[
+        t.Optional[str], Field(max_length=20000), strict_lexicon.StringLength(max_bytes=20000, max_graphemes=2000)
+    ] = None  #: Reason.
     scope: t.Optional[t.Union[t.Literal['network', 'app', 'labelOnly'], str]] = None  #: Scope.
 
     py_type: t.Literal['tools.ozone.inbox.listReports#reportView'] = Field(
         default='tools.ozone.inbox.listReports#reportView', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.inbox._list_reports import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

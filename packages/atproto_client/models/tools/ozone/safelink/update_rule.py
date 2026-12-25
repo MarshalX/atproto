@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,7 +28,9 @@ class Data(base.DataModelBase):
     created_by: t.Optional[string_formats.Did] = (
         None  #: Optional DID to credit as the creator. Only respected for admin_token authentication.
     )
-    source: te.Annotated[t.Optional[str], Field(max_length=128)] = None  #: Source of the rule to update.
+    source: te.Annotated[t.Optional[str], Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)] = (
+        None  #: Source of the rule to update.
+    )
 
 
 class DataDict(t.TypedDict):
@@ -41,3 +43,9 @@ class DataDict(t.TypedDict):
         t.Optional[string_formats.Did]
     ]  #: Optional DID to credit as the creator. Only respected for admin_token authentication.
     source: te.NotRequired[t.Optional[str]]  #: Source of the rule to update.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.safelink._update_rule import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

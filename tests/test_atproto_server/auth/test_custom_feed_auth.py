@@ -13,6 +13,8 @@ from atproto import (
 
 HEADER_PREFIX = 'Bearer '
 
+_FEED_DID = 'did:web:feed.atproto.blue'
+
 _TEST_JWT_EXPIRED = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NksifQ.eyJpc3MiOiJkaWQ6cGxjOmt2d3ZjbjVpcWZvb29wbXl6dmI0cXpiYSIsImF1ZCI6ImRpZDp3ZWI6ZmVlZC5hdHByb3RvLmJsdWUiLCJleHAiOjE3MDQ4NDExMzh9.50SlT6vw26HsDXVDM4D2D53_Dvzd6bjp3TDc5EyDVD4ob9i3EEB7fmaKE0XR4egMS9Kf9eMdVqH5gJNCaIah4Q'  # noqa: E501
 _TEST_AUTHORIZATION_HEADER_VALUE = f'{HEADER_PREFIX}{_TEST_JWT_EXPIRED}'
 
@@ -42,7 +44,7 @@ def test_custom_feed_auth_flow(monkeypatch: 'MonkeyPatch') -> None:
     monkeypatch.setattr('atproto_server.auth.jwt._validate_exp', _always_valid)
 
     # should not raise any exception
-    jwt_payload = verify_jwt(jwt, resolver.did.resolve_atproto_key)
+    jwt_payload = verify_jwt(jwt, resolver.did.resolve_atproto_key, own_did=_FEED_DID, lxm=None)
     assert isinstance(jwt_payload, JwtPayload)
 
 
@@ -62,5 +64,5 @@ async def test_custom_feed_auth_flow_async(monkeypatch: 'MonkeyPatch') -> None:
     monkeypatch.setattr('atproto_server.auth.jwt._validate_exp', _always_valid)
 
     # should not raise any exception
-    jwt_payload = await verify_jwt_async(jwt, resolver.did.resolve_atproto_key)
+    jwt_payload = await verify_jwt_async(jwt, resolver.did.resolve_atproto_key, own_did=_FEED_DID, lxm=None)
     assert isinstance(jwt_payload, JwtPayload)

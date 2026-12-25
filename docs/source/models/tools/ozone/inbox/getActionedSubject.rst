@@ -7,3 +7,8 @@ Get a subject belonging to the authenticated account, including its moderation a
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.inbox.get_actioned_subject.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

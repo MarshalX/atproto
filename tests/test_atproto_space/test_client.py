@@ -4,14 +4,15 @@ import typing as t
 import httpx
 import pytest
 from atproto_client import Client, models
-from atproto_client.exceptions import BadRequestError, LoginRequiredError
+from atproto_client.exceptions import BadRequestError, LoginRequiredError, ResponseTooLargeError
 from atproto_client.models.dot_dict import DotDict
 from atproto_client.models.string_formats import TID_RE
 from atproto_client.request import Request
-from atproto_core.exceptions import InvalidAtUriError
+from atproto_core.exceptions import AtProtocolError, InvalidAtUriError
 from atproto_core.uri import SpaceRef
 from atproto_identity.cache.in_memory_cache import DidInMemoryCache
 from atproto_space import RepoChanges, SpaceClient, SpaceReader, SpaceType
+from atproto_space._data import get_blob_cid
 from atproto_space.exceptions import SpaceRepoVerificationError
 from atproto_space.tokens import create_client_attestation, parse_space_token
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -190,6 +191,31 @@ def test_did_follows_the_session_of_the_client(network: FakeSpaceNetwork) -> Non
         space.list_records()
 
     assert network.requests == []
+
+
+_OWN_REPO_READS: t.Dict[str, _Read] = {
+    _LIST_RECORDS: lambda space: space.list_records(),
+    _GET_RECORD: lambda space: space.get_record(_NOTE, _RKEY),
+    _GET_LATEST_COMMIT: lambda space: space.get_latest_commit(),
+    _LIST_BLOBS: lambda space: space.list_blobs(),
+    _LIST_REPO_OPS: lambda space: space.list_repo_ops(),
+    _GET_BLOB: lambda space: space.get_blob(get_blob_cid(_BLOB)),
+    _GET_REPO: lambda space: space.get_repo(),
+}
+
+
+@pytest.mark.parametrize('nsid', _OWN_REPO_READS)
+def test_only_files_of_the_own_repo_may_be_large(network: FakeSpaceNetwork, nsid: str) -> None:
+    def answer(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=iter([b'a' * (16 * 1024 * 1024 + 1)]))
+
+    client = Client(request=Request(transport=httpx.MockTransport(answer)))
+    client.login_oauth(FakeAuthSession(network.accounts[ALICE_DID]))
+
+    with pytest.raises(AtProtocolError) as error:
+        _OWN_REPO_READS[nsid](SpaceClient(client, SPACE))
+
+    assert isinstance(error.value, ResponseTooLargeError) is (nsid not in {_GET_BLOB, _GET_REPO})
 
 
 # Ref: https://github.com/bluesky-social/atproto/blob/675396f349891c9a153a0046d35c86ec7032bc82/packages/lex/lex-space/tests/space-client.test.ts#L185-L215

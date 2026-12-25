@@ -8,6 +8,12 @@ from atproto_client.models.base import _SharedFieldsSet
 Post = models.AppBskyFeedPost.Record
 
 
+@pytest.fixture(autouse=True)
+def _no_shared_sets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Start without shared sets, as their number is limited and other tests may use it up."""
+    monkeypatch.setattr(Post, '__atproto_shared_fields_sets__', [])
+
+
 def _post(text: str) -> models.AppBskyFeedPost.Record:
     return Post.model_validate({'text': text, 'createdAt': '2024-01-01T00:00:00Z'})
 

@@ -7,3 +7,8 @@ Get a feed of recent posts from a list (posts and reposts from any actors on the
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.feed.get_list_feed.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

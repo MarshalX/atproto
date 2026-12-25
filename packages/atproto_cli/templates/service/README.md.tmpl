@@ -1,0 +1,55 @@
+# XRPC service
+
+| File               | What is in it                                          |
+| ------------------ | ------------------------------------------------------ |
+| `lexicons/`        | Descriptions of your methods                           |
+| `lexicon/`         | Python models made from them. Do not edit them by hand |
+| `app.py`           | The server                                             |
+| `test_app.py`      | Tests, which need no network                           |
+
+## Run it
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+```bash
+curl 'http://127.0.0.1:8000/xrpc/com.example.getGreeting?name=Bob'
+```
+
+Run the tests with `python -m pytest`.
+
+## Make it yours
+
+1. Replace `com.example` with a domain that you own, in reverse order: in the folders of `lexicons/` and in the `id` of every lexicon.
+2. Generate the models again after every change of a lexicon:
+
+   ```bash
+   atp gen --lexicon-dir lexicons custom --output-dir lexicon --package lexicon --no-client
+   ```
+
+   Their names follow the lexicons: `com.example.getGreeting` is `models.ComExampleGetGreeting`. Rename them in `app.py` and `test_app.py`, and the method names in `test_app.py`.
+3. Set the environment variable `SERVICE_DID` to the DID of your service, such as `did:web:api.your-domain.com`. For a `did:web`, `app.py` serves the DID document that leads others to the service. For a `did:plc`, add the service `#greeter` to its document in the PLC directory.
+4. Decide who may call what. `ServiceAuth` accepts every account and service that proves its DID, so check `ctx.auth.did` in the methods that not everyone may use.
+
+In production, run `waitress-serve --listen=127.0.0.1:8000 app:app` behind a reverse proxy with HTTPS.
+
+## Call it
+
+Users call the service through their PDS, which finds it by its DID and signs the call:
+
+```python
+from atproto import Client
+from lexicon import models
+
+client = Client()
+client.login('alice.example.com', 'app-password')
+client.with_proxy('greeter', 'did:web:api.your-domain.com').invoke_procedure(
+    'com.example.setGreeting',
+    data=models.ComExampleSetGreeting.Data(word='Hi'),
+    input_encoding='application/json',
+)
+```
+
+Next: [Building a server](https://atproto.blue/en/latest/guides/server.html).

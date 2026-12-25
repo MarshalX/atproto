@@ -7,3 +7,8 @@ Returns a page of incoming conversation requests for the user. Direct convo requ
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.convo.list_convo_requests.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

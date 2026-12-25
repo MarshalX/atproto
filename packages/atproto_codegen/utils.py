@@ -11,10 +11,34 @@ from pathlib import Path
 
 from atproto_core.exceptions import InvalidNsidError
 from atproto_core.nsid import NSID
-from atproto_lexicon.models import LexDefinitionType
+from atproto_lexicon.models import (
+    LexArray,
+    LexBlob,
+    LexBoolean,
+    LexBytes,
+    LexCidLink,
+    LexDefinition,
+    LexDefinitionType,
+    LexInteger,
+    LexObject,
+    LexRecord,
+    LexString,
+    LexToken,
+)
 
-from atproto_codegen.config import get_config
-from atproto_codegen.consts import INPUT_DICT, INPUT_MODEL, OUTPUT_MODEL, PARAMS_DICT, PARAMS_MODEL
+from atproto_codegen.config import CodegenConfig, get_config
+from atproto_codegen.consts import (
+    ERROR_NAME_TYPE,
+    INPUT_DICT,
+    INPUT_MODEL,
+    MESSAGE_TYPE,
+    METHOD_DESCRIPTOR,
+    OUTPUT_MODEL,
+    PARAMS_DICT,
+    PARAMS_MODEL,
+    SERVER_INPUT_MODEL,
+    SERVER_PARAMS_MODEL,
+)
 from atproto_codegen.diagnostics import warn
 from atproto_codegen.exceptions import RuffNotFoundError, UnresolvedReferenceError
 from atproto_codegen.models import builder
@@ -177,26 +201,64 @@ def _get_distinct_alias(nsid: NSID) -> str:
     return '_'.join(to_pascal_case(part) for part in parts)
 
 
-def build_aliases(nsids: t.Iterable[NSID]) -> t.Dict[NSID, str]:
+def _assign_aliases(alias: str, nsids: t.List[NSID], config: CodegenConfig) -> t.Dict[NSID, str]:
+    """Give the alias to one of the lexicons that would have it, and distinct ones to the others."""
+
+    def get_priority(nsid: NSID) -> t.Tuple[bool, bool, int, str]:
+        is_foreign = not builder.is_base_module(alias, nsid, config)
+        return is_foreign, '-' in str(nsid), len(nsid.segments), str(nsid)
+
+    first, *rest = sorted(nsids, key=get_priority)
+    if builder.get_base_module(alias, config) is None or builder.is_base_module(alias, first, config):
+        return {first: alias, **{nsid: _get_distinct_alias(nsid) for nsid in rest}}
+
+    return {nsid: _get_distinct_alias(nsid) for nsid in (first, *rest)}
+
+
+def build_aliases(nsids: t.Iterable[NSID], config: t.Optional[CodegenConfig] = None) -> t.Dict[NSID, str]:
     """Map lexicons to the names their model modules are exposed under.
 
-    Lexicons whose plain aliases collide keep it only for the one with the fewest segments.
+    Of the lexicons whose plain aliases collide only one keeps it: the one that has it in the base package,
+    or else the one without hyphens and with the fewest segments. No other lexicon takes a name of the base package.
     """
     by_alias: t.Dict[str, t.List[NSID]] = {}
     for nsid in nsids:
         by_alias.setdefault(_get_plain_alias(nsid), []).append(nsid)
 
-    aliases = {}
+    aliases: t.Dict[NSID, str] = {}
     for alias, group in by_alias.items():
-        first, *rest = sorted(group, key=lambda nsid: (len(nsid.segments), str(nsid)))
-        aliases[first] = alias
-        aliases.update({nsid: _get_distinct_alias(nsid) for nsid in rest})
+        aliases.update(_assign_aliases(alias, group, config or get_config()))
 
+    _number_taken_aliases(aliases, config or get_config())
     return aliases
 
 
+def _number_taken_aliases(aliases: t.Dict[NSID, str], config: CodegenConfig) -> None:
+    used: t.Set[str] = set()
+
+    def is_taken(alias: str, nsid: NSID) -> bool:
+        is_in_base = builder.get_base_module(alias, config) is not None
+        return alias in used or (is_in_base and not builder.is_base_module(alias, nsid, config))
+
+    for nsid in sorted(aliases, key=lambda item: (aliases[item], str(item))):
+        alias = aliases[nsid]
+        number = 2
+        while is_taken(aliases[nsid], nsid):
+            aliases[nsid] = f'{alias}_{number}'
+            number += 1
+
+        used.add(aliases[nsid])
+
+
+def _get_base_alias(nsid: NSID) -> str:
+    """Return the alias of a lexicon of the base package. A plain alias if the package does not have it."""
+    plain_alias = _get_plain_alias(nsid)
+    candidates = (plain_alias, _get_distinct_alias(nsid))
+    return next((alias for alias in candidates if builder.is_base_module(alias, nsid)), plain_alias)
+
+
 def get_import_path(nsid: NSID) -> str:
-    return builder.get_alias(nsid) or _get_plain_alias(nsid)
+    return builder.get_alias(nsid) or _get_base_alias(nsid)
 
 
 def convert_camel_case_to_snake_case(string: str) -> str:
@@ -251,15 +313,24 @@ RESERVED_CLASS_NAMES = frozenset({'BlobRef', 'CIDType', 'Field', 'UnknownInputTy
 
 
 _RECORD_CLASS_NAMES = frozenset({'Record', 'GetRecordResponse', 'ListRecordsResponse', 'CreateRecordResponse'})
-_PARAMS_CLASS_NAMES = frozenset({PARAMS_MODEL, PARAMS_DICT})
-#: Classes a model module defines for the main definition of its lexicon, by the type of that definition.
-_MODULE_CLASS_NAMES = {
+_METHOD_NAMES = frozenset({PARAMS_MODEL, PARAMS_DICT, SERVER_PARAMS_MODEL, ERROR_NAME_TYPE, METHOD_DESCRIPTOR})
+#: Names a model module defines for the main definition of its lexicon, by the type of that definition.
+_MODULE_CLASS_NAMES: t.Dict[str, t.FrozenSet[str]] = {
     LexDefinitionType.RECORD: _RECORD_CLASS_NAMES,
-    LexDefinitionType.QUERY: _PARAMS_CLASS_NAMES | {OUTPUT_MODEL},
-    LexDefinitionType.PROCEDURE: _PARAMS_CLASS_NAMES | {INPUT_MODEL, INPUT_DICT, OUTPUT_MODEL},
-    LexDefinitionType.SUBSCRIPTION: _PARAMS_CLASS_NAMES,
+    LexDefinitionType.QUERY: _METHOD_NAMES | {OUTPUT_MODEL},
+    LexDefinitionType.PROCEDURE: _METHOD_NAMES | {INPUT_MODEL, INPUT_DICT, SERVER_INPUT_MODEL, OUTPUT_MODEL},
+    LexDefinitionType.SUBSCRIPTION: _METHOD_NAMES | {MESSAGE_TYPE},
 }
 _DEF_SUFFIX = 'Def'
+
+
+def get_module_class_names(nsid: NSID) -> t.FrozenSet[str]:
+    """Return the names the module of an emitted lexicon defines besides the ones of its definitions."""
+    return _get_main_class_names(builder.get_defs(nsid).get('main'))
+
+
+def _get_main_class_names(main: t.Optional[LexDefinition]) -> t.FrozenSet[str]:
+    return _MODULE_CLASS_NAMES.get(main.type, frozenset()) if main is not None else frozenset()
 
 
 def get_def_model_name(method_name: str, nsid: t.Optional[NSID] = None) -> str:
@@ -269,15 +340,18 @@ def get_def_model_name(method_name: str, nsid: t.Optional[NSID] = None) -> str:
         method_name: Name of the definition.
         nsid: Lexicon of the definition. Given, the name is kept apart from the classes its module defines.
     """
-    name = to_identifier(capitalize_first_symbol(normalize_name(method_name)))
+    return _get_class_name(method_name, builder.get_defs(nsid).get('main') if nsid is not None else None)
+
+
+def _get_class_name(def_name: str, main: t.Optional[LexDefinition]) -> str:
+    name = to_identifier(capitalize_first_symbol(normalize_name(def_name)))
     if name.startswith('__'):
         # such names configure the module itself
         name = f'{_DEF_SUFFIX}{name}'
     if name in RESERVED_CLASS_NAMES:
         name = f'{name}_'
 
-    main = builder.get_defs(nsid).get('main') if nsid is not None else None
-    if main is not None and name in _MODULE_CLASS_NAMES.get(main.type, frozenset()):
+    if name in _get_main_class_names(main):
         name = f'{name}{_DEF_SUFFIX}'
 
     return name
@@ -309,11 +383,43 @@ def get_model_path(nsid: NSID, method_name: str) -> str:
     return f'models.{alias}.{model_name}'
 
 
+_REFERENCED_DEFINITIONS = (
+    LexArray,
+    LexBlob,
+    LexBoolean,
+    LexBytes,
+    LexCidLink,
+    LexInteger,
+    LexObject,
+    LexRecord,
+    LexString,
+    LexToken,
+)
+
+
+def get_ref_nsid(nsid: NSID, ref: str) -> NSID:
+    """Return the lexicon that a reference of another one points to."""
+    ref_nsid = ref.split('#', 1)[0]
+    return NSID.from_str(ref_nsid) if ref_nsid else nsid
+
+
+def get_emitted_def(nsid: NSID, ref: str) -> t.Optional[LexDefinition]:
+    """Return the definition a reference names. :obj:`None` if it is not in the emitted lexicons."""
+    # a reference that ends with `#` names nothing
+    def_name = ref.partition('#')[2] if '#' in ref else 'main'
+    return builder.get_defs(get_ref_nsid(nsid, ref)).get(def_name)
+
+
 def _check_emitted_def_exists(nsid: NSID, ref: str) -> None:
-    ref_nsid_str, _, def_name = ref.partition('#')
-    target = NSID.from_str(ref_nsid_str) if ref_nsid_str else nsid
-    if target in builder.emitted_nsids(get_config()) and (def_name or 'main') not in builder.get_defs(target):
+    target = get_ref_nsid(nsid, ref)
+    if target not in builder.emitted_nsids(get_config()):
+        return
+
+    definition = get_emitted_def(nsid, ref)
+    if definition is None:
         raise UnresolvedReferenceError(f"'{ref}' names a definition that '{target}' does not have.")
+    if not isinstance(definition, _REFERENCED_DEFINITIONS):
+        raise UnresolvedReferenceError(f"'{ref}' names a {definition.type}, which is not a type.")
 
 
 def resolve_ref(nsid: NSID, ref: str) -> t.Optional[str]:
@@ -335,7 +441,7 @@ def resolve_ref(nsid: NSID, ref: str) -> t.Optional[str]:
         error = e
 
     if not get_config().skip_invalid:
-        raise error
+        raise UnresolvedReferenceError(f"'{nsid}' has an unresolved reference: {error}") from error
 
     warn(f"Unresolved reference '{ref}' in {nsid}: {error}")
     return None
@@ -364,3 +470,21 @@ def _resolve_nsid_ref(nsid: NSID, ref: str, *, local: bool = False) -> t.Tuple[s
 
     # FIXME(MarshalX): Is it works well? ;d
     return get_model_path(ref_nsid, 'Main'), def_name
+
+
+def find_equal_name(definitions: t.Dict[str, LexDefinition]) -> t.Optional[str]:
+    """Find a definition whose class would replace the one of another definition of the lexicon."""
+    main = definitions.get('main')
+    return find_repeated(definitions, lambda name: _get_class_name(name, main))
+
+
+def find_repeated(names: t.Iterable[str], convert: t.Callable[[str], str]) -> t.Optional[str]:
+    """Find a name that is converted to the same one as a name before it."""
+    seen: t.Set[str] = set()
+    for name in names:
+        converted = convert(name)
+        if converted in seen:
+            return name
+        seen.add(converted)
+
+    return None

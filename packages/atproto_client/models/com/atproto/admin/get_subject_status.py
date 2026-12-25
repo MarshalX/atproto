@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -42,3 +42,9 @@ class Response(base.ResponseModelBase):
     ]  #: Subject.
     deactivated: t.Optional['models.ComAtprotoAdminDefs.StatusAttr'] = None  #: Deactivated.
     takedown: t.Optional['models.ComAtprotoAdminDefs.StatusAttr'] = None  #: Takedown.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.admin._get_subject_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

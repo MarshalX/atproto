@@ -5,7 +5,17 @@
 #######################################################################
 
 
+import typing as t
+
 import typing_extensions as te
+
+from atproto_client.models import models_loader
 
 #: Data raw data type.
 Data: te.TypeAlias = bytes
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._import_repo import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

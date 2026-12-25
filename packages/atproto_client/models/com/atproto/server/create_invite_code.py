@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -28,3 +28,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.server.createInviteCode`."""
 
     code: str  #: Code.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._create_invite_code import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

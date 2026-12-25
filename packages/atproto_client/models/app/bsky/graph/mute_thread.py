@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -18,3 +18,9 @@ class Data(base.DataModelBase):
 
 class DataDict(t.TypedDict):
     root: string_formats.AtUri  #: Root.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.graph._mute_thread import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

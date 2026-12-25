@@ -5,8 +5,16 @@
 #######################################################################
 
 
-from atproto_client.models import base
+import typing as t
+
+from atproto_client.models import base, models_loader
 
 
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`chat.bsky.actor.deleteAccount`."""
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.actor._delete_account import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

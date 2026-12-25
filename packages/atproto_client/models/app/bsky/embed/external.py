@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -35,7 +35,9 @@ class External(base.ModelBase):
     associated_refs: t.Optional[t.List['models.ComAtprotoRepoStrongRef.Main']] = (
         None  #: StrongRefs (uri+cid) of the Atmosphere records that backed this view.
     )
-    thumb: t.Optional['BlobRef'] = None  #: Thumb.
+    thumb: te.Annotated[t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/*',), max_size=1000000)] = (
+        None  #: Thumb.
+    )
 
     py_type: t.Literal['app.bsky.embed.external#external'] = Field(
         default='app.bsky.embed.external#external', alias='$type', frozen=True
@@ -158,7 +160,7 @@ class ViewArticle(base.ModelBase):
     likers: te.Annotated[t.Optional[t.List['models.AppBskyActorDefs.ProfileViewBasic']], Field(max_length=3)] = (
         None  #: Available profile previews. Selected deterministically by DID; not a ranking. Deprecated: use viewer.knownLikers instead.
     )
-    provider_id: te.Annotated[t.Optional[str], Field(max_length=128)] = (
+    provider_id: te.Annotated[t.Optional[str], Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)] = (
         None  #: Best-effort provider domain for cosmetic attribution, such as pckt.blog. Not verified provenance.
     )
     publisher: t.Optional['models.AppBskyEmbedExternal.ViewArticlePublication'] = None  #: Publisher.
@@ -201,7 +203,7 @@ class ViewArticlePublication(base.ModelBase):
     image: t.Optional[string_formats.Uri] = None  #: Image.
     labels: t.Optional[t.List['models.ComAtprotoLabelDefs.Label']] = None  #: Labels.
     logo: t.Optional[string_formats.Uri] = None  #: Logo.
-    provider_id: te.Annotated[t.Optional[str], Field(max_length=128)] = (
+    provider_id: te.Annotated[t.Optional[str], Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)] = (
         None  #: Best-effort provider domain for cosmetic attribution, such as pckt.blog. Not verified provenance.
     )
     subscribers: te.Annotated[t.Optional[t.List['models.AppBskyActorDefs.ProfileViewBasic']], Field(max_length=3)] = (
@@ -268,7 +270,7 @@ class ViewGallery(base.ModelBase):
     photo_count: te.Annotated[t.Optional[int], Field(ge=0)] = (
         None  #: Total number of gallery item backlinks, independent of the items included in this view.
     )
-    provider_id: te.Annotated[t.Optional[str], Field(max_length=128)] = (
+    provider_id: te.Annotated[t.Optional[str], Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)] = (
         None  #: Best-effort provider domain for cosmetic attribution, such as grain.social. Not verified provenance.
     )
     updated_at: t.Optional[string_formats.DateTime] = None  #: Updated at.
@@ -326,7 +328,7 @@ class ViewLivestream(base.ModelBase):
     last_seen_at: t.Optional[string_formats.DateTime] = (
         None  #: When the livestream last reported that it was live. A livestream without endedAt is considered active until two minutes after its last heartbeat; clients can apply the same window to tell whether a cached view is still live.
     )
-    provider_id: te.Annotated[t.Optional[str], Field(max_length=128)] = (
+    provider_id: te.Annotated[t.Optional[str], Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)] = (
         None  #: Best-effort provider domain for cosmetic attribution, such as stream.place. Not verified provenance.
     )
     started_at: t.Optional[string_formats.DateTime] = None  #: Started at.

@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import bytes_type, string_formats
+from atproto_client.models import bytes_type, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -24,7 +25,9 @@ class Label(base.ModelBase):
     uri: (
         string_formats.Uri
     )  #: AT URI of the record, repository (account), or other resource that this label applies to.
-    val: str = Field(max_length=128)  #: The short string name of the value or type of this label.
+    val: te.Annotated[
+        str, Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)
+    ]  #: The short string name of the value or type of this label.
     cid: t.Optional[string_formats.Cid] = (
         None  #: Optionally, CID specifying the specific version of 'uri' resource this label applies to.
     )
@@ -51,7 +54,9 @@ class SelfLabels(base.ModelBase):
 class SelfLabel(base.ModelBase):
     """Definition model for :obj:`com.atproto.label.defs`. Metadata tag on an atproto record, published by the author within the record. Note that schemas should use #selfLabels, not #selfLabel."""
 
-    val: str = Field(max_length=128)  #: The short string name of the value or type of this label.
+    val: te.Annotated[
+        str, Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)
+    ]  #: The short string name of the value or type of this label.
 
     py_type: t.Literal['com.atproto.label.defs#selfLabel'] = Field(
         default='com.atproto.label.defs#selfLabel', alias='$type', frozen=True
@@ -64,9 +69,9 @@ class LabelValueDefinition(base.ModelBase):
     blurs: t.Union[
         t.Literal['content', 'media', 'none'], str
     ]  #: What should this label hide in the UI, if applied? 'content' hides all of the target; 'media' hides the images/video/audio; 'none' hides nothing.
-    identifier: str = Field(
-        max_length=100
-    )  #: The value of the label being defined. Must only include lowercase ascii and the '-' character ([a-z-]+).
+    identifier: te.Annotated[
+        str, Field(max_length=100), strict_lexicon.StringLength(max_bytes=100, max_graphemes=100)
+    ]  #: The value of the label being defined. Must only include lowercase ascii and the '-' character ([a-z-]+).
     locales: t.List['models.ComAtprotoLabelDefs.LabelValueDefinitionStrings']  #: Locales.
     severity: t.Union[
         t.Literal['inform', 'alert', 'none'], str
@@ -86,11 +91,13 @@ class LabelValueDefinition(base.ModelBase):
 class LabelValueDefinitionStrings(base.ModelBase):
     """Definition model for :obj:`com.atproto.label.defs`. Strings which describe the label in the UI, localized into a specific language."""
 
-    description: str = Field(
-        max_length=100000
-    )  #: A longer description of what the label means and why it might be applied.
+    description: te.Annotated[
+        str, Field(max_length=100000), strict_lexicon.StringLength(max_bytes=100000, max_graphemes=10000)
+    ]  #: A longer description of what the label means and why it might be applied.
     lang: string_formats.Language  #: The code of the language these strings are written in.
-    name: str = Field(max_length=640)  #: A short human-readable name for the label.
+    name: te.Annotated[
+        str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)
+    ]  #: A short human-readable name for the label.
 
     py_type: t.Literal['com.atproto.label.defs#labelValueDefinitionStrings'] = Field(
         default='com.atproto.label.defs#labelValueDefinitionStrings', alias='$type', frozen=True

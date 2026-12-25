@@ -1,0 +1,20 @@
+{
+  "lexicon": 1,
+  "id": "com.example.setGreeting",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Change the word that greets everybody. Requires auth.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["word"],
+          "properties": {
+            "word": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        }
+      }
+    }
+  }
+}

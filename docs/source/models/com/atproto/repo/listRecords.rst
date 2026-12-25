@@ -7,3 +7,8 @@ List a range of records in a repository, matching a specific collection. Does no
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.repo.list_records.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

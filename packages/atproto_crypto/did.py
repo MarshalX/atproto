@@ -9,13 +9,20 @@ from atproto_crypto.consts import (
     SECP256K1_DID_PREFIX,
     SECP256K1_JWT_ALG,
 )
-from atproto_crypto.exceptions import IncorrectDidKeyPrefixError, IncorrectMultikeyPrefixError, UnsupportedKeyTypeError
+from atproto_crypto.exceptions import (
+    IncorrectDidKeyPrefixError,
+    IncorrectMultikeyPrefixError,
+    MalformedPublicKeyError,
+    UnsupportedKeyTypeError,
+)
 from atproto_crypto.multibase import bytes_to_multibase, multibase_to_bytes
 
 if t.TYPE_CHECKING:
     from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePrivateKey
 
     from atproto_crypto.algs.base_alg import AlgBase
+
+_MAX_MULTIBASE_KEY_LEN: t.Final = 1024
 
 
 @dataclass
@@ -174,8 +181,18 @@ def format_did_key_multikey(multikey: str) -> str:
     return f'{DID_KEY_PREFIX}{multikey}'
 
 
+def _format_did_key_multibase(jwt_alg: str, key: str) -> str:
+    try:
+        return format_did_key(jwt_alg, multibase_to_bytes(key))
+    except ValueError as e:
+        raise MalformedPublicKeyError('Malformed public key') from e
+
+
 def get_did_key(key_type: str, key: str) -> t.Optional[str]:
     """Get DID key.
+
+    Note:
+        A key of the ``Multikey`` type is not decoded, so only its length is checked.
 
     Args:
         key_type: Key type.
@@ -183,26 +200,30 @@ def get_did_key(key_type: str, key: str) -> t.Optional[str]:
 
     Returns:
         :obj:`str`: DID key or ``None`` if a key type is not supported.
-    """
-    did_key = None
-    if key_type == 'EcdsaSecp256r1VerificationKey2019':
-        key_bytes = multibase_to_bytes(key)
-        did_key = format_did_key(P256_JWT_ALG, key_bytes)
-    elif key_type == 'EcdsaSecp256k1VerificationKey2019':
-        key_bytes = multibase_to_bytes(key)
-        did_key = format_did_key(SECP256K1_JWT_ALG, key_bytes)
-    elif key_type == 'Multikey':
-        # Multikey is compressed already
-        did_key = format_did_key_multikey(key)
 
-    return did_key
+    Raises:
+        :obj:`MalformedPublicKeyError`: The key is too long or is not a public key of the given type.
+    """
+    # decoding base58 takes quadratic time
+    if len(key) > _MAX_MULTIBASE_KEY_LEN:
+        raise MalformedPublicKeyError('Public key is too long')
+
+    if key_type == 'EcdsaSecp256r1VerificationKey2019':
+        return _format_did_key_multibase(P256_JWT_ALG, key)
+    if key_type == 'EcdsaSecp256k1VerificationKey2019':
+        return _format_did_key_multibase(SECP256K1_JWT_ALG, key)
+    if key_type == 'Multikey':
+        # Multikey is compressed already
+        return format_did_key_multikey(key)
+
+    return None
 
 
 def private_key_to_did_key(private_key: 'EllipticCurvePrivateKey') -> str:
-    """Get DID key of the public key of a P-256 private key.
+    """Get DID key of the public key of a private key.
 
     Args:
-        private_key: P-256 private key.
+        private_key: P-256 or secp256k1 private key.
 
     Returns:
         :obj:`str`: DID key.
@@ -212,12 +233,12 @@ def private_key_to_did_key(private_key: 'EllipticCurvePrivateKey') -> str:
     """
     # imported on use: `cryptography` is slow to import, and parsing DID documents does not need it
     from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric.ec import SECP256R1
 
-    if not isinstance(private_key.curve, SECP256R1):
-        raise UnsupportedKeyTypeError('Unsupported key type')
+    from atproto_crypto.algs import get_private_key_algorithm
 
+    algorithm = get_private_key_algorithm(private_key)
     key_bytes = private_key.public_key().public_bytes(
         encoding=serialization.Encoding.X962, format=serialization.PublicFormat.UncompressedPoint
     )
-    return format_did_key(P256_JWT_ALG, key_bytes)
+
+    return format_did_key(algorithm.NAME, key_bytes)

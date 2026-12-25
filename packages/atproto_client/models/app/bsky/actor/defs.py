@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,7 +28,9 @@ class ProfileViewBasic(base.ModelBase):
     banner: t.Optional[string_formats.Uri] = None  #: Banner.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
     debug: t.Optional['UnknownType'] = None  #: Debug information for internal development.
-    display_name: te.Annotated[t.Optional[str], Field(max_length=640)] = None  #: Display name.
+    display_name: te.Annotated[
+        t.Optional[str], Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)
+    ] = None  #: Display name.
     labels: t.Optional[t.List['models.ComAtprotoLabelDefs.Label']] = None  #: Labels.
     pronouns: t.Optional[str] = None  #: Pronouns.
     status: t.Optional['models.AppBskyActorDefs.StatusView'] = None  #: Status.
@@ -50,8 +52,12 @@ class ProfileView(base.ModelBase):
     banner: t.Optional[string_formats.Uri] = None  #: Banner.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
     debug: t.Optional['UnknownType'] = None  #: Debug information for internal development.
-    description: te.Annotated[t.Optional[str], Field(max_length=2560)] = None  #: Description.
-    display_name: te.Annotated[t.Optional[str], Field(max_length=640)] = None  #: Display name.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=2560), strict_lexicon.StringLength(max_bytes=2560, max_graphemes=256)
+    ] = None  #: Description.
+    display_name: te.Annotated[
+        t.Optional[str], Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)
+    ] = None  #: Display name.
     indexed_at: t.Optional[string_formats.DateTime] = None  #: Indexed at.
     labels: t.Optional[t.List['models.ComAtprotoLabelDefs.Label']] = None  #: Labels.
     pronouns: t.Optional[str] = None  #: Pronouns.
@@ -74,8 +80,12 @@ class ProfileViewDetailed(base.ModelBase):
     banner: t.Optional[string_formats.Uri] = None  #: Banner.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
     debug: t.Optional['UnknownType'] = None  #: Debug information for internal development.
-    description: te.Annotated[t.Optional[str], Field(max_length=2560)] = None  #: Description.
-    display_name: te.Annotated[t.Optional[str], Field(max_length=640)] = None  #: Display name.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=2560), strict_lexicon.StringLength(max_bytes=2560, max_graphemes=256)
+    ] = None  #: Description.
+    display_name: te.Annotated[
+        t.Optional[str], Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)
+    ] = None  #: Display name.
     followers_count: t.Optional[int] = None  #: Followers count.
     follows_count: t.Optional[int] = None  #: Follows count.
     indexed_at: t.Optional[string_formats.DateTime] = None  #: Indexed at.
@@ -147,7 +157,9 @@ class ProfileLinkView(base.ModelBase):
     url: string_formats.Uri  #: The link destination.
     icon: t.Optional[string_formats.Uri] = None  #: Image URL for the destination site's icon.
     labels: t.Optional[t.List['models.ComAtprotoLabelDefs.Label']] = None  #: Labels.
-    title: te.Annotated[t.Optional[str], Field(max_length=320)] = None  #: Title.
+    title: te.Annotated[
+        t.Optional[str], Field(max_length=320), strict_lexicon.StringLength(max_bytes=320, max_graphemes=40)
+    ] = None  #: Title.
 
     py_type: t.Literal['app.bsky.actor.defs#profileLinkView'] = Field(
         default='app.bsky.actor.defs#profileLinkView', alias='$type', frozen=True
@@ -373,7 +385,9 @@ class ThreadViewPref(base.ModelBase):
 class InterestsPref(base.ModelBase):
     """Definition model for :obj:`app.bsky.actor.defs`."""
 
-    tags: t.List[te.Annotated[str, Field(max_length=640)]] = Field(
+    tags: t.List[
+        te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]
+    ] = Field(
         max_length=100
     )  #: A list of tags which describe the account owner's interests gathered during onboarding.
     updated_at: t.Optional[string_formats.DateTime] = (
@@ -385,14 +399,20 @@ class InterestsPref(base.ModelBase):
     )
 
 
-MutedWordTarget = te.Annotated[t.Union[t.Literal['content', 'tag'], str], Field(max_length=640)]  #: Muted word target
+MutedWordTarget = te.Annotated[
+    t.Union[t.Literal['content', 'tag'], str],
+    Field(max_length=640),
+    strict_lexicon.StringLength(max_bytes=640, max_graphemes=64),
+]  #: Muted word target
 
 
 class MutedWord(base.ModelBase):
     """Definition model for :obj:`app.bsky.actor.defs`. A word that the account owner has muted."""
 
     targets: t.List['models.AppBskyActorDefs.MutedWordTarget']  #: The intended targets of the muted word.
-    value: str = Field(max_length=10000)  #: The muted word itself.
+    value: te.Annotated[
+        str, Field(max_length=10000), strict_lexicon.StringLength(max_bytes=10000, max_graphemes=1000)
+    ]  #: The muted word itself.
     actor_target: t.Optional[t.Union[t.Literal['all', 'exclude-following'], str]] = (
         'all'  #: Groups of users to apply the muted word to. If undefined, applies to all users.
     )
@@ -455,7 +475,8 @@ class BskyAppStatePref(base.ModelBase):
         None  #: Storage for NUXs the user has encountered.
     )
     queued_nudges: te.Annotated[
-        t.Optional[t.List[te.Annotated[str, Field(max_length=100)]]], Field(max_length=1000)
+        t.Optional[t.List[te.Annotated[str, Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)]]],
+        Field(max_length=1000),
     ] = None  #: An array of tokens which identify nudges (modals, popups, tours, highlight dots) that should be shown to the user.
 
     py_type: t.Literal['app.bsky.actor.defs#bskyAppStatePref'] = Field(
@@ -466,7 +487,7 @@ class BskyAppStatePref(base.ModelBase):
 class BskyAppProgressGuide(base.ModelBase):
     """Definition model for :obj:`app.bsky.actor.defs`. If set, an active progress guide. Once completed, can be set to undefined. Should have unspecced fields tracking progress."""
 
-    guide: str = Field(max_length=100)  #: Guide.
+    guide: te.Annotated[str, Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)]  #: Guide.
 
     py_type: t.Literal['app.bsky.actor.defs#bskyAppProgressGuide'] = Field(
         default='app.bsky.actor.defs#bskyAppProgressGuide', alias='$type', frozen=True
@@ -477,10 +498,10 @@ class Nux(base.ModelBase):
     """Definition model for :obj:`app.bsky.actor.defs`. A new user experiences (NUX) storage object."""
 
     completed: bool = False  #: Completed.
-    id: str = Field(max_length=100)  #: Id.
-    data: te.Annotated[t.Optional[str], Field(max_length=3000)] = (
-        None  #: Arbitrary data for the NUX. The structure is defined by the NUX itself. Limited to 300 characters.
-    )
+    id: te.Annotated[str, Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)]  #: Id.
+    data: te.Annotated[
+        t.Optional[str], Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ] = None  #: Arbitrary data for the NUX. The structure is defined by the NUX itself. Limited to 300 characters.
     expires_at: t.Optional[string_formats.DateTime] = (
         None  #: The date and time at which the NUX will expire and should be considered completed.
     )

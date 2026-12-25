@@ -1,10 +1,11 @@
 # The atp CLI
 
-Installing the SDK also installs a command-line tool that runs the code generator. It is the same generator the SDK uses on itself: the models, namespaces, and clients under `atproto_client/` are all produced by it from the JSON lexicons in `lexicons/`.
+Installing the SDK also installs a command-line tool that runs the code generator and [installs lexicons](#atp-lex) for it. The generator is the one the SDK uses on itself: the models, namespaces, and clients under `atproto_client/` are all produced by it from the JSON lexicons in `lexicons/`.
 
-You need it for one of two reasons:
+You need it for one of these reasons:
 
 - You have **lexicons of your own** that are not baked into the SDK, and you want typed models and a working client for them. See [Custom lexicons](custom-lexicons.md).
+- You use **lexicons that others publish**, and want to install them and keep their versions. See [atp lex](#atp-lex).
 - You are **working on the SDK itself** and need to regenerate after a lexicon update.
 
 ## Invoking it
@@ -43,6 +44,38 @@ pip install ruff
 ```
 
 The generator looks in your interpreter's script directory first, then on `PATH`.
+
+## atp new
+
+Creates a small working project in a new or empty directory:
+
+```bash
+atp new service my-service
+atp new labeler my-labeler
+```
+
+`service`
+: An XRPC server with two methods from lexicons of its own, and models generated from them. Needs [Ruff](#ruff-is-required).
+
+`labeler`
+: A [labeler](../guides/labelers.md) that stores labels and reports in SQLite, with a command that adds a label.
+
+Both have tests and a `README.md` with the next steps. For a feed, copy [bluesky-feed-generator](https://github.com/MarshalX/bluesky-feed-generator) instead.
+
+## atp indexer run
+
+Runs an [indexer](../guides/indexer.md) as a process of its own:
+
+```bash
+atp indexer run posts:indexer
+```
+
+The argument is the module and the name of an `Indexer` or `AsyncIndexer` in it. The module is imported from the current directory or from an installed package.
+
+SIGINT (Ctrl+C) or SIGTERM lets functions that are running finish and saves the position. A second signal ends the process at once. If the indexer fails, the error is logged and the exit code is 1.
+
+`--log-level`
+: `debug`, `info`, `warning` or `error` for the log on stderr. The default is `info`. Ignored if the module sets up logging itself.
 
 ## atp gen
 
@@ -112,6 +145,86 @@ Regenerates `async_client.py` from `client.py` by rewriting the source of a hard
 :::{warning}
 This one is maintainer-only. It operates on the SDK's own `atproto_client/client/` files and ignores `--output-dir` and `--lexicon-dir` entirely. It will not do anything useful to a package you generated, since `atp gen custom` already emits both the sync and async sides.
 :::
+
+## atp lex
+
+Downloads lexicons that others publish, records their versions in `lexicons.json`, and publishes lexicons of your own. Commit that file. The lexicons themselves go to `lexicons/`, ready for `atp gen --lexicon-dir ./lexicons custom`.
+
+The manifest has the format of the `lex` tool of the TypeScript SDK, so both tools can work on one project.
+
+| Option            | Default         | Meaning                                |
+| ----------------- | --------------- | -------------------------------------- |
+| `--manifest PATH` | `lexicons.json` | The manifest.                          |
+| `--lexicons PATH` | `lexicons`      | Directory with the installed lexicons. |
+
+### atp lex install
+
+```bash
+atp lex install app.bsky.feed.post   # add a lexicon, or get its latest version
+atp lex install                      # install everything in the manifest
+atp lex install --ci                 # the same, but fail if the manifest has to change
+```
+
+Everything that a lexicon refers to is installed with it. If one lexicon can not be obtained, nothing changes on disk.
+
+A lexicon that is installed in its locked version is not downloaded again. If its file is missing or has other content, the lexicon is downloaded, and the latest version is what you get. Without `--ci` that version is then locked.
+
+Files in the directory that the manifest does not list are never changed or removed.
+
+### atp lex update
+
+```bash
+atp lex update                                         # everything
+atp lex update 'com.example.*' --exclude '*.internal.*'  # only some lexicons
+```
+
+Installs the latest versions of the lexicons that match, and locks them. This includes lexicons that others refer to. The rest stays in its locked version. `--exclude` can be repeated.
+
+### atp lex status
+
+```bash
+atp lex status
+```
+
+Compares the directory with the manifest without using the network. It lists lexicons that are `missing`, `changed`, `not locked` or `not in the manifest`, and exits with code 1 if there are any.
+
+### atp lex publish
+
+```bash
+export ATP_USERNAME=alice.example.com
+atp lex publish                  # every lexicon of yours in ./lexicons
+atp lex publish 'com.example.*'  # only some lexicons
+```
+
+Writes lexicons from `--lexicons` to the repository of an account, where `atp lex install` and others find them. The manifest is not used.
+
+The DNS of the authority must name the account. For `com.example.note` that is a TXT record at `_lexicon.example.com` with `did=` and the DID of the account. Lexicons of other authorities are skipped, or refused if you ask for them by a pattern.
+
+The command checks the lexicons, shows which it creates and how it changes the others, and asks before it writes. `--yes` skips the question. Unchanged lexicons are not written again. If somebody else publishes a new version in the meantime, the command fails and does not overwrite it.
+
+The password is read from `ATP_PASSWORD`, or asked for. Use an [app password](https://bsky.app/settings/app-passwords): a login that needs a code from an email is not supported.
+
+### Where lexicons come from
+
+By default a lexicon comes from the repository that its authority names in DNS, and its signature is verified. `resolvers` in the manifest are asked first, in their order:
+
+```json
+{
+  "version": 2,
+  "resolvers": [
+    { "type": "directory", "path": "../shared-lexicons", "include": ["com.example.*"] },
+    { "type": "repo", "repo": "alice.example.com", "include": ["org.example.*"], "exclude": ["*.internal.*"] },
+    { "type": "http", "base": "https://lexicons.example.com/main/" }
+  ],
+  "lexicons": ["com.example.note"],
+  "resolutions": {}
+}
+```
+
+- `directory` and `http` expect `com/example/note.json` for `com.example.note`. Files of a directory are linked and not copied.
+- `base` of `http` must be an HTTPS URL with a public host.
+- `*` in `include` and `exclude` stands for one or more characters.
+- A resolver with `include` and without `exclude` must have every lexicon that it includes. Any other resolver may lack one, and then the next is asked.
 
 ## Generating without the CLI
 

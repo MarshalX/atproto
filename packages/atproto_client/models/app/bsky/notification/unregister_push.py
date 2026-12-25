@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -24,3 +24,9 @@ class DataDict(t.TypedDict):
     platform: t.Union[t.Literal['ios', 'android', 'web'], str]  #: Platform.
     service_did: string_formats.Did  #: Service did.
     token: str  #: Token.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.notification._unregister_push import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -27,7 +27,10 @@ jobs:
           version: 2.4.1
 
       - name: Install dependencies.
-        run: poetry install --with docs
+        run: poetry install --with docs,frameworks,typing
 
       - name: Run type check.
         run: poetry run pyrefly check --output-format=full-text-with-github
+
+      - name: Run type tests with mypy, pyright and pyrefly.
+        run: poetry run python tests/typing/check.py

@@ -102,11 +102,16 @@ class OAuthSessionData:
 
     Warning:
         Contains the tokens and the private DPoP key of the session.
+
+    Attributes:
+        login_id: Identifier that stays the same until the session is deleted. A login that replaces the session keeps
+            it, so it tells the browsers that share a session from those that logged in before the account logged out.
     """
 
     dpop_jwk: Jwk = field(repr=False)
     auth_method: AuthMethod
     token_set: TokenSet
+    login_id: t.Optional[str] = field(default=None, repr=False)
 
     def to_dict(self) -> t.Dict[str, t.Any]:
         """Convert to JSON-serializable data."""
@@ -114,6 +119,7 @@ class OAuthSessionData:
             'dpop_jwk': dict(self.dpop_jwk),
             'auth_method': self.auth_method.to_dict(),
             'token_set': self.token_set.to_dict(),
+            'login_id': self.login_id,
         }
 
     @classmethod
@@ -127,6 +133,7 @@ class OAuthSessionData:
             dpop_jwk=dict(_require(data, 'dpop_jwk', dict)),
             auth_method=AuthMethod.from_dict(_require(data, 'auth_method', dict)),
             token_set=TokenSet.from_dict(_require(data, 'token_set', dict)),
+            login_id=_optional(data, 'login_id', str),
         )
 
 

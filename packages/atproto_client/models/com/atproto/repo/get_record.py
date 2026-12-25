@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownType
@@ -42,3 +42,9 @@ class Response(base.ResponseModelBase):
     uri: string_formats.AtUri  #: Uri.
     value: 'UnknownType'  #: Value.
     cid: t.Optional[string_formats.Cid] = None  #: Cid.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.repo._get_record import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -10,6 +10,8 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
+from atproto_client.models import models_loader, strict_lexicon
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base, unknown_union
@@ -32,7 +34,9 @@ class Data(base.DataModelBase):
         ]
     ] = None  #: Moderation action being appealed.
     mod_tool: t.Optional['models.ComAtprotoModerationCreateReport.ModTool'] = None  #: Mod tool.
-    reason: te.Annotated[t.Optional[str], Field(max_length=20000)] = None  #: Optional explanation supplied by the user.
+    reason: te.Annotated[
+        t.Optional[str], Field(max_length=20000), strict_lexicon.StringLength(max_bytes=20000, max_graphemes=2000)
+    ] = None  #: Optional explanation supplied by the user.
 
 
 class DataDict(t.TypedDict):
@@ -81,3 +85,9 @@ class TakedownRef(base.ModelBase):
     py_type: t.Literal['tools.ozone.inbox.appealActionedSubject#takedownRef'] = Field(
         default='tools.ozone.inbox.appealActionedSubject#takedownRef', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.inbox._appeal_actioned_subject import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

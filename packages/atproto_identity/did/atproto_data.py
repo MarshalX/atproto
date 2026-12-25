@@ -1,10 +1,19 @@
 import typing as t
 from dataclasses import dataclass
 
+from atproto_crypto.exceptions import MalformedPublicKeyError
+
 from atproto_identity.exceptions import AtprotoDataParseError
 
 if t.TYPE_CHECKING:
     from atproto_core.did_doc import DidDocument
+
+
+def _get_signing_key(did_doc: 'DidDocument') -> t.Optional[str]:
+    try:
+        return did_doc.get_did_key()
+    except MalformedPublicKeyError as e:
+        raise AtprotoDataParseError(f'Signing key of {did_doc.id} is malformed') from e
 
 
 @dataclass
@@ -25,10 +34,13 @@ class AtprotoData:
 
         Returns:
             :obj:`AtprotoData`: AT Protocol data.
+
+        Raises:
+            :obj:`AtprotoDataParseError`: If the signing key is malformed.
         """
         return AtprotoData(
             did=did_doc.id,
-            signing_key=did_doc.get_did_key(),
+            signing_key=_get_signing_key(did_doc),
             handle=did_doc.get_handle(),
             pds=did_doc.get_pds_endpoint(),
         )

@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -36,3 +36,9 @@ class DataDict(t.TypedDict):
     name: te.NotRequired[t.Optional[str]]  #: Name of the template.
     subject: te.NotRequired[t.Optional[str]]  #: Subject of the message, used in emails.
     updated_by: te.NotRequired[t.Optional[string_formats.Did]]  #: DID of the user who is updating the template.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.communication._update_template import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

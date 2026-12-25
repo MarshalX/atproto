@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -20,10 +20,13 @@ from atproto_client.models import base, unknown_union
 class Params(base.ParamsModelBase):
     """Parameters model for :obj:`app.bsky.notification.getGroupedNotifications`."""
 
-    cursor: te.Annotated[t.Optional[str], Field(max_length=1024)] = None  #: Cursor.
+    cursor: te.Annotated[t.Optional[str], Field(max_length=1024), strict_lexicon.StringLength(max_bytes=1024)] = (
+        None  #: Cursor.
+    )
     feed: te.Annotated[
         t.Optional[t.Union[t.Literal['all', 'people-i-follow', 'conversations', 'followers', 'activity'], str]],
         Field(max_length=32),
+        strict_lexicon.StringLength(max_bytes=32),
     ] = None  #: Which notification feed to return. Grouping behavior varies by feed: notifications about follows might be grouped in 'all' and ungrouped (or rather, in single-item groups) in 'followers'.
     limit: te.Annotated[t.Optional[int], Field(ge=1, le=50)] = None  #: Maximum number of groups to return.
 
@@ -42,7 +45,9 @@ class Response(base.ResponseModelBase):
     groups: t.List[
         'models.AppBskyNotificationGetGroupedNotifications.Group'
     ]  #: Notification groups or individual notifications, newest first. Clients should ignore kinds they do not recognize. Grouping behavior depends on the kind and selected feed.
-    cursor: te.Annotated[t.Optional[str], Field(max_length=1024)] = None  #: Cursor.
+    cursor: te.Annotated[t.Optional[str], Field(max_length=1024), strict_lexicon.StringLength(max_bytes=1024)] = (
+        None  #: Cursor.
+    )
     related_views: t.Optional[
         t.List[
             unknown_union.OpenUnion[
@@ -68,7 +73,7 @@ class Group(base.ModelBase):
     """Definition model for :obj:`app.bsky.notification.getGroupedNotifications`. Contains common metadata and kind-specific data for a notification group or individual notification."""
 
     count: int = Field(ge=1)  #: Count.
-    id: str = Field(max_length=256)  #: Id.
+    id: te.Annotated[str, Field(max_length=256), strict_lexicon.StringLength(max_bytes=256)]  #: Id.
     indexed_at: string_formats.DateTime  #: Indexed at.
     is_read: bool  #: Is read.
     kind: unknown_union.OpenUnion[
@@ -439,3 +444,9 @@ class ContactMatchNotification(base.ModelBase):
     py_type: t.Literal['app.bsky.notification.getGroupedNotifications#contactMatchNotification'] = Field(
         default='app.bsky.notification.getGroupedNotifications#contactMatchNotification', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.notification._get_grouped_notifications import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

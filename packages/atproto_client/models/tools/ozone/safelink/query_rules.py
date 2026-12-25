@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -27,7 +27,7 @@ class Data(base.DataModelBase):
     pattern_type: t.Optional[str] = None  #: Filter by pattern type.
     reason: t.Optional[str] = None  #: Filter by reason type.
     sort_direction: t.Optional[t.Union[t.Literal['asc', 'desc'], str]] = 'desc'  #: Sort direction.
-    source: te.Annotated[t.Optional[str], Field(max_length=128)] = (
+    source: te.Annotated[t.Optional[str], Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)] = (
         None  #: Filter by exact rule source. Omit to include all sources.
     )
     urls: t.Optional[t.List[str]] = None  #: Filter by specific URLs or domains.
@@ -50,3 +50,9 @@ class Response(base.ResponseModelBase):
 
     rules: t.List['models.ToolsOzoneSafelinkDefs.UrlRule']  #: Rules.
     cursor: t.Optional[str] = None  #: Next cursor for pagination. Only present if there are more results.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.safelink._query_rules import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

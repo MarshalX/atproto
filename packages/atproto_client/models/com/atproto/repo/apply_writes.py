@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -83,9 +83,9 @@ class Create(base.ModelBase):
 
     collection: string_formats.Nsid  #: Collection.
     value: 'UnknownType'  #: Value.
-    rkey: te.Annotated[t.Optional[string_formats.RecordKey], Field(max_length=512)] = (
-        None  #: NOTE: maxLength is redundant with record-key format. Keeping it temporarily to ensure backwards compatibility.
-    )
+    rkey: te.Annotated[
+        t.Optional[string_formats.RecordKey], Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)
+    ] = None  #: NOTE: maxLength is redundant with record-key format. Keeping it temporarily to ensure backwards compatibility.
 
     py_type: t.Literal['com.atproto.repo.applyWrites#create'] = Field(
         default='com.atproto.repo.applyWrites#create', alias='$type', frozen=True
@@ -145,3 +145,9 @@ class DeleteResult(base.ModelBase):
     py_type: t.Literal['com.atproto.repo.applyWrites#deleteResult'] = Field(
         default='com.atproto.repo.applyWrites#deleteResult', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.repo._apply_writes import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -31,3 +31,9 @@ class Response(base.ResponseModelBase):
 
     read: bool  #: Read.
     write: bool  #: Write.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.managedspace._check_access import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

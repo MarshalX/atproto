@@ -7,3 +7,8 @@ DEPRECATED: use queryLabels or subscribeLabels instead -- Fetch all labels from 
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.temp.fetch_labels.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

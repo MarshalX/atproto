@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -22,10 +22,16 @@ class Record(base.RecordModelBase):
     """Record model for :obj:`app.bsky.graph.list`."""
 
     created_at: string_formats.DateTime  #: Created at.
-    name: str = Field(min_length=1, max_length=64)  #: Display name for list; can not be empty.
+    name: te.Annotated[
+        str, Field(min_length=1, max_length=64), strict_lexicon.StringLength(max_bytes=64)
+    ]  #: Display name for list; can not be empty.
     purpose: 'models.AppBskyGraphDefs.ListPurpose'  #: Defines the purpose of the list (aka, moderation-oriented or curration-oriented).
-    avatar: t.Optional['BlobRef'] = None  #: Avatar.
-    description: te.Annotated[t.Optional[str], Field(max_length=3000)] = None  #: Description.
+    avatar: te.Annotated[
+        t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/png', 'image/jpeg'), max_size=1000000)
+    ] = None  #: Avatar.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ] = None  #: Description.
     description_facets: t.Optional[t.List['models.AppBskyRichtextFacet.Main']] = None  #: Description facets.
     labels: t.Optional[unknown_union.OpenUnion['models.ComAtprotoLabelDefs.SelfLabels']] = None  #: Labels.
 
