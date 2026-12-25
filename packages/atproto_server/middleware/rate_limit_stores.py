@@ -98,7 +98,8 @@ class MemoryRateLimitStore:
         if len(windows) > self._max_keys:
             windows.popitem(last=False)
 
-        return Usage(used + points, ends_at - now)
+        # the difference may exceed the period by a rounding error, which callers would round up to a second
+        return Usage(used + points, min(period, ends_at - now))
 
 
 class RedisScripts(te.Protocol):

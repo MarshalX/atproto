@@ -172,6 +172,14 @@ def test_window_starts_again(monkeypatch: pytest.MonkeyPatch) -> None:
     assert store.consume('a', 1, [60])[0] == rate_limit_stores.Usage(1, 60.0)
 
 
+def test_window_never_looks_longer_than_it_is(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 212.007
+    monkeypatch.setattr(rate_limit_stores.time, 'monotonic', lambda: now)
+    assert now + 300 - now > 300
+
+    assert MemoryRateLimitStore().consume('a', 1, [300])[0].resets_in == 300
+
+
 def test_memory_store_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     now = 1000.0
     monkeypatch.setattr(rate_limit_stores.time, 'monotonic', lambda: now)

@@ -39,6 +39,8 @@ class _Server(ThreadingHTTPServer):
         self.params: t.Optional[t.Dict[str, str]] = None
         self.page_error: t.Optional[Exception] = None
         self.received = threading.Event()
+        # held from the first redirect on, because received is set only after the page is sent
+        self.is_taken = threading.Lock()
 
     @te.override
     def server_bind(self) -> None:
@@ -53,7 +55,8 @@ class _Handler(BaseHTTPRequestHandler):
         server = t.cast('_Server', self.server)
 
         url = urlsplit(self.path)
-        if url.path != server.callback_path or server.received.is_set():
+        is_expected = url.path == server.callback_path and not server.received.is_set()
+        if not is_expected or not server.is_taken.acquire(blocking=False):
             self.send_error(404)
             return
 
