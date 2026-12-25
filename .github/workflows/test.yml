@@ -90,6 +90,7 @@ jobs:
 
       # Without the GIL, several processes on Windows take longer than a single one.
       - name: Run Tests.
+        timeout-minutes: 15
         run: >
           poetry run pytest --dist loadscope
           -n ${{ matrix.os == 'windows-latest' && endsWith(matrix.python-version, 't') && '0' || 'auto' }}
@@ -160,6 +161,7 @@ jobs:
           "$PYTHON" -c "import websockets; print('websockets', websockets.__version__)"
 
       - name: Run Tests.
+        timeout-minutes: 15
         run: poetry run pytest -n auto --dist loadscope
 
   server_frameworks:
@@ -223,6 +225,7 @@ jobs:
           pyramid.config, rest_framework, sanic, starlette, tornado${{ matrix.versions == 'locked' && ', quart' || '' }}"
 
       - name: Run Tests.
+        timeout-minutes: 15
         run: >
           poetry run pytest -n auto --dist loadscope tests/test_atproto_server
           ${{ matrix.versions == 'oldest' && '-k "not quart"' || '' }}
@@ -291,6 +294,7 @@ jobs:
         run: .venv/bin/python -m pip install "redis==${{matrix.client}}"
 
       - name: Run Tests.
+        timeout-minutes: 15
         run: poetry run pytest tests/test_redis_server.py
         env:
           ATPROTO_TEST_REDIS_URL: redis://127.0.0.1:6379/0

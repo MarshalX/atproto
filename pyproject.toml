@@ -198,6 +198,10 @@ explicit-any = "ignore"
 implicit-bool = "ignore"
 unused-call-result = "ignore"
 
+[tool.pytest.ini_options]
+# prints where every thread is when a test hangs
+faulthandler_timeout = 120
+
 [tool.ruff]
 line-length = 120
 target-version = "py39"
