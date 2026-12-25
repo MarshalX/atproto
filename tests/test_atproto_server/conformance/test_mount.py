@@ -3,12 +3,12 @@ import typing as t
 
 import httpx
 import pytest
-from websockets.sync.client import connect
 
 from tests.test_atproto_server.conformance import app as application
 from tests.test_atproto_server.conformance.app import Probe, build_server
 from tests.test_atproto_server.conformance.conftest import RunningApp
 from tests.test_atproto_server.conformance.harness import Feature, Harness, needs
+from tests.test_atproto_server.websocket_client import connect
 
 
 @pytest.fixture(scope='module')

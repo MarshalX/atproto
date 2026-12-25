@@ -17,13 +17,13 @@ import typing_extensions as te
 from atproto_server import AsyncBodyStream, AsyncXrpcServer, Context, XrpcRequest, XrpcResponse
 from atproto_server.auth import AsyncAuth
 from websockets.exceptions import ConnectionClosed
-from websockets.sync.client import connect
 
 from tests.test_atproto_server import lexicons
 from tests.test_atproto_server.conformance import app as application
 from tests.test_atproto_server.conformance.harness import Harness, find_harnesses, serve_asgi
 from tests.test_atproto_server.conformance.loop import serve_in_loop
 from tests.test_atproto_server.conformance.test_application import answer_size_async
+from tests.test_atproto_server.websocket_client import connect
 
 if t.TYPE_CHECKING:
     from atproto_server.http import AsyncReadChunk

@@ -1077,4 +1077,5 @@ def test_close_while_a_stale_lexicon_is_used(
 
     catalog.pause()
     assert network.fetched == [_NOTE]
-    assert caplog.records == []
+    # other tests may have turned on the logs of httpx
+    assert [record for record in caplog.records if record.name != 'httpx'] == []

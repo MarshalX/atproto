@@ -5,13 +5,14 @@ import typing as t
 import pytest
 from atproto_subscription.frames import ErrorFrame, Frame, MessageFrame
 from websockets.exceptions import ConnectionClosed, InvalidStatus
-from websockets.sync.client import ClientConnection, connect
+from websockets.sync.client import ClientConnection
 from websockets.sync.connection import Connection
 from websockets.typing import Subprotocol
 
 from tests.test_atproto_server.conformance import app as application
 from tests.test_atproto_server.conformance.conftest import RunningApp
 from tests.test_atproto_server.conformance.harness import Feature, Harness, needs
+from tests.test_atproto_server.websocket_client import connect
 
 CBOR: t.Final = 'xrpc.v0.cbor'
 JSON: t.Final = 'xrpc.v1.json'

@@ -12,7 +12,6 @@ from urllib.parse import urlsplit
 import httpx
 import pytest
 from atproto_server import AsyncXrpcServer, Context, XrpcRequest, XrpcResponse, XrpcServer
-from websockets.sync.client import connect
 
 from tests.test_atproto_server import lexicons
 from tests.test_atproto_server.conformance import app as application
@@ -24,6 +23,7 @@ from tests.test_atproto_server.conformance.test_application import (
     returning_size_async,
 )
 from tests.test_atproto_server.helpers import returning
+from tests.test_atproto_server.websocket_client import connect
 
 _MODULES: t.Final = ('starlette', 'fastapi', 'litestar', 'quart', 'blacksheep', 'falcon', 'sanic')
 _HARNESSES: t.Final = [harness for harness in find_harnesses() if harness.name.partition('-')[0] in _MODULES]

@@ -88,8 +88,11 @@ jobs:
           "import sys, atproto, atproto_firehose, atproto_jetstream, blake3, cryptography.hazmat.bindings._rust;
           assert not sys._is_gil_enabled(), 'GIL is enabled'"
 
+      # Without the GIL, several processes on Windows take longer than a single one.
       - name: Run Tests.
-        run: poetry run pytest -n auto --dist loadscope
+        run: >
+          poetry run pytest --dist loadscope
+          -n ${{ matrix.os == 'windows-latest' && endsWith(matrix.python-version, 't') && '0' || 'auto' }}
 
       - name: Byte-compile the examples.
         run: poetry run python -m compileall -q examples
