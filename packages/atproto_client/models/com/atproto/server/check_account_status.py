@@ -5,7 +5,9 @@
 #######################################################################
 
 
-from atproto_client.models import base, string_formats
+import typing as t
+
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Response(base.ResponseModelBase):
@@ -20,3 +22,9 @@ class Response(base.ResponseModelBase):
     repo_commit: string_formats.Cid  #: Repo commit.
     repo_rev: str  #: Repo rev.
     valid_did: bool  #: Valid did.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._check_account_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

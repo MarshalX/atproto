@@ -7,3 +7,8 @@ Creates a join link for the group convo.
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.group.create_join_link.ServerData
+   :members:
+   :show-inheritance:
+   :undoc-members:

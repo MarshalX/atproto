@@ -9,7 +9,7 @@ import typing as t
 
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -22,3 +22,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     dids: t.List[string_formats.Did]  #: Dids.
     space: string_formats.SpaceRef  #: Space.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.memberspace._remove_members import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

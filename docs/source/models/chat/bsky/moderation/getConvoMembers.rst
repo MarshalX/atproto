@@ -7,3 +7,8 @@ Returns a paginated list of members from a conversation, for moderation purposes
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.moderation.get_convo_members.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

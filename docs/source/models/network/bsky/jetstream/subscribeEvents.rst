@@ -7,3 +7,8 @@ Stream every archived and live Jetstream event in seq order, framed per the xrpc
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.network.bsky.jetstream.subscribe_events.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -21,13 +21,19 @@ from atproto_client.models import base, unknown_union
 class Record(base.RecordModelBase):
     """Record model for :obj:`app.bsky.actor.profile`."""
 
-    avatar: t.Optional['BlobRef'] = (
-        None  #: Small image to be displayed next to posts from account. AKA, 'profile picture'.
-    )
-    banner: t.Optional['BlobRef'] = None  #: Larger horizontal image to display behind profile view.
+    avatar: te.Annotated[
+        t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/png', 'image/jpeg'), max_size=1000000)
+    ] = None  #: Small image to be displayed next to posts from account. AKA, 'profile picture'.
+    banner: te.Annotated[
+        t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/png', 'image/jpeg'), max_size=1000000)
+    ] = None  #: Larger horizontal image to display behind profile view.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
-    description: te.Annotated[t.Optional[str], Field(max_length=2560)] = None  #: Free-form profile description text.
-    display_name: te.Annotated[t.Optional[str], Field(max_length=640)] = None  #: Display name.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=2560), strict_lexicon.StringLength(max_bytes=2560, max_graphemes=256)
+    ] = None  #: Free-form profile description text.
+    display_name: te.Annotated[
+        t.Optional[str], Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)
+    ] = None  #: Display name.
     joined_via_starter_pack: t.Optional['models.ComAtprotoRepoStrongRef.Main'] = None  #: Joined via starter pack.
     labels: t.Optional[unknown_union.OpenUnion['models.ComAtprotoLabelDefs.SelfLabels']] = (
         None  #: Self-label values, specific to the Bluesky application, on the overall account.
@@ -36,7 +42,9 @@ class Record(base.RecordModelBase):
         None  #: Links shown on the profile, in display order. Each ref points to an app.bsky.actor.link record in this repo.
     )
     pinned_post: t.Optional['models.ComAtprotoRepoStrongRef.Main'] = None  #: Pinned post.
-    pronouns: te.Annotated[t.Optional[str], Field(max_length=200)] = None  #: Free-form pronouns text.
+    pronouns: te.Annotated[
+        t.Optional[str], Field(max_length=200), strict_lexicon.StringLength(max_bytes=200, max_graphemes=20)
+    ] = None  #: Free-form pronouns text.
     website: t.Optional[string_formats.Uri] = None  #: Deprecated: use links instead.
 
     py_type: t.Literal['app.bsky.actor.profile'] = Field(default='app.bsky.actor.profile', alias='$type', frozen=True)

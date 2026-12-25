@@ -10,13 +10,15 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader, strict_lexicon
 
 
 class Data(base.DataModelBase):
     """Input data model for :obj:`app.bsky.video.abortUpload`."""
 
-    job_id: str = Field(min_length=1, max_length=256)  #: Job id.
+    job_id: te.Annotated[
+        str, Field(min_length=1, max_length=256), strict_lexicon.StringLength(max_bytes=256)
+    ]  #: Job id.
 
 
 class DataDict(t.TypedDict):
@@ -26,8 +28,20 @@ class DataDict(t.TypedDict):
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`app.bsky.video.abortUpload`."""
 
-    state: t.Union[t.Literal['aborted', 'completed', 'failed', 'expired'], str] = Field(max_length=32)  #: State.
-    completed_job_id: te.Annotated[t.Optional[str], Field(min_length=1, max_length=256)] = (
-        None  #: Present only when state is completed.
-    )
-    failure_reason: te.Annotated[t.Optional[str], Field(max_length=1024)] = None  #: Present only when state is failed.
+    state: te.Annotated[
+        t.Union[t.Literal['aborted', 'completed', 'failed', 'expired'], str],
+        Field(max_length=32),
+        strict_lexicon.StringLength(max_bytes=32),
+    ]  #: State.
+    completed_job_id: te.Annotated[
+        t.Optional[str], Field(min_length=1, max_length=256), strict_lexicon.StringLength(max_bytes=256)
+    ] = None  #: Present only when state is completed.
+    failure_reason: te.Annotated[
+        t.Optional[str], Field(max_length=1024), strict_lexicon.StringLength(max_bytes=1024)
+    ] = None  #: Present only when state is failed.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.video._abort_upload import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

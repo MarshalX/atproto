@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -34,9 +34,9 @@ class Params(base.ParamsModelBase):
     exclude_embedded_at_uris: t.Optional[t.List[string_formats.AtUri]] = (
         None  #: Exclude posts that embed any of these AT URIs.
     )
-    exclude_hashtags: t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]] = (
-        None  #: Exclude posts tagged with any of these hashtags. Do not include the hash (#) prefix.
-    )
+    exclude_hashtags: t.Optional[
+        t.List[te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]]
+    ] = None  #: Exclude posts tagged with any of these hashtags. Do not include the hash (#) prefix.
     exclude_languages: t.Optional[t.List[string_formats.Language]] = (
         None  #: Exclude posts whose language matches any of these language codes.
     )
@@ -48,9 +48,9 @@ class Params(base.ParamsModelBase):
     following: t.Optional[bool] = None  #: Include only posts from accounts followed by the viewer.
     has_media: t.Optional[bool] = None  #: Include only posts with media.
     has_video: t.Optional[bool] = None  #: Include only posts with video.
-    hashtags: t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]] = (
-        None  #: Include posts tagged with any of these hashtags. Do not include the hash (#) prefix.
-    )
+    hashtags: t.Optional[
+        t.List[te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]]
+    ] = None  #: Include posts tagged with any of these hashtags. Do not include the hash (#) prefix.
     languages: t.Optional[t.List[string_formats.Language]] = (
         None  #: Include posts whose language matches any of these language codes.
     )
@@ -73,9 +73,15 @@ class Params(base.ParamsModelBase):
     thread_root_uri: t.Optional[string_formats.AtUri] = (
         None  #: Include only posts in the thread rooted at this post URI.
     )
-    topics: t.Optional[t.List[te.Annotated[str, Field(min_length=1, max_length=1000)]]] = (
-        None  #: Include posts whose declared topic matches any of these values.
-    )
+    topics: t.Optional[
+        t.List[
+            te.Annotated[
+                str,
+                Field(min_length=1, max_length=1000),
+                strict_lexicon.StringLength(max_bytes=1000, max_graphemes=100),
+            ]
+        ]
+    ] = None  #: Include posts whose declared topic matches any of these values.
     until: t.Optional[str] = (
         None  #: Include posts indexed before this timestamp. Defaults to the current time. Can be a datetime, or just an ISO date (YYYY-MM-DD).
     )
@@ -100,7 +106,11 @@ class ParamsDict(t.TypedDict):
         t.Optional[t.List[string_formats.AtUri]]
     ]  #: Exclude posts that embed any of these AT URIs.
     exclude_hashtags: te.NotRequired[
-        t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]]
+        t.Optional[
+            t.List[
+                te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]
+            ]
+        ]
     ]  #: Exclude posts tagged with any of these hashtags. Do not include the hash (#) prefix.
     exclude_languages: te.NotRequired[
         t.Optional[t.List[string_formats.Language]]
@@ -118,7 +128,11 @@ class ParamsDict(t.TypedDict):
     has_media: te.NotRequired[t.Optional[bool]]  #: Include only posts with media.
     has_video: te.NotRequired[t.Optional[bool]]  #: Include only posts with video.
     hashtags: te.NotRequired[
-        t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]]
+        t.Optional[
+            t.List[
+                te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]
+            ]
+        ]
     ]  #: Include posts tagged with any of these hashtags. Do not include the hash (#) prefix.
     languages: te.NotRequired[
         t.Optional[t.List[string_formats.Language]]
@@ -145,7 +159,15 @@ class ParamsDict(t.TypedDict):
         t.Optional[string_formats.AtUri]
     ]  #: Include only posts in the thread rooted at this post URI.
     topics: te.NotRequired[
-        t.Optional[t.List[te.Annotated[str, Field(min_length=1, max_length=1000)]]]
+        t.Optional[
+            t.List[
+                te.Annotated[
+                    str,
+                    Field(min_length=1, max_length=1000),
+                    strict_lexicon.StringLength(max_bytes=1000, max_graphemes=100),
+                ]
+            ]
+        ]
     ]  #: Include posts whose declared topic matches any of these values.
     until: te.NotRequired[
         t.Optional[str]
@@ -166,3 +188,9 @@ class Response(base.ResponseModelBase):
     def get_page_items(self) -> t.List['models.AppBskyFeedDefs.PostView']:
         """Get the items of this page."""
         return self.posts
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.feed._search_posts_v2 import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

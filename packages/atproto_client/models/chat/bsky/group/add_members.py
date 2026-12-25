@@ -9,7 +9,7 @@ import typing as t
 
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -33,3 +33,9 @@ class Response(base.ResponseModelBase):
 
     convo: 'models.ChatBskyConvoDefs.ConvoView'  #: Convo.
     added_members: t.Optional[t.List['models.ChatBskyActorDefs.ProfileViewBasic']] = None  #: Added members.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.group._add_members import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

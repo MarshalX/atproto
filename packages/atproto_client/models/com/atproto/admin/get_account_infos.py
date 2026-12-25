@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,3 +28,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.admin.getAccountInfos`."""
 
     infos: t.List['models.ComAtprotoAdminDefs.AccountView']  #: Infos.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.admin._get_account_infos import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

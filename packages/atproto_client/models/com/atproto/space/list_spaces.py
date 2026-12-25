@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import bytes_type, string_formats
+from atproto_client.models import bytes_type, models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -61,3 +61,9 @@ class SpaceView(base.ModelBase):
     py_type: t.Literal['com.atproto.space.listSpaces#spaceView'] = Field(
         default='com.atproto.space.listSpaces#spaceView', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._list_spaces import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

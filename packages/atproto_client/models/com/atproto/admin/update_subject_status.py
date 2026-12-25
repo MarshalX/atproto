@@ -9,6 +9,8 @@ import typing as t
 
 import typing_extensions as te
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base, unknown_union
@@ -51,3 +53,9 @@ class Response(base.ResponseModelBase):
         ]
     ]  #: Subject.
     takedown: t.Optional['models.ComAtprotoAdminDefs.StatusAttr'] = None  #: Takedown.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.admin._update_subject_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

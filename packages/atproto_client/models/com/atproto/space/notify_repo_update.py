@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, bytes_type, string_formats
+from atproto_client.models import base, bytes_type, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -24,3 +24,9 @@ class DataDict(t.TypedDict):
     repo: string_formats.Did  #: Repo.
     repo_rev: string_formats.Tid  #: Repo rev.
     space: string_formats.SpaceRef  #: Space.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._notify_repo_update import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

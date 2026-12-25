@@ -10,6 +10,8 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -36,3 +38,9 @@ class Response(base.ResponseModelBase):
     def get_page_items(self) -> t.List['models.AppBskyFeedDefs.GeneratorView']:
         """Get the items of this page."""
         return self.feeds
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.feed._get_suggested_feeds import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

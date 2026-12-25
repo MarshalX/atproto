@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -25,3 +25,9 @@ class Response(base.ResponseModelBase):
 
     cid: string_formats.Cid  #: Cid.
     rev: string_formats.Tid  #: Rev.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.sync._get_latest_commit import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

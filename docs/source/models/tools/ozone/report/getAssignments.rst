@@ -7,3 +7,8 @@ Get assignments for reports.
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.report.get_assignments.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

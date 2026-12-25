@@ -7,3 +7,8 @@ Get information about a list of labeler services.
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.labeler.get_services.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

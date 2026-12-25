@@ -7,3 +7,8 @@ Get a skeleton of recommended Atmosphere Explore articles. Intended to be called
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_atmosphere_explore_article_recommendations.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

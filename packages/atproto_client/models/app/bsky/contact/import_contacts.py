@@ -9,6 +9,8 @@ import typing as t
 
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -36,3 +38,9 @@ class Response(base.ResponseModelBase):
     matches_and_contact_indexes: t.List[
         'models.AppBskyContactDefs.MatchAndContactIndex'
     ]  #: The users that matched during import and their indexes on the input contacts, so the client can correlate with its local list.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.contact._import_contacts import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

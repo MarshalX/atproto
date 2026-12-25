@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownType
@@ -51,3 +51,9 @@ class Response(base.ResponseModelBase):
     status: t.Optional[t.Union[t.Literal['takendown', 'suspended', 'deactivated'], str]] = (
         None  #: If active=false, this optional field indicates a possible reason for why the account is not active. If active=false and no status is supplied, then the host makes no claim for why the repository is no longer being hosted.
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._create_session import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

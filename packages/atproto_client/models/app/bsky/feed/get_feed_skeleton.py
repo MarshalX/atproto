@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -36,10 +36,16 @@ class Response(base.ResponseModelBase):
 
     feed: t.List['models.AppBskyFeedDefs.SkeletonFeedPost']  #: Feed.
     cursor: t.Optional[str] = None  #: Cursor.
-    req_id: te.Annotated[t.Optional[str], Field(max_length=100)] = (
+    req_id: te.Annotated[t.Optional[str], Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)] = (
         None  #: Unique identifier per request that may be passed back alongside interactions.
     )
 
     def get_page_items(self) -> t.List['models.AppBskyFeedDefs.SkeletonFeedPost']:
         """Get the items of this page."""
         return self.feed
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.feed._get_feed_skeleton import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

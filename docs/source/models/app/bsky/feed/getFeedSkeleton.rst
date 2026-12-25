@@ -7,3 +7,8 @@ Get a skeleton of a feed provided by a feed generator. Auth is optional, dependi
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.feed.get_feed_skeleton.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -23,7 +23,9 @@ class Params(base.ParamsModelBase):
     created_after: string_formats.DateTime  #: Inclusive UTC lower bound.
     created_before: string_formats.DateTime  #: Exclusive UTC upper bound.
     moderator: string_formats.Did  #: Moderator.
-    cursor: te.Annotated[t.Optional[str], Field(max_length=512)] = None  #: Cursor.
+    cursor: te.Annotated[t.Optional[str], Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)] = (
+        None  #: Cursor.
+    )
     limit: te.Annotated[t.Optional[int], Field(ge=1, le=100)] = None  #: Limit.
     types: te.Annotated[t.Optional[t.List[str]], Field(max_length=40)] = None  #: Types.
 
@@ -65,3 +67,9 @@ class ActivityRow(base.ModelBase):
     py_type: t.Literal['tools.ozone.report.queryModeratorActivity#activityRow'] = Field(
         default='tools.ozone.report.queryModeratorActivity#activityRow', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.report._query_moderator_activity import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

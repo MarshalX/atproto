@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -20,3 +20,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     did: string_formats.Did  #: DID to be unassigned.
     queue_id: int  #: The ID of the queue to unassign the user from.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.queue._unassign_moderator import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

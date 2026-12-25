@@ -10,6 +10,8 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -38,3 +40,9 @@ class Response(base.ResponseModelBase):
 
     events: t.List['models.ToolsOzoneSafelinkDefs.Event']  #: Events.
     cursor: t.Optional[str] = None  #: Next cursor for pagination. Only present if there are more results.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.safelink._query_events import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

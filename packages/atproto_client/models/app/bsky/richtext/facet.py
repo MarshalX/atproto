@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -56,7 +57,7 @@ class Link(base.ModelBase):
 class Tag(base.ModelBase):
     """Definition model for :obj:`app.bsky.richtext.facet`. Facet feature for a hashtag. The text usually includes a '#' prefix, but the facet reference should not (except in the case of 'double hash tags')."""
 
-    tag: str = Field(max_length=640)  #: Tag.
+    tag: te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]  #: Tag.
 
     py_type: t.Literal['app.bsky.richtext.facet#tag'] = Field(
         default='app.bsky.richtext.facet#tag', alias='$type', frozen=True

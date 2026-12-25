@@ -7,17 +7,18 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, strict_lexicon, string_formats
 
 
 class Data(base.DataModelBase):
     """Input data model for :obj:`com.atproto.space.confirmRegistration`."""
 
-    challenge: str = Field(max_length=512)  #: Challenge.
+    challenge: te.Annotated[str, Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)]  #: Challenge.
     space: string_formats.SpaceRef  #: Space.
-    token: str = Field(max_length=512)  #: Token.
+    token: te.Annotated[str, Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)]  #: Token.
 
 
 class DataDict(t.TypedDict):
@@ -29,4 +30,10 @@ class DataDict(t.TypedDict):
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.space.confirmRegistration`."""
 
-    challenge: str = Field(max_length=512)  #: Challenge.
+    challenge: te.Annotated[str, Field(max_length=512), strict_lexicon.StringLength(max_bytes=512)]  #: Challenge.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._confirm_registration import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

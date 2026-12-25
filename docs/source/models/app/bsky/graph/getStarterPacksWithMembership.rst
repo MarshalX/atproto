@@ -7,3 +7,8 @@ Enumerates the starter packs created by the session user, and includes membershi
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.graph.get_starter_packs_with_membership.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

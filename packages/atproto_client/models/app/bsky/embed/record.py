@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -91,7 +92,7 @@ class ViewRecord(base.ModelBase):
 class ViewNotFound(base.ModelBase):
     """Definition model for :obj:`app.bsky.embed.record`."""
 
-    not_found: bool = Field(frozen=True)  #: Not found.
+    not_found: te.Annotated[bool, Field(frozen=True), strict_lexicon.OneOf(values=(True,))]  #: Not found.
     uri: string_formats.AtUri  #: Uri.
 
     py_type: t.Literal['app.bsky.embed.record#viewNotFound'] = Field(
@@ -103,7 +104,7 @@ class ViewBlocked(base.ModelBase):
     """Definition model for :obj:`app.bsky.embed.record`."""
 
     author: 'models.AppBskyFeedDefs.BlockedAuthor'  #: Author.
-    blocked: bool = Field(frozen=True)  #: Blocked.
+    blocked: te.Annotated[bool, Field(frozen=True), strict_lexicon.OneOf(values=(True,))]  #: Blocked.
     uri: string_formats.AtUri  #: Uri.
 
     py_type: t.Literal['app.bsky.embed.record#viewBlocked'] = Field(
@@ -114,7 +115,7 @@ class ViewBlocked(base.ModelBase):
 class ViewDetached(base.ModelBase):
     """Definition model for :obj:`app.bsky.embed.record`."""
 
-    detached: bool = Field(frozen=True)  #: Detached.
+    detached: te.Annotated[bool, Field(frozen=True), strict_lexicon.OneOf(values=(True,))]  #: Detached.
     uri: string_formats.AtUri  #: Uri.
 
     py_type: t.Literal['app.bsky.embed.record#viewDetached'] = Field(

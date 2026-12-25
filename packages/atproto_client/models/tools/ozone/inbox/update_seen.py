@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -35,3 +35,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`tools.ozone.inbox.updateSeen`."""
 
     seen_at: string_formats.DateTime  #: The earliest resulting watermark across the requested sections, in UTC. Every requested section is read through this instant; individual sections may already have newer watermarks.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.inbox._update_seen import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

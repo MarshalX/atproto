@@ -9,7 +9,7 @@ import typing as t
 
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -26,3 +26,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     members: t.List['models.ComAtprotoMemberspaceDefs.Member']  #: Members.
     space: string_formats.SpaceRef  #: Space.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.memberspace._put_members import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -7,3 +7,8 @@ Get moderator assignments, optionally filtered by active status, queue, or moder
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.queue.get_assignments.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

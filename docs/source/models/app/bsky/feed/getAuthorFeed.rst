@@ -7,3 +7,8 @@ Get a view of an actor's 'author feed' (post and reposts by the author). Does no
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.feed.get_author_feed.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

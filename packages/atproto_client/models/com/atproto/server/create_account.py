@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownInputType, UnknownType
@@ -62,3 +62,9 @@ class Response(base.ResponseModelBase):
     handle: string_formats.Handle  #: Handle.
     refresh_jwt: str  #: Refresh jwt.
     did_doc: t.Optional['UnknownType'] = None  #: Complete DID document.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._create_account import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

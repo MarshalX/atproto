@@ -7,3 +7,8 @@ List operations on a space repo after a given revision. Used for incremental syn
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.space.list_repo_ops.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

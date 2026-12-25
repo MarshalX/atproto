@@ -7,3 +7,8 @@ Get a skeleton of suggested actors. Intended to be called and then hydrated thro
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_suggestions_skeleton.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

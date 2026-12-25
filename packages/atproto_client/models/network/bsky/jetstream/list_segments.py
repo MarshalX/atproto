@@ -10,6 +10,8 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -56,3 +58,9 @@ class Segment(base.ModelBase):
     py_type: t.Literal['network.bsky.jetstream.listSegments#segment'] = Field(
         default='network.bsky.jetstream.listSegments#segment', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.network.bsky.jetstream._list_segments import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -38,3 +38,9 @@ class DataDict(t.TypedDict):
     queue_id: te.NotRequired[
         t.Optional[int]
     ]  #: Optional queue ID to associate the assignment with. If not provided and the report has been assigned on a queue before, it will stay on that queue.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.report._assign_moderator import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

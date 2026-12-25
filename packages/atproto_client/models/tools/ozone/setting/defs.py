@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,7 +28,9 @@ class Option(base.ModelBase):
     scope: t.Union[t.Literal['instance', 'personal'], str]  #: Scope.
     value: 'UnknownType'  #: Value.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
-    description: te.Annotated[t.Optional[str], Field(max_length=10240)] = None  #: Description.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=10240), strict_lexicon.StringLength(max_bytes=10240, max_graphemes=1024)
+    ] = None  #: Description.
     manager_role: t.Optional[
         t.Union[
             'models.ToolsOzoneTeamDefs.RoleModerator',

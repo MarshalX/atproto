@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -48,7 +49,9 @@ class MessageRef(base.ModelBase):
 class MessageInput(base.ModelBase):
     """Definition model for :obj:`chat.bsky.convo.defs`."""
 
-    text: str = Field(max_length=10000)  #: Text.
+    text: te.Annotated[
+        str, Field(max_length=10000), strict_lexicon.StringLength(max_bytes=10000, max_graphemes=1000)
+    ]  #: Text.
     embed: t.Optional[
         unknown_union.OpenUnion[t.Union['models.AppBskyEmbedRecord.Main', 'models.ChatBskyEmbedJoinLink.Main']]
     ] = None  #: Embed.
@@ -81,7 +84,9 @@ class MessageView(base.ModelBase):
     rev: str  #: Rev.
     sender: 'models.ChatBskyConvoDefs.MessageViewSender'  #: Sender.
     sent_at: string_formats.DateTime  #: Sent at.
-    text: str = Field(max_length=10000)  #: Text.
+    text: te.Annotated[
+        str, Field(max_length=10000), strict_lexicon.StringLength(max_bytes=10000, max_graphemes=1000)
+    ]  #: Text.
     embed: t.Optional[
         unknown_union.OpenUnion[t.Union['models.AppBskyEmbedRecord.View', 'models.ChatBskyEmbedJoinLink.View']]
     ] = None  #: Embed.
@@ -380,7 +385,9 @@ class GroupConvo(base.ModelBase):
     lock_status_moderation_override: bool  #: Whether the lock status is being forced by a moderation override (account inactivation or convo takedown) rather than the owner's own setting.
     member_count: int  #: The total number of members in the group conversation.
     member_limit: int  #: The maximum number of members allowed in the group conversation.
-    name: str = Field(max_length=500)  #: The display name of the group conversation.
+    name: te.Annotated[
+        str, Field(max_length=500), strict_lexicon.StringLength(max_bytes=500, max_graphemes=50)
+    ]  #: The display name of the group conversation.
     join_link: t.Optional['models.ChatBskyGroupDefs.JoinLinkView'] = None  #: Join link.
     join_request_count: t.Optional[int] = (
         None  #: The total number of pending join requests for the group conversation. Only present for the owner. Capped at 21.

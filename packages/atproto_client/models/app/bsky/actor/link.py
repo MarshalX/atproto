@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -23,13 +23,15 @@ class Record(base.RecordModelBase):
 
     created_at: string_formats.DateTime  #: Created at.
     url: string_formats.Uri  #: The link destination, an https URL.
-    icon: t.Optional['BlobRef'] = None  #: The destination site's icon, uploaded when the link is saved.
+    icon: te.Annotated[
+        t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/png', 'image/jpeg', 'image/webp'), max_size=100000)
+    ] = None  #: The destination site's icon, uploaded when the link is saved.
     labels: t.Optional[unknown_union.OpenUnion['models.ComAtprotoLabelDefs.SelfLabels']] = (
         None  #: Self-label values for this link.
     )
-    title: te.Annotated[t.Optional[str], Field(max_length=320)] = (
-        None  #: Optional label for the link. Clients can fall back to the destination's domain.
-    )
+    title: te.Annotated[
+        t.Optional[str], Field(max_length=320), strict_lexicon.StringLength(max_bytes=320, max_graphemes=40)
+    ] = None  #: Optional label for the link. Clients can fall back to the destination's domain.
 
     py_type: t.Literal['app.bsky.actor.link'] = Field(default='app.bsky.actor.link', alias='$type', frozen=True)
 

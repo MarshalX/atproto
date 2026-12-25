@@ -7,3 +7,8 @@ Returns a list of missing blobs for the requesting account. Intended to be used 
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.repo.list_missing_blobs.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

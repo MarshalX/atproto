@@ -9,6 +9,8 @@ import typing as t
 
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base, unknown_union
@@ -36,3 +38,9 @@ class Response(base.ResponseModelBase):
             ]
         ]
     ]  #: Join link previews.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.group._get_join_link_previews import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

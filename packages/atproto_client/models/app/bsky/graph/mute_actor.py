@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -30,3 +30,9 @@ class DataDict(t.TypedDict):
     only_reposts: te.NotRequired[
         t.Optional[bool]
     ]  #: Restrict the mute to the account's reposts. When any 'only' scope is set, just the scoped content is muted; when none are set, the account is fully muted. Repeat calls replace the stored scope rather than adding to it.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.graph._mute_actor import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

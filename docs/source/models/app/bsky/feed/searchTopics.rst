@@ -7,3 +7,8 @@ Find topic suggestions for a prefix search term. Expected use is for auto-comple
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.feed.search_topics.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

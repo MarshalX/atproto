@@ -7,3 +7,8 @@ List the members of a space with a memberspace policy. Requires auth as the spac
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.memberspace.list_members.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

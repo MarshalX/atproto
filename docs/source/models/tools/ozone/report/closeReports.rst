@@ -7,3 +7,8 @@ Close eligible reports on a subject matching the given criteria, optionally link
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.report.close_reports.ServerData
+   :members:
+   :show-inheritance:
+   :undoc-members:

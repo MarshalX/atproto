@@ -7,3 +7,8 @@ View moderation reports. Reports are individual instances of content being repor
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.report.query_reports.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

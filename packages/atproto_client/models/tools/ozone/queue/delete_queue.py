@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -33,3 +33,9 @@ class Response(base.ResponseModelBase):
 
     deleted: bool  #: Deleted.
     reports_migrated: t.Optional[int] = None  #: Number of reports that were migrated (if migration occurred).
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.queue._delete_queue import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

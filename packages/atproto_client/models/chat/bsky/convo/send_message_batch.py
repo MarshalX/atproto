@@ -9,6 +9,8 @@ import typing as t
 
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -39,3 +41,9 @@ class BatchItem(base.ModelBase):
     py_type: t.Literal['chat.bsky.convo.sendMessageBatch#batchItem'] = Field(
         default='chat.bsky.convo.sendMessageBatch#batchItem', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.convo._send_message_batch import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

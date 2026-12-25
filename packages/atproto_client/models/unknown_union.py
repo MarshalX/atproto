@@ -1,8 +1,9 @@
 import typing as t
 
 import typing_extensions as te
+from atproto_core._strict_lexicon import is_strict_lexicon
 from pydantic import BaseModel, Field, GetCoreSchemaHandler, ValidationError
-from pydantic_core import core_schema
+from pydantic_core import PydanticCustomError, core_schema
 
 from atproto_client.models.dot_dict import DotDict, DotDictType
 
@@ -19,7 +20,8 @@ class UnknownUnionFallback:
 
     Applied to ``t.Union[<known members>, 'dot_dict.DotDictType']``. Members are discriminated by
     ``py_type`` as usual, so a known type that fails validation still raises. Only a ``$type`` that
-    matches no member, or a missing one, degrades to a :obj:`DotDict`.
+    matches no member, or a missing one, degrades to a :obj:`DotDict`. Strict lexicon validation
+    requires a ``$type``.
     """
 
     @classmethod
@@ -27,14 +29,20 @@ class UnknownUnionFallback:
         members = tuple(arg for arg in t.get_args(source_type) if arg is not DotDictType)
         discriminated = te.Annotated[t.Union[members], Field(discriminator='py_type')]  # pyrefly: ignore[not-a-type]
 
-        def validate(value: t.Any, validator: core_schema.ValidatorFunctionWrapHandler) -> t.Any:
+        def validate(
+            value: t.Any, validator: core_schema.ValidatorFunctionWrapHandler, info: core_schema.ValidationInfo
+        ) -> t.Any:
             try:
                 return validator(value)
             except ValidationError as e:
-                if isinstance(value, (dict, DotDict)) and _is_unknown_tag_error(e):
-                    return DotDict(dict(value))
+                if not isinstance(value, (dict, DotDict)) or not _is_unknown_tag_error(e):
+                    raise
 
-                raise
+                unknown = dict(value)
+                if is_strict_lexicon(info) and not isinstance(unknown.get('$type'), str):
+                    raise
+
+                return DotDict(unknown)
 
         def serialize(value: t.Any, serializer: core_schema.SerializerFunctionWrapHandler) -> t.Any:
             if isinstance(value, DotDict):
@@ -42,7 +50,7 @@ class UnknownUnionFallback:
 
             return serializer(value)
 
-        return core_schema.no_info_wrap_validator_function(
+        return core_schema.with_info_wrap_validator_function(
             validate,
             handler.generate_schema(discriminated),
             serialization=core_schema.wrap_serializer_function_ser_schema(serialize),
@@ -53,6 +61,14 @@ _T = t.TypeVar('_T')
 
 #: An open ref union: the described types, plus a :obj:`DotDict` for a ``$type`` released after this SDK.
 OpenUnion: te.TypeAlias = te.Annotated[t.Union[_T, DotDictType], UnknownUnionFallback]
+
+
+def _check_object(value: object) -> None:
+    # imports the lexicon parser, which clients do not need
+    from atproto_lexicon._data_model import is_object
+
+    if not is_object(value):
+        raise PydanticCustomError('object_type', 'Input should be an object')
 
 
 def _serialize_unknown(value: t.Any, serializer: t.Any, info: t.Any) -> t.Any:
@@ -101,6 +117,8 @@ class UnknownRecordFallback:
                     except ValidationError:
                         # a record the models know of but cannot describe still degrades to DotDict
                         pass
+                elif is_strict_lexicon(info):
+                    _check_object(data)
 
             return validator(value)
 

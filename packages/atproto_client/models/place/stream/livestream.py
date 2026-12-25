@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -109,7 +109,9 @@ class Record(base.RecordModelBase):
     """Record model for :obj:`place.stream.livestream`."""
 
     created_at: string_formats.DateTime  #: Client-declared timestamp when this livestream started.
-    title: str = Field(max_length=1400)  #: The title of the livestream, as it will be announced to followers.
+    title: te.Annotated[
+        str, Field(max_length=1400), strict_lexicon.StringLength(max_bytes=1400, max_graphemes=140)
+    ]  #: The title of the livestream, as it will be announced to followers.
     activity: t.Optional[
         unknown_union.OpenUnion[t.Union['models.PlaceStreamDefs.ActivityGame', 'models.PlaceStreamDefs.ActivityLabel']]
     ] = None  #: The game or activity being streamed.
@@ -132,10 +134,17 @@ class Record(base.RecordModelBase):
         None  #: Notification settings.
     )
     post: t.Optional['models.ComAtprotoRepoStrongRef.Main'] = None  #: The post that announced this livestream.
-    tags: te.Annotated[t.Optional[t.List[te.Annotated[str, Field(max_length=640)]]], Field(max_length=10)] = (
-        None  #: Freeform tags for this stream. Each tag must be alphanumeric (a-z, A-Z, 0-9) plus colon. Tags with colons indicate a specific tag group (e.g. 'lang:en' indicates the stream's primary language).
+    tags: te.Annotated[
+        t.Optional[
+            t.List[
+                te.Annotated[str, Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)]
+            ]
+        ],
+        Field(max_length=10),
+    ] = None  #: Freeform tags for this stream. Each tag must be alphanumeric (a-z, A-Z, 0-9) plus colon. Tags with colons indicate a specific tag group (e.g. 'lang:en' indicates the stream's primary language).
+    thumb: te.Annotated[t.Optional['BlobRef'], strict_lexicon.Blob(accept=('image/*',), max_size=1000000)] = (
+        None  #: Thumb.
     )
-    thumb: t.Optional['BlobRef'] = None  #: Thumb.
     url: t.Optional[string_formats.Uri] = (
         None  #: The URL where this stream can be found. This is primarily a hint for other Streamplace nodes to locate and replicate the stream.
     )

@@ -9,6 +9,8 @@ import typing as t
 
 from pydantic import Field
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -28,3 +30,9 @@ class NotificationConfig(base.ModelBase):
     py_type: t.Literal['tools.ozone.server.getCapabilities#notificationConfig'] = Field(
         default='tools.ozone.server.getCapabilities#notificationConfig', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.server._get_capabilities import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -34,3 +34,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`tools.ozone.report.getLiveStats`."""
 
     stats: 'models.ToolsOzoneReportDefs.LiveStats'  #: Statistics for the requested filter.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.report._get_live_stats import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

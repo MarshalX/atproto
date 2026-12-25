@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -22,7 +22,7 @@ class ListViewBasic(base.ModelBase):
     """Definition model for :obj:`app.bsky.graph.defs`."""
 
     cid: string_formats.Cid  #: Cid.
-    name: str = Field(min_length=1, max_length=64)  #: Name.
+    name: te.Annotated[str, Field(min_length=1, max_length=64), strict_lexicon.StringLength(max_bytes=64)]  #: Name.
     purpose: 'models.AppBskyGraphDefs.ListPurpose'  #: Purpose.
     uri: string_formats.AtUri  #: Uri.
     avatar: t.Optional[string_formats.Uri] = None  #: Avatar.
@@ -42,11 +42,13 @@ class ListView(base.ModelBase):
     cid: string_formats.Cid  #: Cid.
     creator: 'models.AppBskyActorDefs.ProfileView'  #: Creator.
     indexed_at: string_formats.DateTime  #: Indexed at.
-    name: str = Field(min_length=1, max_length=64)  #: Name.
+    name: te.Annotated[str, Field(min_length=1, max_length=64), strict_lexicon.StringLength(max_bytes=64)]  #: Name.
     purpose: 'models.AppBskyGraphDefs.ListPurpose'  #: Purpose.
     uri: string_formats.AtUri  #: Uri.
     avatar: t.Optional[string_formats.Uri] = None  #: Avatar.
-    description: te.Annotated[t.Optional[str], Field(max_length=3000)] = None  #: Description.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ] = None  #: Description.
     description_facets: t.Optional[t.List['models.AppBskyRichtextFacet.Main']] = None  #: Description facets.
     labels: t.Optional[t.List['models.ComAtprotoLabelDefs.Label']] = None  #: Labels.
     list_item_count: te.Annotated[t.Optional[int], Field(ge=0)] = None  #: List item count.
@@ -62,7 +64,7 @@ class ListItemView(base.ModelBase):
 
     subject: 'models.AppBskyActorDefs.ProfileView'  #: Subject.
     uri: string_formats.AtUri  #: Uri.
-    subject_opted_out: te.Annotated[t.Optional[bool], Field(frozen=True)] = (
+    subject_opted_out: te.Annotated[t.Optional[bool], Field(frozen=True), strict_lexicon.OneOf(values=(True,))] = (
         None  #: Set to true when the subject has opted out of appearing in the reference list. Only set when the viewer owns the list.
     )
 
@@ -151,7 +153,7 @@ class NotFoundActor(base.ModelBase):
     """Definition model for :obj:`app.bsky.graph.defs`. indicates that a handle or DID could not be resolved."""
 
     actor: string_formats.AtIdentifier  #: Actor.
-    not_found: bool = Field(frozen=True)  #: Not found.
+    not_found: te.Annotated[bool, Field(frozen=True), strict_lexicon.OneOf(values=(True,))]  #: Not found.
 
     py_type: t.Literal['app.bsky.graph.defs#notFoundActor'] = Field(
         default='app.bsky.graph.defs#notFoundActor', alias='$type', frozen=True

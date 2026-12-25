@@ -7,3 +7,8 @@ Returns a page of conversations (direct or group) for the user.
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.convo.list_convos.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

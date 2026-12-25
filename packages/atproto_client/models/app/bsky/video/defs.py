@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client.models.blob_ref import BlobRef
@@ -36,7 +36,7 @@ class JobStatus(base.ModelBase):
         ],
         str,
     ]  #: The state of the video processing job. All values not listed as a known value indicate that the job is in process.
-    blob: t.Optional['BlobRef'] = None  #: Blob.
+    blob: te.Annotated[t.Optional['BlobRef'], strict_lexicon.Blob()] = None  #: Blob.
     error: t.Optional[str] = None  #: Error.
     failure_code: t.Optional[
         t.Union[

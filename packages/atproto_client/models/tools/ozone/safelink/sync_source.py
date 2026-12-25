@@ -7,7 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
+
+from atproto_client.models import models_loader, strict_lexicon
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -18,7 +21,9 @@ class Data(base.DataModelBase):
     """Input data model for :obj:`tools.ozone.safelink.syncSource`."""
 
     rules: t.List['models.ToolsOzoneSafelinkSyncSource.SourceRule']  #: Rules.
-    source: str = Field(max_length=128)  #: Source whose rules are being synchronized.
+    source: te.Annotated[
+        str, Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)
+    ]  #: Source whose rules are being synchronized.
 
 
 class DataDict(t.TypedDict):
@@ -46,3 +51,9 @@ class SourceRule(base.ModelBase):
     py_type: t.Literal['tools.ozone.safelink.syncSource#sourceRule'] = Field(
         default='tools.ozone.safelink.syncSource#sourceRule', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.safelink._sync_source import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -22,3 +22,9 @@ class DataDict(t.TypedDict):
     country_code: str  #: An ISO 3166-1 alpha-2 code of the user's location.
     email: str  #: The user's email address to receive assurance instructions.
     language: str  #: The user's preferred language for communication during the assurance process.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.unspecced._init_age_assurance import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

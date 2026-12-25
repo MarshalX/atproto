@@ -7,6 +7,8 @@
 
 import typing as t
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -33,3 +35,9 @@ class Response(base.ResponseModelBase):
         None  #: Recent repo stream event sequence number. May be delayed from actual stream processing (eg, persisted cursor not in-memory cursor).
     )
     status: t.Optional['models.ComAtprotoSyncDefs.HostStatus'] = None  #: Status.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.sync._get_host_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

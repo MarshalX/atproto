@@ -9,7 +9,7 @@ import typing as t
 
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -26,3 +26,9 @@ class DataDict(t.TypedDict):
 
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`tools.ozone.setting.removeOptions`."""
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.setting._remove_options import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

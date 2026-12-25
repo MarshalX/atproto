@@ -9,7 +9,7 @@ import typing as t
 
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -53,3 +53,9 @@ class Contact(base.ModelBase):
     py_type: t.Literal['com.atproto.server.describeServer#contact'] = Field(
         default='com.atproto.server.describeServer#contact', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._describe_server import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

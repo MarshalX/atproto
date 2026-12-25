@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,3 +28,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`app.bsky.draft.createDraft`."""
 
     id: string_formats.Tid  #: The ID of the created draft.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.draft._create_draft import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -9,7 +9,7 @@ import typing as t
 
 from pydantic import Field
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -22,3 +22,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     name: str  #: Name of the set to delete values from.
     values: t.List[str]  #: Array of string values to delete from the set.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.set._delete_values import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

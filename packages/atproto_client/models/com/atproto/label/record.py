@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -21,7 +22,9 @@ class Record(base.RecordModelBase):
 
     cts: string_formats.DateTime  #: Timestamp when this label was created.
     uri: string_formats.Uri  #: URI of the record, repository (account), or other resource that this label applies to. Currently only intended for use in the context of atproto spaces.
-    val: str = Field(max_length=128)  #: The short string name of the value or type of this label.
+    val: te.Annotated[
+        str, Field(max_length=128), strict_lexicon.StringLength(max_bytes=128)
+    ]  #: The short string name of the value or type of this label.
     cid: t.Optional[string_formats.Cid] = (
         None  #: Optionally, CID specifying the specific version of 'uri' resource this label applies to.
     )

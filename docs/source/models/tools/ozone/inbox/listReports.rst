@@ -7,3 +7,8 @@ List moderation reports submitted by the authenticated account to this moderatio
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.tools.ozone.inbox.list_reports.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

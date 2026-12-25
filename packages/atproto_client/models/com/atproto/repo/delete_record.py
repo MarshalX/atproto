@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -38,3 +38,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.repo.deleteRecord`."""
 
     commit: t.Optional['models.ComAtprotoRepoDefs.CommitMeta'] = None  #: Commit.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.repo._delete_record import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

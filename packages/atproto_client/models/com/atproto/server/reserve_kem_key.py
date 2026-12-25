@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Data(base.DataModelBase):
@@ -26,3 +26,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.server.reserveKemKey`."""
 
     kem_key: str  #: The public key for the reserved KEM key, in did:key serialization.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.server._reserve_kem_key import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

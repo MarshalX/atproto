@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -29,3 +29,9 @@ class Response(base.ResponseModelBase):
     status: t.Optional[
         t.Union[t.Literal['takendown', 'suspended', 'deleted', 'deactivated', 'desynchronized', 'throttled'], str]
     ] = None  #: If active=false, this optional field indicates a possible reason for why the account is not active. If active=false and no status is supplied, then the host makes no claim for why the repository is no longer being hosted.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.sync._get_repo_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

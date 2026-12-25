@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -103,7 +103,7 @@ class FeedViewPost(base.ModelBase):
     """Definition model for :obj:`app.bsky.feed.defs`."""
 
     post: 'models.AppBskyFeedDefs.PostView'  #: Post.
-    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000)] = (
+    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000), strict_lexicon.StringLength(max_bytes=2000)] = (
         None  #: Context provided by feed generator that may be passed back alongside interactions.
     )
     op_thread_post_count: t.Optional[int] = (
@@ -116,7 +116,7 @@ class FeedViewPost(base.ModelBase):
         unknown_union.OpenUnion[t.Union['models.AppBskyFeedDefs.ReasonRepost', 'models.AppBskyFeedDefs.ReasonPin']]
     ] = None  #: Reason.
     reply: t.Optional['models.AppBskyFeedDefs.ReplyRef'] = None  #: Reply.
-    req_id: te.Annotated[t.Optional[str], Field(max_length=100)] = (
+    req_id: te.Annotated[t.Optional[str], Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)] = (
         None  #: Unique identifier per request that may be passed back alongside interactions.
     )
 
@@ -206,7 +206,7 @@ class ThreadViewPost(base.ModelBase):
 class NotFoundPost(base.ModelBase):
     """Definition model for :obj:`app.bsky.feed.defs`."""
 
-    not_found: bool = Field(frozen=True)  #: Not found.
+    not_found: te.Annotated[bool, Field(frozen=True), strict_lexicon.OneOf(values=(True,))]  #: Not found.
     uri: string_formats.AtUri  #: Uri.
 
     py_type: t.Literal['app.bsky.feed.defs#notFoundPost'] = Field(
@@ -218,7 +218,7 @@ class BlockedPost(base.ModelBase):
     """Definition model for :obj:`app.bsky.feed.defs`."""
 
     author: 'models.AppBskyFeedDefs.BlockedAuthor'  #: Author.
-    blocked: bool = Field(frozen=True)  #: Blocked.
+    blocked: te.Annotated[bool, Field(frozen=True), strict_lexicon.OneOf(values=(True,))]  #: Blocked.
     uri: string_formats.AtUri  #: Uri.
 
     py_type: t.Literal['app.bsky.feed.defs#blockedPost'] = Field(
@@ -251,7 +251,9 @@ class GeneratorView(base.ModelBase):
     content_mode: t.Optional[
         t.Union['models.AppBskyFeedDefs.ContentModeUnspecified', 'models.AppBskyFeedDefs.ContentModeVideo', str]
     ] = None  #: Content mode.
-    description: te.Annotated[t.Optional[str], Field(max_length=3000)] = None  #: Description.
+    description: te.Annotated[
+        t.Optional[str], Field(max_length=3000), strict_lexicon.StringLength(max_bytes=3000, max_graphemes=300)
+    ] = None  #: Description.
     description_facets: t.Optional[t.List['models.AppBskyRichtextFacet.Main']] = None  #: Description facets.
     labels: t.Optional[t.List['models.ComAtprotoLabelDefs.Label']] = None  #: Labels.
     like_count: te.Annotated[t.Optional[int], Field(ge=0)] = None  #: Like count.
@@ -276,7 +278,7 @@ class SkeletonFeedPost(base.ModelBase):
     """Definition model for :obj:`app.bsky.feed.defs`."""
 
     post: string_formats.AtUri  #: Post.
-    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000)] = (
+    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000), strict_lexicon.StringLength(max_bytes=2000)] = (
         None  #: Context that will be passed through to client and may be passed to feed generator back alongside interactions.
     )
     reason: t.Optional[
@@ -343,19 +345,21 @@ class Interaction(base.ModelBase):
             str,
         ]
     ] = None  #: Event.
-    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000)] = (
+    feed_context: te.Annotated[t.Optional[str], Field(max_length=2000), strict_lexicon.StringLength(max_bytes=2000)] = (
         None  #: Context on a feed item that was originally supplied by the feed generator on getFeedSkeleton.
     )
     item: t.Optional[string_formats.AtUri] = None  #: Item.
     payload: t.Optional['UnknownType'] = (
         None  #: Additional data for the interaction, with an application-defined structure.
     )
-    req_id: te.Annotated[t.Optional[str], Field(max_length=100)] = (
+    req_id: te.Annotated[t.Optional[str], Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)] = (
         None  #: Unique identifier per request that may be passed back alongside interactions.
     )
-    view_context: te.Annotated[t.Optional[t.Union[t.Literal['feed', 'thread'], str]], Field(max_length=64)] = (
-        None  #: The view in which the interaction occurred.
-    )
+    view_context: te.Annotated[
+        t.Optional[t.Union[t.Literal['feed', 'thread'], str]],
+        Field(max_length=64),
+        strict_lexicon.StringLength(max_bytes=64),
+    ] = None  #: The view in which the interaction occurred.
 
     py_type: t.Literal['app.bsky.feed.defs#interaction'] = Field(
         default='app.bsky.feed.defs#interaction', alias='$type', frozen=True

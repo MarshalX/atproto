@@ -7,3 +7,8 @@ List blob CIDs referenced by records in a space repo. Requires auth as the repo'
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.com.atproto.space.list_blobs.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

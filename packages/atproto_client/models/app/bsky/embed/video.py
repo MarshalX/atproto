@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -21,7 +21,9 @@ from atproto_client.models import base
 class Main(base.ModelBase):
     """Definition model for :obj:`app.bsky.embed.video`."""
 
-    video: 'BlobRef'  #: The mp4 video file. May be up to 300mb, formerly limited to 100mb.
+    video: te.Annotated[
+        'BlobRef', strict_lexicon.Blob(accept=('video/mp4',), max_size=300000000)
+    ]  #: The mp4 video file. May be up to 300mb, formerly limited to 100mb.
     alt: t.Optional[str] = None  #: Alt text description of the video, for accessibility.
     aspect_ratio: t.Optional['models.AppBskyEmbedDefs.AspectRatio'] = None  #: Aspect ratio.
     captions: te.Annotated[t.Optional[t.List['models.AppBskyEmbedVideo.Caption']], Field(max_length=20)] = (
@@ -37,7 +39,7 @@ class Main(base.ModelBase):
 class Caption(base.ModelBase):
     """Definition model for :obj:`app.bsky.embed.video`."""
 
-    file: 'BlobRef'  #: File.
+    file: te.Annotated['BlobRef', strict_lexicon.Blob(accept=('text/vtt',), max_size=20000)]  #: File.
     lang: string_formats.Language  #: Lang.
 
     py_type: t.Literal['app.bsky.embed.video#caption'] = Field(

@@ -7,3 +7,8 @@ Get a list of suggested users for the See More page
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.app.bsky.unspecced.get_suggested_users_for_see_more.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

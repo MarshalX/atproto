@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownType
@@ -28,3 +28,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.identity.resolveDid`."""
 
     did_doc: 'UnknownType'  #: The complete DID document for the identity.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.identity._resolve_did import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

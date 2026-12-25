@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -18,3 +18,9 @@ class Params(base.ParamsModelBase):
 
 class ParamsDict(t.TypedDict):
     did: string_formats.Did  #: Did.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.moderation._get_repo import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

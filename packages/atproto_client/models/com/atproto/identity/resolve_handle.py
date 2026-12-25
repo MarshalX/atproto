@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -24,3 +24,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.identity.resolveHandle`."""
 
     did: string_formats.Did  #: Did.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.identity._resolve_handle import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

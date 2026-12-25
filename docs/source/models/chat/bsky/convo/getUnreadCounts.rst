@@ -7,3 +7,8 @@ Returns unread conversation counts for conversations that are unlocked, not mute
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.convo.get_unread_counts.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

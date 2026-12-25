@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -43,3 +43,9 @@ class Response(base.ResponseModelBase):
         None  #: Time at which the current suspension expires. Present only for a temporary suspension.
     )
     has_active_strikes: t.Optional[bool] = None  #: Whether the account currently has any active strikes.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.inbox._get_account_status import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

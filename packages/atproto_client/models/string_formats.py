@@ -2,98 +2,111 @@
 
 import re
 from collections.abc import Mapping
-from datetime import datetime
 from functools import wraps
 from typing import Annotated, Callable, Union
-from urllib.parse import urlparse
 
-from atproto_core.exceptions import InvalidAtUriError, InvalidNsidError
-from atproto_core.nsid import validate_nsid as atproto_core_validate_nsid
-from atproto_core.uri import SpaceRef as AtProtoCoreSpaceRef
-from atproto_core.uri.space import SPACE_URI_PREFIX
+from atproto_core._strict_lexicon import OPT_IN_KEY as STRICT_LEXICON_KEY
+from atproto_core._syntax import _HANDLE_REGEX, MAX_HANDLE_LENGTH, is_handle
+from atproto_core.uri.space import _DID_REGEX, _RECORD_KEY_REGEX, MAX_DID_LENGTH
+from atproto_lexicon import string_formats
+from atproto_lexicon.string_formats import (
+    _AT_URI_REGEX,
+    _CID_REGEX,
+    _LANGUAGE_REGEX,
+    _TID_REGEX,
+    MAX_URI_LENGTH,
+    TID_LENGTH,
+)
 from pydantic import BeforeValidator, Field, ValidationInfo
 from typing_extensions import Literal, TypeAliasType
 
+__all__ = [
+    'AT_URI_RE',
+    'CID_RE',
+    'DID_RE',
+    'DOMAIN_RE',
+    'INVALID_RECORD_KEYS',
+    'LANG_RE',
+    'MAX_AT_URI_LENGTH',
+    'MAX_DID_LENGTH',
+    'MAX_HANDLE_LENGTH',
+    'MAX_RECORD_KEY_LENGTH',
+    'MAX_URI_LENGTH',
+    'MIN_CID_LENGTH',
+    'RKEY_RE',
+    'TID_LENGTH',
+    'TID_RE',
+    'AtIdentifier',
+    'AtProtoString',
+    'AtUri',
+    'Cid',
+    'DateTime',
+    'Did',
+    'Handle',
+    'Language',
+    'Nsid',
+    'RecordKey',
+    'SpaceRef',
+    'Tid',
+    'Uri',
+    'is_valid_handle',
+    'only_validate_if_strict',
+    'validate_at_uri',
+    'validate_cid',
+    'validate_datetime',
+    'validate_did',
+    'validate_handle',
+    'validate_language',
+    'validate_nsid',
+    'validate_record_key',
+    'validate_space_ref',
+    'validate_tid',
+    'validate_uri',
+]
+
 _OPT_IN_KEY: Literal['strict_string_format'] = 'strict_string_format'
 
-# constants
-MAX_HANDLE_LENGTH: int = 253
 MAX_RECORD_KEY_LENGTH: int = 512
-MAX_URI_LENGTH: int = 8 * 1024
 MIN_CID_LENGTH: int = 8
-TID_LENGTH: int = 13
+MAX_AT_URI_LENGTH: int = MAX_URI_LENGTH
 INVALID_RECORD_KEYS: set[str] = {'.', '..'}
-MAX_DID_LENGTH: int = 2048  # Method-specific identifier max length
-MAX_AT_URI_LENGTH: int = 8 * 1024
-
-# patterns
-DOMAIN_RE = re.compile(
-    r'^'
-    r'([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)'  # First/middle segments
-    r'+'  # One or more of those segments
-    r'[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'  # TLD: must start with letter, then optional chars
-    r'$'
-)
-DID_RE = re.compile(
-    r'^did:'  # Required prefix
-    r'[a-z]+:'  # method-name (lowercase only)
-    r'[a-zA-Z0-9._:%-]*'  # method-specific-id with allowed chars
-    r'[a-zA-Z0-9._-]$'  # must end with allowed char (not : or %)
-)
-LANG_RE = re.compile(r'^(i|[a-z]{2,3})(-[A-Za-z0-9-]+)?$')
-RKEY_RE = re.compile(r'^[A-Za-z0-9._:~-]{1,512}$')
-TID_RE = re.compile(rf'^[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{{{TID_LENGTH - 1}}}$')
-CID_RE = re.compile(r'^[A-Za-z0-9+]{8,}$')
-AT_URI_RE = re.compile(
-    r'^at://'  # Must start with at://
-    r'('  # Authority group start
-    # For DIDs: Only allowed chars are letters, numbers, period, hyphen, and percent
-    r'did:[a-z]+:[a-zA-Z0-9.-]+'  # Notice removed underscore from allowed chars
-    r'|'  # or
-    # Handle: require 2+ segments, TLD can't start with digit
-    r'[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'  # First segment
-    r'(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*'  # Middle segments
-    r'\.[a-zA-Z][a-zA-Z0-9-]*'  # TLD must start with letter
-    r')'  # Authority group end
-    r'(?:'  # Optional path group
-    # NSID: Match core validator rules - last segment must start with letter then allow letters/numbers/hyphens
-    r'/[a-z][a-zA-Z0-9-]*(?:\.[a-z][a-zA-Z0-9-]*)*\.[a-zA-Z][a-zA-Z0-9-]*'  # NSID
-    r'(?:/(?!\.\.?(?:/|$))[A-Za-z0-9._:~-]+)?'  # Record key: must not be . or .. and must not be empty
-    r')?$'
-)
 
 
-def _is_strict(info: ValidationInfo) -> bool:
-    """Whether the caller opted into string format validation through the validation context.
+DOMAIN_RE: re.Pattern[str]
+DID_RE: re.Pattern[str]
+LANG_RE: re.Pattern[str]
+RKEY_RE: re.Pattern[str]
+TID_RE: re.Pattern[str]
+CID_RE: re.Pattern[str]
+AT_URI_RE: re.Pattern[str]
 
-    Runs for every string format field of every model, so the common `dict` context is checked
-    without the (comparatively expensive) `Mapping` ABC lookup.
-    """
-    context: object = info.context if info else None
-    if isinstance(context, (dict, Mapping)):
-        opted_in: object = context.get(_OPT_IN_KEY, False)
-        return bool(opted_in)
+_PATTERNS: dict[str, re.Pattern[str]] = {
+    'DOMAIN_RE': _HANDLE_REGEX,
+    'DID_RE': _DID_REGEX,
+    'LANG_RE': _LANGUAGE_REGEX,
+    'RKEY_RE': _RECORD_KEY_REGEX,
+    'TID_RE': _TID_REGEX,
+    'CID_RE': _CID_REGEX,
+    'AT_URI_RE': _AT_URI_REGEX,
+}
 
-    return False
+
+# the validators do not use the anchored patterns, so these compile on first access
+def __getattr__(name: str) -> re.Pattern[str]:
+    if name not in _PATTERNS:
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+    pattern = re.compile(f'^{_PATTERNS[name].pattern}$')
+    globals()[name] = pattern
+    return pattern
 
 
-class _NamedValidator:
-    """Decorator to add a __str__ attribute to a validation function."""
+def _is_strict(context: object) -> bool:
+    """Whether the validation context opts into string format validation. Strict lexicon validation implies it."""
+    if not isinstance(context, Mapping):
+        return False
 
-    def __init__(self, validate_fn: Callable[..., str]) -> None:
-        self.validate_fn = validate_fn
-        # the opt-in gate is applied here, so skip the `only_validate_if_strict` wrapper frame
-        self._strict_fn: Callable[..., str] = getattr(validate_fn, '__wrapped__', validate_fn)
-
-    def __call__(self, v: str, info: ValidationInfo) -> str:
-        # runs for every string format field of every model, so the common dict context skips the call
-        context: object = info.context
-        is_strict = context.get(_OPT_IN_KEY) if type(context) is dict else _is_strict(info)
-        return self._strict_fn(v, info) if is_strict else v
-
-    def __str__(self) -> str:
-        func_str = f':func:`string_formats.{self.validate_fn.__name__}`'
-        return f'Validated by {func_str} when `strict_string_format=True`'
+    return bool(context.get(_OPT_IN_KEY) or context.get(STRICT_LEXICON_KEY))
 
 
 def only_validate_if_strict(validate_fn: Callable[..., str]) -> Callable[..., str]:
@@ -101,10 +114,15 @@ def only_validate_if_strict(validate_fn: Callable[..., str]) -> Callable[..., st
 
     @wraps(validate_fn)
     def wrapper(v: str, info: ValidationInfo) -> str:
-        """Could likely be generalized to support arbitrary signatures."""
-        if _is_strict(info):
-            return validate_fn(v, info)
-        return v
+        # runs for every string format field of every model, so the common dict context skips the call
+        context: object = info.context
+        if type(context) is dict:
+            is_strict: object = context.get(_OPT_IN_KEY) or context.get(STRICT_LEXICON_KEY)
+        else:
+            is_strict = _is_strict(context)
+
+        # the type is checked after the format, so a value of another type is left for that check to reject
+        return validate_fn(v, info) if is_strict and isinstance(v, str) else v
 
     return wrapper
 
@@ -118,7 +136,7 @@ def is_valid_handle(v: str) -> bool:
     Returns:
         :obj:`True` if the handle is valid, :obj:`False` otherwise.
     """
-    return len(v) <= MAX_HANDLE_LENGTH and DOMAIN_RE.fullmatch(v) is not None
+    return is_handle(v)
 
 
 @only_validate_if_strict
@@ -146,16 +164,7 @@ def validate_handle(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If handle format is invalid
     """
-    # Check ASCII first
-    if not v.isascii():
-        raise ValueError('Invalid handle: must contain only ASCII characters')
-
-    # Use the spec's reference regex
-    if not is_valid_handle(v):
-        raise ValueError(
-            f'Invalid handle: must be a domain name (e.g. user.bsky.social) with max length {MAX_HANDLE_LENGTH}'
-        )
-
+    string_formats.validate_handle(v)
     return v
 
 
@@ -186,25 +195,7 @@ def validate_did(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If DID format is invalid
     """
-    # Check length first
-    if len(v) > MAX_DID_LENGTH:
-        raise ValueError(f'Invalid DID: must be under {MAX_DID_LENGTH} chars')
-
-    # Check for invalid characters
-    if any(c in v for c in '/?#[]@'):
-        raise ValueError('Invalid DID: cannot contain /, ?, #, [, ], or @ characters')
-
-    # Check for invalid percent encoding
-    if '%' in v:
-        percent_segments = v.split('%')[1:]
-        for segment in percent_segments:
-            if len(segment) < 2 or not segment[:2].isalnum():
-                raise ValueError('Invalid DID: invalid percent-encoding')
-
-    # Check against regex pattern
-    if not DID_RE.fullmatch(v):
-        raise ValueError('Invalid DID: must be in format did:method:identifier (e.g. did:plc:1234abcd)')
-
+    string_formats.validate_did(v)
     return v
 
 
@@ -239,11 +230,8 @@ def validate_nsid(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If NSID format is invalid
     """
-    try:
-        atproto_core_validate_nsid(v)
-        return v
-    except InvalidNsidError as e:
-        raise ValueError(str(e)) from None
+    string_formats.validate_nsid(v)
+    return v
 
 
 @only_validate_if_strict
@@ -265,8 +253,7 @@ def validate_language(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If language code format is invalid
     """
-    if not LANG_RE.fullmatch(v):
-        raise ValueError('Invalid language code: must be ISO language code (e.g. en or en-US)')
+    string_formats.validate_language(v)
     return v
 
 
@@ -291,10 +278,7 @@ def validate_record_key(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If record key format is invalid
     """
-    if v in INVALID_RECORD_KEYS or not RKEY_RE.fullmatch(v):
-        raise ValueError(
-            'Invalid record key: must contain only alphanumeric, dot, underscore, colon, tilde, or hyphen characters'
-        )
+    string_formats.validate_record_key(v)
     return v
 
 
@@ -317,8 +301,7 @@ def validate_cid(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If CID format is invalid
     """
-    if not CID_RE.fullmatch(v):
-        raise ValueError('Invalid CID: must be a valid Content Identifier with minimum length 8')
+    string_formats.validate_cid(v)
     return v
 
 
@@ -349,19 +332,7 @@ def validate_at_uri(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If AT-URI format is invalid
     """
-    if len(v) >= MAX_AT_URI_LENGTH:
-        raise ValueError(f'Invalid AT-URI: must be under {MAX_AT_URI_LENGTH} chars')
-
-    if v.startswith(SPACE_URI_PREFIX):
-        try:
-            AtProtoCoreSpaceRef.from_uri(v)
-            return v
-        except InvalidAtUriError as e:
-            raise ValueError(f'Invalid AT-URI: {e}') from None
-
-    if not AT_URI_RE.fullmatch(v):
-        raise ValueError('Invalid AT-URI: invalid format')
-
+    string_formats.validate_at_uri(v)
     return v
 
 
@@ -392,15 +363,12 @@ def validate_space_ref(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If space reference format is invalid
     """
-    try:
-        AtProtoCoreSpaceRef.from_str(v)
-        return v
-    except InvalidAtUriError as e:
-        raise ValueError(f'Invalid space reference: {e}') from None
+    string_formats.validate_space_ref(v)
+    return v
 
 
 @only_validate_if_strict
-def validate_datetime(v: str, _: ValidationInfo) -> str:  # noqa: C901
+def validate_datetime(v: str, _: ValidationInfo) -> str:
     """Validate an ISO 8601/RFC 3339 datetime string.
 
     Requirements:
@@ -428,66 +396,8 @@ def validate_datetime(v: str, _: ValidationInfo) -> str:  # noqa: C901
     Raises:
         ValueError: If datetime format is invalid
     """
-    # Must not have whitespace
-    if v != v.strip():
-        raise ValueError('Invalid datetime: no whitespace allowed')
-
-    # Must contain uppercase T
-    if 'T' not in v:
-        raise ValueError('Invalid datetime: must contain uppercase T separator')
-
-    # Split into date and time parts
-    try:
-        time_str = v.split('T')[1]
-    except IndexError:
-        raise ValueError('Invalid datetime: invalid format') from None
-
-    # Extract the time part before any timezone
-    if 'Z' in time_str:
-        time_part = time_str.split('Z')[0]
-    elif '+' in time_str:
-        time_part = time_str.split('+')[0]
-    elif '-' in time_str:
-        # Find the last '-' in case year is negative
-        time_part = time_str.rsplit('-', 1)[0]
-    else:
-        time_part = time_str
-
-    # Check HH:MM:SS format
-    time_segments = time_part.split(':')
-    if len(time_segments) != 3:
-        raise ValueError('Invalid datetime: seconds are required')
-
-    # If has decimal point, must have digits after it
-    if '.' in time_segments[2] and not re.search(r'\.\d+', time_segments[2]):
-        raise ValueError('Invalid datetime: invalid fractional seconds format')
-
-    # Must have valid timezone
-    if v.endswith('-00:00'):
-        raise ValueError('Invalid datetime: -00:00 timezone not allowed')
-
-    # Must end with Z or valid timezone offset
-    if not (v.endswith('Z') or re.search(r'[+-]\d{2}:\d{2}$', v)):
-        raise ValueError('Invalid datetime: must include timezone')
-
-    # Final validation using datetime.fromisoformat
-    try:
-        # Handle both Z and explicit timezone formats
-        datetime_str = v
-        if v.endswith('Z'):
-            # For Python 3.10 compatibility, normalize fractional seconds to 6 digits
-            # see https://docs.python.org/3/whatsnew/3.11.html#datetime and https://github.com/python/cpython/issues/80010
-            if '.' in v:
-                base, frac = v[:-1].split('.')
-                # Pad or truncate to exactly 6 digits
-                frac = (frac + '000000')[:6]
-                datetime_str = f'{base}.{frac}+00:00'
-            else:
-                datetime_str = v[:-1] + '+00:00'
-        datetime.fromisoformat(datetime_str)
-        return v
-    except ValueError as e:
-        raise ValueError(f'Invalid datetime: {e!s}') from None
+    string_formats.validate_datetime(v)
+    return v
 
 
 @only_validate_if_strict
@@ -512,8 +422,7 @@ def validate_tid(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If TID format is invalid
     """
-    if not TID_RE.fullmatch(v):
-        raise ValueError(f'Invalid TID: must be exactly {TID_LENGTH} lowercase letters/numbers')
+    string_formats.validate_tid(v)
     return v
 
 
@@ -542,15 +451,7 @@ def validate_uri(v: str, _: ValidationInfo) -> str:
     Raises:
         ValueError: If URI format is invalid
     """
-    if len(v) >= MAX_URI_LENGTH or re.search(r'\s', v):
-        raise ValueError(f'Invalid URI: must be under {MAX_URI_LENGTH} chars and not contain whitespace')
-    parsed = urlparse(v)
-    if not (
-        parsed.scheme
-        and parsed.scheme[0].isalpha()
-        and (parsed.netloc or parsed.path or parsed.query or parsed.fragment)
-    ):
-        raise ValueError('Invalid URI: must be a valid URI with scheme and authority/path (e.g. https://example.com)')
+    string_formats.validate_uri(v)
     return v
 
 
@@ -558,39 +459,39 @@ def validate_uri(v: str, _: ValidationInfo) -> str:
 # validator wrapped around it.
 #: A handle identifier, such as ``alice.bsky.social``.
 #: Validated by :func:`validate_handle` when ``strict_string_format=True``.
-Handle = TypeAliasType('Handle', Annotated[str, BeforeValidator(_NamedValidator(validate_handle))])
+Handle = TypeAliasType('Handle', Annotated[str, BeforeValidator(validate_handle)])
 #: A decentralised identifier, such as ``did:plc:z72i7hdynmk6r22z27h6tvur``.
 #: Validated by :func:`validate_did` when ``strict_string_format=True``.
-Did = TypeAliasType('Did', Annotated[str, BeforeValidator(_NamedValidator(validate_did))])
+Did = TypeAliasType('Did', Annotated[str, BeforeValidator(validate_did)])
 #: A namespaced identifier naming a lexicon, such as ``app.bsky.feed.post``.
 #: Validated by :func:`validate_nsid` when ``strict_string_format=True``.
-Nsid = TypeAliasType('Nsid', Annotated[str, BeforeValidator(_NamedValidator(validate_nsid))])
+Nsid = TypeAliasType('Nsid', Annotated[str, BeforeValidator(validate_nsid)])
 #: An IETF language tag, such as ``en`` or ``pt-BR``.
 #: Validated by :func:`validate_language` when ``strict_string_format=True``.
-Language = TypeAliasType('Language', Annotated[str, BeforeValidator(_NamedValidator(validate_language))])
+Language = TypeAliasType('Language', Annotated[str, BeforeValidator(validate_language)])
 #: The key identifying a record within its collection.
 #: Validated by :func:`validate_record_key` when ``strict_string_format=True``.
-RecordKey = TypeAliasType('RecordKey', Annotated[str, BeforeValidator(_NamedValidator(validate_record_key))])
+RecordKey = TypeAliasType('RecordKey', Annotated[str, BeforeValidator(validate_record_key)])
 #: A content identifier.
 #: Validated by :func:`validate_cid` when ``strict_string_format=True``.
-Cid = TypeAliasType('Cid', Annotated[str, BeforeValidator(_NamedValidator(validate_cid))])
+Cid = TypeAliasType('Cid', Annotated[str, BeforeValidator(validate_cid)])
 #: An ``at://`` URI addressing a repository, collection or record,
 #: or an ``at:space/`` URI addressing a space or a record in it.
 #: Validated by :func:`validate_at_uri` when ``strict_string_format=True``.
-AtUri = TypeAliasType('AtUri', Annotated[str, BeforeValidator(_NamedValidator(validate_at_uri))])
+AtUri = TypeAliasType('AtUri', Annotated[str, BeforeValidator(validate_at_uri)])
 #: A reference to a space, such as ``at:space/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.group/default``.
 #: Validated by :func:`validate_space_ref` when ``strict_string_format=True``.
-SpaceRef = TypeAliasType('SpaceRef', Annotated[str, BeforeValidator(_NamedValidator(validate_space_ref))])
+SpaceRef = TypeAliasType('SpaceRef', Annotated[str, BeforeValidator(validate_space_ref)])
 # see https://github.com/python-pendulum/pendulum/issues/844
 #: An ISO 8601 timestamp.
 #: Validated by :func:`validate_datetime` when ``strict_string_format=True``.
-DateTime = TypeAliasType('DateTime', Annotated[str, BeforeValidator(_NamedValidator(validate_datetime))])
+DateTime = TypeAliasType('DateTime', Annotated[str, BeforeValidator(validate_datetime)])
 #: A timestamp identifier, the usual shape of a record key.
 #: Validated by :func:`validate_tid` when ``strict_string_format=True``.
-Tid = TypeAliasType('Tid', Annotated[str, BeforeValidator(_NamedValidator(validate_tid))])
+Tid = TypeAliasType('Tid', Annotated[str, BeforeValidator(validate_tid)])
 #: A URI with a scheme and an authority or path.
 #: Validated by :func:`validate_uri` when ``strict_string_format=True``.
-Uri = TypeAliasType('Uri', Annotated[str, BeforeValidator(_NamedValidator(validate_uri))])
+Uri = TypeAliasType('Uri', Annotated[str, BeforeValidator(validate_uri)])
 
 #: Either a :obj:`Handle` or a :obj:`Did`.
 AtIdentifier = TypeAliasType('AtIdentifier', Union[Handle, Did])

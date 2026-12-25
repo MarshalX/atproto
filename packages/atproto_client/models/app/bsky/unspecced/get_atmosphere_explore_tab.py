@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -155,13 +155,27 @@ class LivestreamItem(base.ModelBase):
 class AnnouncementBanner(base.ModelBase):
     """Definition model for :obj:`app.bsky.unspecced.getAtmosphereExploreTab`."""
 
-    description: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Description.
-    id: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Id.
-    image: te.Annotated[t.Optional[string_formats.Uri], Field(max_length=4096)] = None  #: Image.
-    overlay_color: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Overlay color.
-    text_color: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Text color.
-    title: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Title.
-    url: te.Annotated[t.Optional[string_formats.Uri], Field(max_length=4096)] = None  #: Url.
+    description: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Description.
+    )
+    id: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Id.
+    )
+    image: te.Annotated[
+        t.Optional[string_formats.Uri], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: Image.
+    overlay_color: te.Annotated[
+        t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: Overlay color.
+    text_color: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Text color.
+    )
+    title: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Title.
+    )
+    url: te.Annotated[
+        t.Optional[string_formats.Uri], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: Url.
 
     py_type: t.Literal['app.bsky.unspecced.getAtmosphereExploreTab#announcementBanner'] = Field(
         default='app.bsky.unspecced.getAtmosphereExploreTab#announcementBanner', alias='$type', frozen=True
@@ -171,25 +185,43 @@ class AnnouncementBanner(base.ModelBase):
 class AppCard(base.ModelBase):
     """Definition model for :obj:`app.bsky.unspecced.getAtmosphereExploreTab`."""
 
-    background_image: te.Annotated[t.Optional[string_formats.Uri], Field(max_length=4096)] = (
-        None  #: The profile banner when available, otherwise the editorial background image.
+    background_image: te.Annotated[
+        t.Optional[string_formats.Uri], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: The profile banner when available, otherwise the editorial background image.
+    category: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Category.
     )
-    category: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Category.
-    description: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Description.
-    id: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Id.
-    logo: te.Annotated[t.Optional[string_formats.Uri], Field(max_length=4096)] = (
-        None  #: The profile avatar when available, otherwise the editorial logo.
+    description: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Description.
     )
-    overlay_color: te.Annotated[t.Optional[str], Field(max_length=4096)] = (
-        None  #: Deprecated. Retained for compatibility.
+    id: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Id.
     )
+    logo: te.Annotated[
+        t.Optional[string_formats.Uri], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: The profile avatar when available, otherwise the editorial logo.
+    overlay_color: te.Annotated[
+        t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: Deprecated. Retained for compatibility.
     profile: t.Optional['models.AppBskyActorDefs.ProfileViewDetailed'] = (
         None  #: The app's optional Bluesky account profile. Omitted when no profile is configured or the profile is unavailable.
     )
-    text_color: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Deprecated. Retained for compatibility.
-    title: te.Annotated[t.Optional[str], Field(max_length=4096)] = None  #: Title.
-    url: te.Annotated[t.Optional[string_formats.Uri], Field(max_length=4096)] = None  #: Url.
+    text_color: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Deprecated. Retained for compatibility.
+    )
+    title: te.Annotated[t.Optional[str], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)] = (
+        None  #: Title.
+    )
+    url: te.Annotated[
+        t.Optional[string_formats.Uri], Field(max_length=4096), strict_lexicon.StringLength(max_bytes=4096)
+    ] = None  #: Url.
 
     py_type: t.Literal['app.bsky.unspecced.getAtmosphereExploreTab#appCard'] = Field(
         default='app.bsky.unspecced.getAtmosphereExploreTab#appCard', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.unspecced._get_atmosphere_explore_tab import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

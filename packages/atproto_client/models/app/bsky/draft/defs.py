@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -34,10 +34,10 @@ class Draft(base.ModelBase):
     posts: t.List['models.AppBskyDraftDefs.DraftPost'] = Field(
         min_length=1, max_length=100
     )  #: Array of draft posts that compose this draft.
-    device_id: te.Annotated[t.Optional[str], Field(max_length=100)] = (
+    device_id: te.Annotated[t.Optional[str], Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)] = (
         None  #: UUIDv4 identifier of the device that created this draft.
     )
-    device_name: te.Annotated[t.Optional[str], Field(max_length=100)] = (
+    device_name: te.Annotated[t.Optional[str], Field(max_length=100), strict_lexicon.StringLength(max_bytes=100)] = (
         None  #: The device and/or platform on which the draft was created.
     )
     langs: te.Annotated[t.Optional[t.List[string_formats.Language]], Field(max_length=3)] = (
@@ -70,9 +70,9 @@ class Draft(base.ModelBase):
 class DraftPost(base.ModelBase):
     """Definition model for :obj:`app.bsky.draft.defs`. One of the posts that compose a draft."""
 
-    text: str = Field(
-        max_length=10000
-    )  #: The primary post content. It has a higher limit than post contents to allow storing a larger text that can later be refined into smaller posts.
+    text: te.Annotated[
+        str, Field(max_length=10000), strict_lexicon.StringLength(max_bytes=10000, max_graphemes=1000)
+    ]  #: The primary post content. It has a higher limit than post contents to allow storing a larger text that can later be refined into smaller posts.
     embed_externals: te.Annotated[
         t.Optional[t.List['models.AppBskyDraftDefs.DraftEmbedExternal']], Field(max_length=1)
     ] = None  #: Embed externals.
@@ -111,9 +111,9 @@ class DraftView(base.ModelBase):
 class DraftEmbedLocalRef(base.ModelBase):
     """Definition model for :obj:`app.bsky.draft.defs`."""
 
-    path: str = Field(
-        min_length=1, max_length=1024
-    )  #: Local, on-device ref to file to be embedded. Embeds are currently device-bound for drafts.
+    path: te.Annotated[
+        str, Field(min_length=1, max_length=1024), strict_lexicon.StringLength(max_bytes=1024)
+    ]  #: Local, on-device ref to file to be embedded. Embeds are currently device-bound for drafts.
 
     py_type: t.Literal['app.bsky.draft.defs#draftEmbedLocalRef'] = Field(
         default='app.bsky.draft.defs#draftEmbedLocalRef', alias='$type', frozen=True
@@ -123,7 +123,7 @@ class DraftEmbedLocalRef(base.ModelBase):
 class DraftEmbedCaption(base.ModelBase):
     """Definition model for :obj:`app.bsky.draft.defs`."""
 
-    content: str = Field(max_length=10000)  #: Content.
+    content: te.Annotated[str, Field(max_length=10000), strict_lexicon.StringLength(max_bytes=10000)]  #: Content.
     lang: string_formats.Language  #: Lang.
 
     py_type: t.Literal['app.bsky.draft.defs#draftEmbedCaption'] = Field(
@@ -150,7 +150,7 @@ class DraftEmbedImage(base.ModelBase):
     """Definition model for :obj:`app.bsky.draft.defs`."""
 
     local_ref: 'models.AppBskyDraftDefs.DraftEmbedLocalRef'  #: Local ref.
-    alt: t.Optional[str] = None  #: Alt.
+    alt: te.Annotated[t.Optional[str], strict_lexicon.StringLength(max_graphemes=2000)] = None  #: Alt.
 
     py_type: t.Literal['app.bsky.draft.defs#draftEmbedImage'] = Field(
         default='app.bsky.draft.defs#draftEmbedImage', alias='$type', frozen=True
@@ -161,7 +161,7 @@ class DraftEmbedVideo(base.ModelBase):
     """Definition model for :obj:`app.bsky.draft.defs`."""
 
     local_ref: 'models.AppBskyDraftDefs.DraftEmbedLocalRef'  #: Local ref.
-    alt: t.Optional[str] = None  #: Alt.
+    alt: te.Annotated[t.Optional[str], strict_lexicon.StringLength(max_graphemes=2000)] = None  #: Alt.
     captions: te.Annotated[t.Optional[t.List['models.AppBskyDraftDefs.DraftEmbedCaption']], Field(max_length=20)] = (
         None  #: Captions.
     )

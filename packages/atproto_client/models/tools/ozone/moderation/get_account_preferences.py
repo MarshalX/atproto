@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,3 +28,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`tools.ozone.moderation.getAccountPreferences`."""
 
     preferences: 'models.AppBskyActorDefs.Preferences'  #: Preferences.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.moderation._get_account_preferences import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

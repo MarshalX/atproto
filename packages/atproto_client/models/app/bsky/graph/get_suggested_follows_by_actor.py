@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -33,3 +33,9 @@ class Response(base.ResponseModelBase):
     )
     rec_id: t.Optional[int] = None  #: DEPRECATED: use recIdStr instead.
     rec_id_str: t.Optional[str] = None  #: Snowflake for this recommendation, use when submitting recommendation events.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.graph._get_suggested_follows_by_actor import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

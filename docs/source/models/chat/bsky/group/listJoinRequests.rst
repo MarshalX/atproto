@@ -7,3 +7,8 @@ Lists a page of request to join a group (via join link) the user owns. Shows the
    :members:
    :show-inheritance:
    :undoc-members:
+
+.. autopydantic_model:: atproto_client.models.chat.bsky.group.list_join_requests.ServerParams
+   :members:
+   :show-inheritance:
+   :undoc-members:

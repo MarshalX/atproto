@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -56,8 +56,12 @@ class OpEntry(base.ModelBase):
     collection: string_formats.Nsid  #: Collection.
     rev: string_formats.Tid  #: Rev.
     rkey: string_formats.RecordKey  #: Rkey.
-    cid: t.Optional[string_formats.Cid] = None  #: CID of the record after the operation. Null for deletes.
-    prev: t.Optional[string_formats.Cid] = None  #: CID of the record before the operation. Null for creates.
+    cid: te.Annotated[t.Optional[string_formats.Cid], strict_lexicon.Nullable(required=True)] = (
+        None  #: CID of the record after the operation. Null for deletes.
+    )
+    prev: te.Annotated[t.Optional[string_formats.Cid], strict_lexicon.Nullable(required=True)] = (
+        None  #: CID of the record before the operation. Null for creates.
+    )
     value: t.Optional['UnknownType'] = (
         None  #: Omitted for deletes, if excludeValues is set, or if the record has since changed.
     )
@@ -65,3 +69,9 @@ class OpEntry(base.ModelBase):
     py_type: t.Literal['com.atproto.space.listRepoOps#opEntry'] = Field(
         default='com.atproto.space.listRepoOps#opEntry', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.space._list_repo_ops import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

@@ -9,6 +9,8 @@ import typing as t
 
 import typing_extensions as te
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client.models.unknown_type import UnknownInputType, UnknownType
 from atproto_client.models import base
@@ -38,3 +40,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`com.atproto.identity.signPlcOperation`."""
 
     operation: 'UnknownType'  #: A signed DID PLC operation.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.com.atproto.identity._sign_plc_operation import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

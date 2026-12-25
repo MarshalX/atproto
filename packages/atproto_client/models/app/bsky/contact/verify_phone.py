@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -26,3 +26,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`app.bsky.contact.verifyPhone`."""
 
     token: str  #: JWT to be used in a call to `app.bsky.contact.importContacts`. It is only valid for a single call.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.contact._verify_phone import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

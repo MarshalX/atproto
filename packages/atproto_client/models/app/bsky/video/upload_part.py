@@ -10,13 +10,15 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader, strict_lexicon
 
 
 class Params(base.ParamsModelBase):
     """Parameters model for :obj:`app.bsky.video.uploadPart`."""
 
-    job_id: str = Field(min_length=1, max_length=256)  #: Job id.
+    job_id: te.Annotated[
+        str, Field(min_length=1, max_length=256), strict_lexicon.StringLength(max_bytes=256)
+    ]  #: Job id.
     part_number: int = Field(ge=1)  #: Part number.
 
 
@@ -34,3 +36,9 @@ class Response(base.ResponseModelBase):
 
     part_number: int = Field(ge=1)  #: Part number.
     size_bytes: int  #: Size bytes.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.video._upload_part import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

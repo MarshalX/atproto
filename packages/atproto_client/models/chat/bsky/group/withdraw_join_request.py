@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -22,3 +22,9 @@ class DataDict(t.TypedDict):
 
 class Response(base.ResponseModelBase):
     """Output data model for :obj:`chat.bsky.group.withdrawJoinRequest`."""
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.group._withdraw_join_request import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

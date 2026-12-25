@@ -9,7 +9,7 @@ import typing as t
 
 import typing_extensions as te
 
-from atproto_client.models import base
+from atproto_client.models import base, models_loader
 
 
 class Data(base.DataModelBase):
@@ -30,3 +30,9 @@ class DataDict(t.TypedDict):
     region_code: te.NotRequired[
         t.Optional[str]
     ]  #: An optional ISO 3166-2 code of the user's region or state within the country.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.ageassurance._begin import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

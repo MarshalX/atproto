@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -31,3 +31,9 @@ class Response(base.ResponseModelBase):
     versions: t.List[
         'models.AppBskyFeedDefs.PostView'
     ]  #: Versions of the post, newest first. Includes the current version, so an unedited post has a single entry. Each view describes the version at its CID: counts and viewer state are scoped to that CID, editedAt is when that version was indexed (absent on the original), and indexedAt is the original post's.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.app.bsky.feed._get_post_versions import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

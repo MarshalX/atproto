@@ -7,9 +7,10 @@
 
 import typing as t
 
+import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -20,7 +21,7 @@ from atproto_client.models import base
 class Record(base.RecordModelBase):
     """Record model for :obj:`social.grain.photo`."""
 
-    photo: 'BlobRef'  #: Photo.
+    photo: te.Annotated['BlobRef', strict_lexicon.Blob(accept=('image/*',), max_size=1000000)]  #: Photo.
     alt: t.Optional[str] = None  #: Alt text description of the image, for accessibility.
     aspect_ratio: t.Optional['models.SocialGrainDefs.AspectRatio'] = None  #: Aspect ratio.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.

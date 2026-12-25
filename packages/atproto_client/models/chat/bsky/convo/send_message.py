@@ -7,6 +7,8 @@
 
 import typing as t
 
+from atproto_client.models import models_loader
+
 if t.TYPE_CHECKING:
     from atproto_client import models
 from atproto_client.models import base
@@ -22,3 +24,9 @@ class Data(base.DataModelBase):
 class DataDict(t.TypedDict):
     convo_id: str  #: Convo id.
     message: 'models.ChatBskyConvoDefs.MessageInput'  #: Message.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.convo._send_message import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

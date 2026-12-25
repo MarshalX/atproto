@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import base, string_formats
+from atproto_client.models import base, models_loader, string_formats
 
 
 class Params(base.ParamsModelBase):
@@ -261,3 +261,9 @@ class EventRateLimitExceeded(base.ModelBase):
     py_type: t.Literal['chat.bsky.moderation.subscribeModEvents#eventRateLimitExceeded'] = Field(
         default='chat.bsky.moderation.subscribeModEvents#eventRateLimitExceeded', alias='$type', frozen=True
     )
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.chat.bsky.moderation._subscribe_mod_events import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

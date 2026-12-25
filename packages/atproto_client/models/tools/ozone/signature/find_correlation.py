@@ -7,7 +7,7 @@
 
 import typing as t
 
-from atproto_client.models import string_formats
+from atproto_client.models import models_loader, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,3 +28,9 @@ class Response(base.ResponseModelBase):
     """Output data model for :obj:`tools.ozone.signature.findCorrelation`."""
 
     details: t.List['models.ToolsOzoneSignatureDefs.SigDetail']  #: Details.
+
+
+if t.TYPE_CHECKING:
+    from atproto_client.models.tools.ozone.signature._find_correlation import *  # noqa: F403
+else:
+    __getattr__ = models_loader.make_server_accessor(__name__)

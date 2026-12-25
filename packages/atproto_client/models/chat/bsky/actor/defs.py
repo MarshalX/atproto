@@ -10,7 +10,7 @@ import typing as t
 import typing_extensions as te
 from pydantic import Field
 
-from atproto_client.models import string_formats
+from atproto_client.models import strict_lexicon, string_formats
 
 if t.TYPE_CHECKING:
     from atproto_client import models
@@ -28,7 +28,9 @@ class ProfileViewBasic(base.ModelBase):
     avatar: t.Optional[string_formats.Uri] = None  #: Avatar.
     chat_disabled: t.Optional[bool] = None  #: Set to true when the actor cannot actively participate in conversations.
     created_at: t.Optional[string_formats.DateTime] = None  #: Created at.
-    display_name: te.Annotated[t.Optional[str], Field(max_length=640)] = None  #: Display name.
+    display_name: te.Annotated[
+        t.Optional[str], Field(max_length=640), strict_lexicon.StringLength(max_bytes=640, max_graphemes=64)
+    ] = None  #: Display name.
     kind: t.Optional[
         unknown_union.OpenUnion[
             t.Union[
