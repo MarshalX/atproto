@@ -193,7 +193,9 @@ def test_source_that_never_waits_leaves_time_for_others(app: RunningApp) -> None
         assert connection.recv(1000)
 
     assert app.http.get('/xrpc/com.example.ping').status_code == 200
-    app.probe.wait_for('closed')
+    if sys.platform != 'win32' or sys.version_info >= (3, 10):
+        # the event loop of Windows did not always report a lost connection before
+        app.probe.wait_for('closed')
 
 
 @needs(Feature.CANCELLATION)

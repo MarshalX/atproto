@@ -14,6 +14,12 @@ from tests.test_atproto_server.helpers import returning
 Message = t.MutableMapping[str, t.Any]
 
 
+async def _let_others_run() -> None:
+    """Let other tasks go on until they wait. Short sleeps of Windows may end after a single turn."""
+    for _ in range(100):
+        await asyncio.sleep(0)
+
+
 class _Source:
     """Body that nothing but an explicit call closes."""
 
@@ -243,7 +249,7 @@ def test_disconnect_after_a_body_that_is_read_during_the_answer() -> None:
     async def answer(request: XrpcRequest) -> XrpcResponse:
         async def stream() -> t.AsyncIterator[bytes]:
             yield b'first'
-            await asyncio.sleep(0.05)
+            await _let_others_run()
             events.append(count - len(messages))
             size = 0
             while size < count * len(chunk):
@@ -260,7 +266,7 @@ def test_disconnect_after_a_body_that_is_read_during_the_answer() -> None:
     async def receive() -> Message:
         receivers[0] += 1
         receivers[1] = max(receivers)
-        await asyncio.sleep(0.001)
+        await asyncio.sleep(0)
         receivers[0] -= 1
         return messages.pop(0) if messages else {'type': 'http.disconnect'}
 
@@ -487,7 +493,7 @@ async def test_unread_body_waits_for_room_after_every_read() -> None:
     body, queue, watcher = _start_watching('POST', *parts, _DISCONNECT)
     body.watch()
     for left in (5, 3, 1):
-        await asyncio.sleep(0.01)
+        await _let_others_run()
         assert queue.qsize() == left
         assert not watcher.done()
         assert len(await body.read_chunk()) == 1_400_000

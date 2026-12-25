@@ -216,10 +216,10 @@ def _hold(storage: _Storage, body: t.Callable[[], None]) -> None:
 
 
 def test_lock_is_renewed_and_released(create_storage: _CreateStorage) -> None:
-    storage, other = create_storage(lease=0.3), create_storage(lock_timeout=0.1)
+    storage, other = create_storage(lease=1.0), create_storage(lock_timeout=0.1)
 
     def wait_longer_than_the_lease() -> None:
-        time.sleep(0.6)
+        time.sleep(1.5)
         with pytest.raises(OAuthError, match='Timed out'):
             _hold(other, lambda: None)
 

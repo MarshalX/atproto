@@ -162,7 +162,8 @@ def test_only_the_owner_writes(pds: MemoryPds, alice: Account, client: Client) -
 def test_creating_records(alice: Account, client: Client) -> None:
     created = create_post(client, alice, 'Hello')
     assert created.validation_status == 'valid'
-    assert created.commit.rev > created.uri.rpartition('/')[2]
+    # equal if the clock did not tick in between, as on Windows
+    assert created.commit.rev >= created.uri.rpartition('/')[2]
 
     assert client.com.atproto.sync.get_latest_commit({'did': alice.did}).cid == created.commit.cid
 

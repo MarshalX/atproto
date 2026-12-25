@@ -146,7 +146,8 @@ def read_manifest(path: Path) -> t.Optional[LexiconManifest]:
 
 
 def write_manifest(path: Path, manifest: LexiconManifest) -> None:
-    write_json(path.resolve(), manifest.model_dump(exclude_none=True))
+    # Path.resolve() keeps a link to a missing file on Windows before Python 3.10
+    write_json(Path(os.path.realpath(path)), manifest.model_dump(exclude_none=True))
 
 
 def write_json(path: Path, data: object) -> None:
