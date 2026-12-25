@@ -133,6 +133,7 @@ def tls_pds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> t.Iterator[_TlsP
     monkeypatch.setattr(_guarded_http, 'is_public_address', _allow_loopback)
     certificate = _create_certificate(tmp_path, 'pds.example')
     server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server_context.minimum_version = ssl.TLSVersion.TLSv1_2
     server_context.load_cert_chain(certificate)
 
     server = _Server(server_context)

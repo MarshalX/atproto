@@ -456,7 +456,7 @@ def test_missing_framework(module: str, monkeypatch: pytest.MonkeyPatch) -> None
 
 
 @contextlib.asynccontextmanager
-async def _listen_with_tornado(server: AsyncXrpcServer[t.Any]) -> t.AsyncGenerator[int, None]:
+async def _listen_with_tornado(server: AsyncXrpcServer[t.Any], **options: t.Any) -> t.AsyncGenerator[int, None]:
     from atproto_server.ext.tornado import mount_xrpc
     from tornado.httpserver import HTTPServer
     from tornado.netutil import bind_sockets
@@ -464,7 +464,7 @@ async def _listen_with_tornado(server: AsyncXrpcServer[t.Any]) -> t.AsyncGenerat
 
     app = Application(xsrf_cookies=True, cross_origin_protection=True)
     mount_xrpc(app, server)
-    listener = HTTPServer(app, max_body_size=10, decompress_request=True)
+    listener = HTTPServer(app, **options)
     sockets = bind_sockets(0, '127.0.0.1')
     listener.add_sockets(sockets)
     yield sockets[0].getsockname()[1]
@@ -476,21 +476,28 @@ def test_tornado_leaves_checks_to_the_server(server: AsyncXrpcServer[t.Any]) -> 
     pytest.importorskip('tornado')
     server.http_routes['/hook'] = lambda _: XrpcResponse(body=b'done')
 
-    with serve_in_loop(lambda: _listen_with_tornado(server)) as url:
+    with serve_in_loop(lambda: _listen_with_tornado(server, max_body_size=10)) as url:
         headers = {**_CREDENTIALS, 'Origin': 'https://app.example.com', 'Sec-Fetch-Site': 'cross-site'}
         response = httpx.post(f'{url}/xrpc/com.example.protected', content=b'a' * 100, headers=headers)
         hook_response = httpx.post(f'{url}/hook', headers=headers)
         cached_response = httpx.get(f'{url}/hook')
-        compressed_response = httpx.post(
+
+    assert response.json()['size'] == 100
+    assert hook_response.status_code == 200
+    assert 'etag' not in cached_response.headers
+
+
+def test_tornado_decompresses_a_body(server: AsyncXrpcServer[t.Any]) -> None:
+    pytest.importorskip('tornado')
+
+    with serve_in_loop(lambda: _listen_with_tornado(server, decompress_request=True)) as url:
+        response = httpx.post(
             f'{url}/xrpc/com.example.protected',
             content=gzip.compress(b'a' * 100),
             headers={**_CREDENTIALS, 'Content-Encoding': 'gzip'},
         )
 
     assert response.json()['size'] == 100
-    assert hook_response.status_code == 200
-    assert 'etag' not in cached_response.headers
-    assert compressed_response.json()['size'] == 100
 
 
 @contextlib.asynccontextmanager

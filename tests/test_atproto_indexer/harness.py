@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import os
+import sys
 import threading
 import typing as t
 
@@ -232,6 +233,7 @@ class WebSocketServer:
     def close(self) -> None:
         self._server.shutdown()
         self._thread.join(WAIT)
-        # websockets leaves them open
-        os.close(self._server.shutdown_watcher)
-        os.close(self._server.shutdown_notifier)
+        if sys.platform != 'win32':
+            # websockets leaves them open
+            os.close(self._server.shutdown_watcher)
+            os.close(self._server.shutdown_notifier)

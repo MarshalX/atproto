@@ -205,7 +205,7 @@ jobs:
           .venv/bin/python -m pip install
           aiohttp==3.11.11 blacksheep==2.0.0 bottle==0.12.1 Django==4.2 django-ninja==1.0 djangorestframework==3.14.0
           falcon==4.0.0 fastapi==0.109.0 Flask==2.0.0 litestar==2.9.0 pyramid==2.0 sanic==25.3.0 starlette==0.35.0
-          tornado==6.0 Werkzeug==2.0.0 "setuptools<82"
+          tornado==6.1 Werkzeug==2.0.0 "setuptools<82"
 
       # The tests skip a framework that is not installed.
       - name: Check that every framework is installed.

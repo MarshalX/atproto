@@ -608,7 +608,7 @@ def test_unreachable_service(is_async: bool, error: Exception) -> None:
         (b'{"error": "NotFound", "message": "No such thing"}', ('NotFound', 'No such thing')),
         (b'{"error": 1}', (UpstreamError.default_error, 'The service refused the request')),
         (b'<html>', (UpstreamError.default_error, 'The service refused the request')),
-        (b'[' * 50_000, (UpstreamError.default_error, 'The service refused the request')),
+        pytest.param(b'[' * 50_000, (UpstreamError.default_error, 'The service refused the request'), id='deep'),
     ],
 )
 def test_errors_of_the_caller(is_async: bool, content: bytes, expected: t.Tuple[str, str]) -> None:

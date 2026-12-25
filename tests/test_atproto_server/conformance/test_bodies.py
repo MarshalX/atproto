@@ -1,6 +1,7 @@
 import contextlib
 import hashlib
 import socket
+import sys
 import typing as t
 
 import pytest
@@ -76,7 +77,14 @@ def test_chunked_size_limit(app: RunningApp, nsid: str) -> None:
             for _ in range(2 * application.RAW_LIMIT // 10_000):
                 connection.sendall(b'2710\r\n' + b'a' * 10_000 + b'\r\n')
 
-        assert _read_status(connection) == 413
+        try:
+            status = _read_status(connection)
+        except ConnectionResetError:
+            # Windows drops an answer that was not read before the connection was reset
+            if sys.platform != 'win32':
+                raise
+        else:
+            assert status == 413
 
 
 @needs(Feature.CHUNKED_REQUEST)

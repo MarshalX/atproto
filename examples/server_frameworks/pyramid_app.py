@@ -42,7 +42,7 @@ auth = BearerAuth(find_user)
 
 @require_auth(auth)
 def me(request: Request, user: str) -> Response:
-    return Response(user)
+    return Response(user, content_type='text/plain')
 
 
 with Configurator() as config:

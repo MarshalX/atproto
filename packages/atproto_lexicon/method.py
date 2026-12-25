@@ -1,6 +1,5 @@
 import typing as t
-from dataclasses import dataclass
-from types import MappingProxyType
+from dataclasses import dataclass, field
 
 T = t.TypeVar('T')
 P = t.TypeVar('P')
@@ -100,7 +99,7 @@ class Subscription(t.Generic[P, M]):
 
     nsid: str
     params: t.Optional[t.Type[P]] = None
-    message_refs: t.Mapping[str, TypeRef[M]] = MappingProxyType({})
+    message_refs: t.Mapping[str, TypeRef[M]] = field(default_factory=dict)
     errors: t.Tuple[str, ...] = ()
     infos: t.Tuple[str, ...] = ()
     subprotocol: t.Optional[str] = None

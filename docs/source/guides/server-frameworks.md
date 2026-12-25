@@ -27,7 +27,7 @@ Import the functions from the module of the framework, such as `atproto_server.e
 | Quart      | 0.19.9         | `AsyncXrpcServer` | yes                               | `@require_auth(auth)`                |
 | Sanic      | 25.3.0         | `AsyncXrpcServer` | yes                               | `@require_auth(auth)`                |
 | Starlette  | 0.35.0         | `AsyncXrpcServer` | yes                               | `@require_auth(auth)`                |
-| Tornado    | 6.0            | `AsyncXrpcServer` | yes                               | `@require_auth(auth)`                |
+| Tornado    | 6.1            | `AsyncXrpcServer` | yes                               | `@require_auth(auth)`                |
 
 Without a framework, use `server.wsgi()` or `server.asgi()`: see [Deployment](server.md#deployment).
 

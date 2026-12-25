@@ -282,7 +282,8 @@ def test_unresolved_reference(ref: str) -> None:
 
 def test_deeply_nested_definition() -> None:
     definition: _Object = {'type': 'object', 'properties': {}}
-    for _ in range(100):
+    # pydantic refuses about 100 levels by itself on Windows
+    for _ in range(40):
         definition = {'type': 'object', 'properties': {'a': {'type': 'array', 'items': definition}}}
 
     with pytest.raises(LexiconCompilationError, match='deeper than 64 levels'):
