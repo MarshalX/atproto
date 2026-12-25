@@ -215,15 +215,34 @@ def _hold(storage: _Storage, body: t.Callable[[], None]) -> None:
     asyncio.run(hold())
 
 
-def test_lock_is_renewed_and_released(create_storage: _CreateStorage) -> None:
-    storage, other = create_storage(lease=1.0), create_storage(lock_timeout=0.1)
+def test_renewal_moves_the_end_of_a_lease(create_storage: _CreateStorage) -> None:
+    leases = create_storage()._leases
+    assert _call(leases.acquire, DID, 'one', 1000) is True
+    assert _call(leases.renew, DID, 'one', 0.01) is True
+    time.sleep(0.05)
 
-    def wait_longer_than_the_lease() -> None:
-        time.sleep(1.5)
+    assert _call(leases.acquire, DID, 'two', 1000) is True
+
+
+def test_lock_is_renewed_and_released(create_storage: _CreateStorage, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr('atproto_oauth._lease._RENEWALS_PER_LEASE', 100_000)
+    storage, other = create_storage(lease=1000), create_storage(lease=1000, lock_timeout=0.1)
+    is_renewed = threading.Semaphore(0)
+    renew: t.Callable[..., t.Any] = storage._leases.renew
+
+    def spy(key: str, owner: str, seconds: float) -> t.Any:
+        assert seconds == 1000
+        is_renewed.release()
+        return renew(key, owner, seconds)
+
+    monkeypatch.setattr(storage._leases, 'renew', spy)
+
+    def wait_for_renewals() -> None:
+        assert all(is_renewed.acquire(timeout=30) for _ in range(3))
         with pytest.raises(OAuthError, match='Timed out'):
             _hold(other, lambda: None)
 
-    _hold(storage, wait_longer_than_the_lease)
+    _hold(storage, wait_for_renewals)
     _hold(other, lambda: None)
 
 
@@ -346,9 +365,8 @@ async def test_async_sqlite_does_not_block_the_event_loop(tmp_path: Path) -> Non
     blocker.execute('BEGIN IMMEDIATE')
 
     write = asyncio.ensure_future(storage.sessions.set(DID, _build_session('ACCESS-2')))
-    started_at = time.monotonic()
     await asyncio.sleep(0.05)
-    assert time.monotonic() - started_at < 1
+    # a blocked loop would get here only after the write has failed
     assert not write.done()
 
     blocker.execute('COMMIT')

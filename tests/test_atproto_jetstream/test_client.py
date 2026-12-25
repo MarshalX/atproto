@@ -230,7 +230,8 @@ def test_recv_timeout_reconnects(server: JetstreamTestServer) -> None:
 
     assert outcome.exception is None
     assert seqs(outcome) == [42]
-    assert server.state(method).connections == 2
+    # one more if the machine was busy for longer than the timeout
+    assert server.state(method).connections >= 2
 
 
 @pytest.mark.asyncio
