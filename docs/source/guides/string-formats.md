@@ -83,6 +83,8 @@ Requirements:
 - Must have timezone (Z or ±HH:MM)
 - No -00:00 timezone allowed
 - Valid fractional seconds format if used
+- Maximum 64 characters
+- Must be between the years 0000 and 9999 in UTC
 - No whitespace allowed
 
 ### TID (Timestamp Identifiers)

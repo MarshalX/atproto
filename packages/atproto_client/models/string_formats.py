@@ -387,6 +387,10 @@ def validate_datetime(v: str, _: ValidationInfo) -> str:
 
     - Years can have leading zeros
 
+    - Maximum 64 characters
+
+    - Must be between the years 0000 and 9999 in UTC
+
     Args:
         v: The datetime string to validate (e.g. 2024-11-24T06:02:00Z)
 

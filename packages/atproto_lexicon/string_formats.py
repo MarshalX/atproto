@@ -2,7 +2,7 @@
 
 import re
 import typing as t
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 from atproto_core._syntax import MAX_HANDLE_LENGTH, is_handle
@@ -13,6 +13,8 @@ from atproto_core.uri.space import MAX_DID_LENGTH, SPACE_URI_PREFIX, is_did, is_
 
 MAX_URI_LENGTH: t.Final = 8 * 1024
 TID_LENGTH: t.Final = 13
+MAX_DATETIME_LENGTH: t.Final = 64
+MAX_DATETIME_YEAR: t.Final = 9999
 
 _LANGUAGE_REGEX: t.Final = re.compile(r'(i|[a-z]{2,3})(-[A-Za-z0-9-]+)?')
 _TID_REGEX: t.Final = re.compile(r'[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12}')
@@ -32,9 +34,9 @@ _AT_URI_REGEX: t.Final = re.compile(
     r')?'
 )
 _DATETIME_REGEX: t.Final = re.compile(
-    r'(?P<seconds>[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2})'
+    r'(?P<year>[0-9]{4})(?P<seconds>-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2})'
     r'(?:\.(?P<fraction>[0-9]+))?'
-    r'(?P<timezone>Z|[+-][0-9]{2}:[0-5][0-9])'
+    r'(?P<offset>Z|[+-][0-9]{2}:[0-5][0-9])'
 )
 
 
@@ -127,21 +129,33 @@ def validate_uri(value: str) -> None:
 
 
 def validate_datetime(value: str) -> None:
+    if len(value) > MAX_DATETIME_LENGTH:
+        raise ValueError(f'Invalid datetime: must be at most {MAX_DATETIME_LENGTH} chars')
+
     match = _DATETIME_REGEX.fullmatch(value)
     if not match:
         raise ValueError('Invalid datetime: must be like 2024-11-24T06:02:00.000Z, with seconds and a timezone')
 
-    seconds, fraction, timezone = match.group('seconds', 'fraction', 'timezone')
-    if timezone == '-00:00':
+    seconds, fraction, offset = match.group('seconds', 'fraction', 'offset')
+    if offset == '-00:00':
         raise ValueError('Invalid datetime: -00:00 timezone not allowed')
 
     # Python 3.10 and older parse neither Z nor a fraction of any other length
     microseconds = f'{(fraction or "")[:6]:0<6}'
-    offset = '+00:00' if timezone == 'Z' else timezone
+    if offset == 'Z':
+        offset = '+00:00'
+
+    # datetime has no year 0 and no year 10000, and the calendar repeats every 400 years
+    year = int(match.group('year'))
+    similar_year = 2000 + year % 400
     try:
-        datetime.fromisoformat(f'{seconds}.{microseconds}{offset}')
+        parsed = datetime.fromisoformat(f'{similar_year}{seconds}.{microseconds}{offset}')
     except ValueError as e:
         raise ValueError(f'Invalid datetime: {e!s}') from None
+
+    utc_year = year + parsed.astimezone(timezone.utc).year - similar_year
+    if not 0 <= utc_year <= MAX_DATETIME_YEAR:
+        raise ValueError(f'Invalid datetime: must be between the years 0 and {MAX_DATETIME_YEAR} in UTC')
 
 
 STRING_FORMATS: t.Final[t.Dict[str, t.Callable[[str], None]]] = {
