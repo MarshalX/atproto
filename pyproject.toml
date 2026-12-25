@@ -88,6 +88,7 @@ docs = [
 test = [
     "pytest>=8.4.2,<9",
     "pytest-asyncio>=1.2.0",
+    "pytest-xdist>=3.8.0",
     # the jetstream tests build their fixtures with it
     "zstandard (>=0.24.0,<0.26.0)",
     # the server tests run the ASGI and the WSGI application on a real port with them

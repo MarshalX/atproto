@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# a new push to a pull request makes the run of the previous one useless
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   unit_tests:
     strategy:
@@ -84,7 +89,7 @@ jobs:
           assert not sys._is_gil_enabled(), 'GIL is enabled'"
 
       - name: Run Tests.
-        run: poetry run pytest
+        run: poetry run pytest -n auto --dist loadscope
 
       - name: Byte-compile the examples.
         run: poetry run python -m compileall -q examples
@@ -152,7 +157,7 @@ jobs:
           "$PYTHON" -c "import websockets; print('websockets', websockets.__version__)"
 
       - name: Run Tests.
-        run: poetry run pytest
+        run: poetry run pytest -n auto --dist loadscope
 
   server_frameworks:
     name: server frameworks, ${{matrix.versions}} versions (py${{matrix.python-version}})
@@ -216,7 +221,7 @@ jobs:
 
       - name: Run Tests.
         run: >
-          poetry run pytest tests/test_atproto_server
+          poetry run pytest -n auto --dist loadscope tests/test_atproto_server
           ${{ matrix.versions == 'oldest' && '-k "not quart"' || '' }}
 
       # The oldest Quart needs a newer Flask than the oldest one.
@@ -224,7 +229,7 @@ jobs:
         if: matrix.versions == 'oldest'
         run: |
           .venv/bin/python -m pip install quart==0.19.9 "Flask>=3" "Werkzeug>=3"
-          poetry run pytest tests/test_atproto_server -k quart
+          poetry run pytest -n auto --dist loadscope tests/test_atproto_server -k quart
 
   redis:
     name: Redis ${{matrix.server}}, redis-py ${{matrix.client}} (py${{matrix.python-version}})

@@ -6,6 +6,7 @@ DNS is intercepted by monkeypatching.
 Any request to an unregistered URL or hostname fails loudly so that a test never silently reaches the real internet.
 """
 
+import functools
 import typing as t
 
 import dns.asyncresolver
@@ -73,7 +74,11 @@ def _http_handler(request: httpx.Request) -> httpx.Response:
 class _MockTransport(httpx.MockTransport):
     def __init__(self) -> None:
         super().__init__(_http_handler)
-        self._real = httpx.HTTPTransport()
+
+    @functools.cached_property
+    def _real(self) -> httpx.HTTPTransport:
+        # created on use, because loading the certificates takes longer than most tests
+        return httpx.HTTPTransport()
 
     @te.override
     def handle_request(self, request: httpx.Request) -> httpx.Response:
@@ -86,7 +91,10 @@ class _MockTransport(httpx.MockTransport):
 class _AsyncMockTransport(httpx.MockTransport):
     def __init__(self) -> None:
         super().__init__(_http_handler)
-        self._real = httpx.AsyncHTTPTransport()
+
+    @functools.cached_property
+    def _real(self) -> httpx.AsyncHTTPTransport:
+        return httpx.AsyncHTTPTransport()
 
     @te.override
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:

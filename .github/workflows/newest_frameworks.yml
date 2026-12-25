@@ -50,4 +50,4 @@ jobs:
           pyramid.config, quart, rest_framework, sanic, starlette, tornado"
 
       - name: Run Tests.
-        run: poetry run pytest tests/test_atproto_server
+        run: poetry run pytest -n auto --dist loadscope tests/test_atproto_server
