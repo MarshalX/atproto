@@ -16,7 +16,8 @@ TID_LENGTH: t.Final = 13
 MAX_DATETIME_LENGTH: t.Final = 64
 MAX_DATETIME_YEAR: t.Final = 9999
 
-_LANGUAGE_REGEX: t.Final = re.compile(r'(i|[a-z]{2,3})(-[A-Za-z0-9-]+)?')
+# A private-use tag (RFC 5646 section 2.2.7) has no language subtag, and its singleton is case-insensitive
+_LANGUAGE_REGEX: t.Final = re.compile(r'(i|[a-z]{2,3})(-[A-Za-z0-9-]+)?|[xX](-[A-Za-z0-9]{1,8})+')
 _TID_REGEX: t.Final = re.compile(r'[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12}')
 _CID_REGEX: t.Final = re.compile(r'[A-Za-z0-9+]{8,}')
 _AT_URI_REGEX: t.Final = re.compile(
@@ -91,6 +92,9 @@ def validate_record_key(value: str) -> None:
 def validate_cid(value: str) -> None:
     if not _CID_REGEX.fullmatch(value):
         raise ValueError('Invalid CID: must be a valid Content Identifier with minimum length 8')
+
+    if value.startswith('Qm'):
+        raise ValueError('Invalid CID: CIDv0 is not supported, use CIDv1')
 
 
 def validate_at_uri(value: str) -> None:

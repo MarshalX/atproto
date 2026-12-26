@@ -6,9 +6,11 @@ from tests.interop_test_files import get_test_cases
 _FILE_PREFIXES = {
     'at-identifier': 'atidentifier',
     'at-uri': 'aturi',
+    'cid': 'cid',
     'datetime': 'datetime',
     'did': 'did',
     'handle': 'handle',
+    'language': 'language',
     'nsid': 'nsid',
     'record-key': 'recordkey',
     'space-ref': 'spaceref',
