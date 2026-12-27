@@ -18,6 +18,7 @@ from atproto_oauth.pkce import generate_pkce, get_pkce_challenge
 from tests.test_atproto_oauth.fake_server import decode_jwt, verify_jwt
 
 
+@pytest.mark.usefixtures('clock')
 def test_proof_for_the_authorization_server() -> None:
     jwk = generate_p256_jwk(kid='ignored')
     key = DpopKey(jwk)
@@ -33,7 +34,7 @@ def test_proof_for_the_authorization_server() -> None:
     assert set(payload) == {'jti', 'htm', 'htu', 'iat'}
     assert payload['htm'] == 'POST'
     assert payload['htu'] == 'https://auth.test/oauth/token'
-    assert abs(payload['iat'] - time.time()) < 5
+    assert payload['iat'] == time.time()
 
 
 def test_proof_for_the_resource_server() -> None:

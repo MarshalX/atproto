@@ -2,7 +2,6 @@ import asyncio
 import base64
 import json
 import threading
-import time
 import typing as t
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -149,16 +148,15 @@ def test_a_failed_event_is_not_acknowledged(make_runner: MakeRunner, make_server
 
 
 def test_events_sent_again_while_they_are_handled_are_handled_once(
-    make_runner: MakeRunner, make_server: MakeServer
+    make_runner: MakeRunner, make_server: MakeServer, release: threading.Event
 ) -> None:
     server = make_server([record_frame(1)], [record_frame(1), record_frame(2, 'b', did='did:plc:bob')], closes=True)
     runner = make_runner(TapSource(server.url))
-    release = threading.Event()
     seen: t.List[str] = []
 
     def handle(event: t.Any) -> None:
         if event.rkey == 'a':
-            assert release.wait(20)
+            assert release.wait()
 
         seen.append(event.rkey)
 
@@ -175,7 +173,10 @@ def test_events_sent_again_while_they_are_handled_are_handled_once(
 def test_acknowledgements_made_while_disconnected_are_sent_later(
     make_runner: MakeRunner, make_server: MakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    is_disconnected = threading.Event()
+
     def wait_a_second(_: object) -> float:
+        is_disconnected.set()
         return 1.0
 
     monkeypatch.setattr(WebsocketClientBase, '_get_reconnection_delay', wait_a_second)
@@ -185,8 +186,7 @@ def test_acknowledgements_made_while_disconnected_are_sent_later(
 
     def handle(event: t.Any) -> None:
         if event.rkey == 'a':
-            # the server closes the connection right after the event
-            time.sleep(0.5)
+            is_disconnected.wait()
 
         seen.append(event.rkey)
 
@@ -269,7 +269,7 @@ class _TapApi:
     def close(self) -> None:
         self._server.shutdown()
         self._server.server_close()
-        self._thread.join(20)
+        self._thread.join()
 
 
 @pytest.fixture

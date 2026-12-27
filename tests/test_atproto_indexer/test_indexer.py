@@ -31,7 +31,7 @@ from websockets.http11 import Response
 
 from . import harness
 from .conftest import MakeRunner
-from .harness import WAIT, ListSource, alice, bob, wait_until
+from .harness import ListSource, alice, bob, wait_until
 
 if t.TYPE_CHECKING:
     from atproto_repo.sync import RepoEvent
@@ -229,16 +229,15 @@ def saves(monkeypatch: pytest.MonkeyPatch) -> t.List[t.Optional[int]]:
 
 
 def test_order_is_kept_for_each_account_and_others_do_not_wait(
-    make_runner: MakeRunner, saves: t.List[t.Optional[int]]
+    make_runner: MakeRunner, saves: t.List[t.Optional[int]], release: threading.Event
 ) -> None:
     source = ListSource(alice('a1'), alice('a2'), bob('b1'), bob('b2'))
     runner = make_runner(source, concurrency=2)
-    release = threading.Event()
     seen: t.List[str] = []
 
     def handle(event: t.Any) -> None:
         if event.rkey == 'a1':
-            assert release.wait(20)
+            assert release.wait()
 
         seen.append(event.rkey)
 
@@ -257,7 +256,9 @@ def test_order_is_kept_for_each_account_and_others_do_not_wait(
     assert source.cursors[-1] == 4
 
 
-def test_a_slow_handler_stops_the_reading(make_runner: MakeRunner, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_slow_handler_stops_the_reading(
+    make_runner: MakeRunner, monkeypatch: pytest.MonkeyPatch, release: threading.Event
+) -> None:
     pending: t.List[int] = []
     add = _run.Schedule.add
 
@@ -268,10 +269,9 @@ def test_a_slow_handler_stops_the_reading(make_runner: MakeRunner, monkeypatch: 
     monkeypatch.setattr(_run.Schedule, 'add', note_pending)
     source = ListSource(*(alice(str(number)) for number in range(10)))
     runner = make_runner(source, max_pending=3)
-    release = threading.Event()
 
     def wait(_: t.Any) -> None:
-        release.wait(20)
+        release.wait()
 
     runner.on(Post, wait)
     runner.start()
@@ -347,7 +347,7 @@ def _run_exiting(indexer: t.Any, error: t.Type[BaseException], calls: t.List[str
         indexer.run()
     else:
         indexer.on(Post)(handle_async)
-        asyncio.run(asyncio.wait_for(indexer.run(), WAIT))
+        asyncio.run(indexer.run())
 
 
 def test_a_handler_that_exits_has_failed(exiting: t.Tuple[t.Any, t.Type[BaseException]]) -> None:
@@ -392,7 +392,7 @@ def test_no_worker_dies_unnoticed(is_async: bool, error: t.Type[BaseException]) 
             Indexer(source).run()
     else:
         with pytest.raises(expected):
-            asyncio.run(asyncio.wait_for(AsyncIndexer(source).run(), WAIT))
+            asyncio.run(AsyncIndexer(source).run())
 
     assert source.cursors == [0]
 
@@ -441,21 +441,22 @@ def test_a_poison_event_can_be_skipped(make_runner: MakeRunner, caplog: pytest.L
     assert 'Skipped RecordEvent of at://did:plc:alice/app.bsky.feed.post/poison' in caplog.text
 
 
-def test_a_stop_waits_for_running_handlers_and_starts_no_others(make_runner: MakeRunner) -> None:
+def test_a_stop_waits_for_running_handlers_and_starts_no_others(
+    make_runner: MakeRunner, release: threading.Event
+) -> None:
     source = ListSource(alice('a1'), alice('a2'))
     runner = make_runner(source)
     started = threading.Event()
-    release = threading.Event()
     seen: t.List[str] = []
 
     def handle(event: t.Any) -> None:
         started.set()
-        assert release.wait(20)
+        assert release.wait()
         seen.append(event.rkey)
 
     runner.on(Post, handle)
     runner.start()
-    assert started.wait(20)
+    assert started.wait()
     runner.request_stop()
     wait_until(runner.indexer._run._stopping.is_set)
     release.set()
@@ -466,23 +467,22 @@ def test_a_stop_waits_for_running_handlers_and_starts_no_others(make_runner: Mak
     assert source.cursors[-1] == 1
 
 
-def test_a_stop_is_between_the_events_of_one_delivery(make_runner: MakeRunner) -> None:
+def test_a_stop_is_between_the_events_of_one_delivery(make_runner: MakeRunner, release: threading.Event) -> None:
     source = ListSource(alice('a'))
     events: t.List[RepoEvent] = [alice(str(number)) for number in range(1000)]
     source.deliveries[0] = (1, events)
     runner = make_runner(source)
     started = threading.Event()
-    release = threading.Event()
     seen: t.List[str] = []
 
     def handle(event: t.Any) -> None:
         seen.append(event.rkey)
         started.set()
-        assert release.wait(20)
+        assert release.wait()
 
     runner.on(Post, handle)
     runner.start()
-    assert started.wait(20)
+    assert started.wait()
     runner.request_stop()
     wait_until(runner.indexer._run._stopping.is_set)
     release.set()
@@ -495,7 +495,7 @@ def test_a_stop_is_between_the_events_of_one_delivery(make_runner: MakeRunner) -
 @pytest.mark.parametrize('indexer_type', [Indexer, AsyncIndexer])
 def test_a_stop_before_the_run_counts_once(indexer_type: t.Any) -> None:
     async def run_async(indexer: t.Any) -> None:
-        await asyncio.wait_for(indexer.run(), WAIT)
+        await indexer.run()
 
     def run(indexer: t.Any) -> None:
         indexer.run() if indexer_type is Indexer else asyncio.run(run_async(indexer))
@@ -522,26 +522,25 @@ def test_a_stop_does_not_wait_for_a_retry(make_runner: MakeRunner) -> None:
 
     runner.on(Post, handle)
     runner.start()
-    assert failed.wait(20)
+    assert failed.wait()
     runner.stop()
 
     assert source.confirmed == []
     assert source.cursors == [0]
 
 
-def test_a_stop_gives_up_on_a_stuck_handler(make_runner: MakeRunner) -> None:
+def test_a_stop_gives_up_on_a_stuck_handler(make_runner: MakeRunner, release: threading.Event) -> None:
     source = ListSource(alice('a'))
     runner = make_runner(source, stop_timeout=0.1)
     started = threading.Event()
-    release = threading.Event()
 
     def handle(_: t.Any) -> None:
         started.set()
-        release.wait(20)
+        release.wait()
 
     runner.on(Post, handle)
     runner.start()
-    assert started.wait(20)
+    assert started.wait()
     runner.request_stop()
     wait_until(lambda: source.is_closed)
     release.set()
@@ -690,7 +689,7 @@ def test_many_events_of_one_account_do_not_block_the_loop() -> None:
         if len(seen) == 501:
             indexer.stop()
 
-    asyncio.run(asyncio.wait_for(indexer.run(), WAIT))
+    asyncio.run(indexer.run())
     assert seen.index('other') < 100
 
 

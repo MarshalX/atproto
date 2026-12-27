@@ -54,7 +54,7 @@ def _run_at_once(function: t.Callable[[], None], events: t.List[str], count: int
     barrier = threading.Barrier(count)
 
     def run() -> t.List[str]:
-        barrier.wait(10)
+        barrier.wait()
         function()
         return list(events)
 

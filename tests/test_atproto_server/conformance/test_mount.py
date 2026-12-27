@@ -66,7 +66,7 @@ def test_proxy_that_strips_the_prefix(harness: Harness, monkeypatch: pytest.Monk
         document = httpx.get(f'{url}/.well-known/did.json')
         socket_url = f'{url}/xrpc/com.example.subscribeJson'.replace('http', 'ws', 1)
         with connect(socket_url, additional_headers=headers, close_timeout=1) as connection:
-            message = connection.recv(timeout=10)
+            message = connection.recv()
 
     assert ping.json() == {'message': 'pong'}
     assert document.json() == application.DID_DOCUMENT

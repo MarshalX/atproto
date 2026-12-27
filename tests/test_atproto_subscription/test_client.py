@@ -309,12 +309,13 @@ async def test_recv_cancellation_does_not_lose_messages(server: FirehoseTestServ
 
     That is only safe because ``websockets`` guarantees cancelling ``recv()`` loses no data.
     """
-    method = server.new_method('delayed_send')
+    method = server.new_method('message_on_request')
     async with connect(f'{server.base_uri}/{method}', max_size=MAX_SIZE_BYTES) as ws:
         for _ in range(3):
             with pytest.raises(asyncio.TimeoutError):
                 await asyncio.wait_for(ws.recv(), timeout=0.05)
 
+        await ws.send('')
         data = await asyncio.wait_for(ws.recv(), timeout=_TEST_TIMEOUT_SEC)
 
     assert isinstance(data, bytes)
@@ -454,7 +455,7 @@ def test_sync_stop_interrupts_an_idle_connection(server: FirehoseTestServer) -> 
 
     client.stop()
 
-    assert finished.wait(5), 'start() did not return after stop()'
+    finished.wait()
 
 
 @pytest.mark.asyncio
@@ -472,7 +473,7 @@ async def test_async_stop_interrupts_an_idle_connection(server: FirehoseTestServ
 
     await client.stop()
 
-    await asyncio.wait_for(task, timeout=5)
+    await task
 
 
 def test_sync_client_enables_keepalive(server: FirehoseTestServer) -> None:

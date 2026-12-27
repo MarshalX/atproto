@@ -205,6 +205,7 @@ def test_failure_of_a_span_is_not_sent(is_async: bool, failure: str, caplog: pyt
     assert [record.getMessage() for record in caplog.records] == ['Tracing failed'] * 2
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.asyncio
 async def test_client_that_leaves_is_recorded() -> None:
     calls: t.List[CallRecord] = []

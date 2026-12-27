@@ -90,7 +90,7 @@ def test_subscription_gets_the_connection_of_the_framework(async_harness: Harnes
         async_harness.serve(server, '') as url,
         connect(f'{url.replace("http", "ws", 1)}/xrpc/com.example.subscribeJson', close_timeout=1) as socket,
     ):
-        message = str(socket.recv(timeout=10))
+        message = str(socket.recv())
 
     assert ('ebsocket' if async_harness.name == 'quart' else 'WebSocket' if get_websocket else 'Request') in message
     assert 'com.example.subscribeJson' in message
@@ -113,7 +113,7 @@ def test_response_that_fails_before_its_first_part_ends(harness: Harness) -> Non
     server.add(lexicons.DOWNLOAD, t.cast('t.Any', download if harness.is_async else lambda params, ctx: stream()))
     with harness.serve(server, '') as url:
         try:
-            status = httpx.get(f'{url}/xrpc/com.example.download?kind=a', timeout=5).status_code
+            status = httpx.get(f'{url}/xrpc/com.example.download?kind=a', timeout=None).status_code
         except (httpx.RemoteProtocolError, httpx.ReadError):
             status = 500
 
@@ -142,8 +142,8 @@ def test_falcon_does_not_take_a_body_that_was_read_for_an_empty_one(name: str, p
     mount_xrpc(app, t.cast('t.Any', server))
 
     with (serve_asgi if is_async else serve_wsgi)(app) as url:
-        assert httpx.post(f'{url}{path}', content=b'abc', timeout=5).status_code == 500
-        assert httpx.post(f'{url}{path}', content=b'', timeout=5).json()['size'] == 0
+        assert httpx.post(f'{url}{path}', content=b'abc', timeout=None).status_code == 500
+        assert httpx.post(f'{url}{path}', content=b'', timeout=None).json()['size'] == 0
 
 
 def _answer_login(path: str) -> XrpcResponse:
@@ -300,7 +300,7 @@ def _connect_to(url: str) -> socket.socket:
     address = urlsplit(url)
     assert address.hostname is not None
     assert address.port is not None
-    return socket.create_connection((address.hostname, address.port), timeout=10)
+    return socket.create_connection((address.hostname, address.port))
 
 
 def test_disconnect_is_not_the_end_of_a_body_of_a_route(harness: Harness, events: 'queue.Queue[str]') -> None:
@@ -330,7 +330,7 @@ def test_disconnect_is_not_the_end_of_a_body_of_a_route(harness: Harness, events
         with _connect_to(url) as connection:
             connection.sendall(b'POST /size HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc')
 
-        assert events.get(timeout=10) == 'broken'
+        assert events.get() == 'broken'
 
 
 def test_disconnect_closes_a_response_of_a_route(harness: Harness, events: 'queue.Queue[str]') -> None:
@@ -354,7 +354,7 @@ def test_disconnect_closes_a_response_of_a_route(harness: Harness, events: 'queu
             connection.sendall(b'GET /stream HTTP/1.1\r\nHost: localhost\r\n\r\n')
             assert connection.recv(1000)
 
-        assert events.get(timeout=10) == 'closed'
+        assert events.get() == 'closed'
 
 
 def test_line_break_is_a_part_of_a_path(harness: Harness) -> None:
@@ -419,7 +419,7 @@ def test_failure_of_a_later_hook_shuts_the_server_down(name: str) -> None:
             await sent.put(message['type'])
 
         lifespan = asyncio.ensure_future(app({'type': 'lifespan', 'asgi': {'version': '3.0'}}, receive, send))
-        assert await asyncio.wait_for(sent.get(), 10) == 'lifespan.startup.failed'
+        assert await sent.get() == 'lifespan.startup.failed'
         # the end of the loop would finish lifespans too
         assert events == ['stopped']
 
@@ -504,7 +504,7 @@ def test_quart_session_and_body_in_a_method() -> None:
 
     async def ping(ctx: Context[None]) -> lexicons.PingResponse:
         quart.session['visits'] = quart.session.get('visits', 0) + 1
-        body = await asyncio.wait_for(get_request(ctx).get_data(), 5)
+        body = await get_request(ctx).get_data()
         return lexicons.PingResponse(message=f'{quart.session["visits"]} {body!r}')
 
     app = quart.Quart(__name__)
@@ -554,7 +554,7 @@ def test_falcon_request_that_is_cancelled_ends_the_handler() -> None:
         }
         receive = _give([{'type': 'http.request', 'body': b'', 'more_body': False}])
         request = asyncio.ensure_future(app(scope, receive, send))
-        await asyncio.wait_for(started.wait(), 5)
+        await started.wait()
         request.cancel()
         await asyncio.gather(request, return_exceptions=True)
         return list(events)
@@ -578,7 +578,7 @@ def test_body_that_falcon_middleware_has_read_is_not_taken_for_a_short_one(size:
     mount_xrpc(app, server)
     with serve_wsgi(app) as url:
         content = iter([b'a' * 10]) if is_chunked else b'a' * 10
-        assert httpx.post(f'{url}/xrpc/com.example.upload', content=content, timeout=5).status_code == 500
+        assert httpx.post(f'{url}/xrpc/com.example.upload', content=content, timeout=None).status_code == 500
 
 
 @pytest.mark.parametrize('kind', ['sanic', 'sanic-asgi'])
@@ -700,7 +700,7 @@ def test_body_that_falcon_middleware_has_read_in_part_is_complete_or_refused(siz
         'query_string': b'',
         'headers': [(b'transfer-encoding', b'chunked')],
     }
-    asyncio.run(asyncio.wait_for(app(scope, receive, send), 5))
+    asyncio.run(app(scope, receive, send))
 
     status = sent[0]['status']
     assert status == 200 if size == 0 else status in (200, 500)

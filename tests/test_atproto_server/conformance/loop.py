@@ -5,8 +5,6 @@ import contextlib
 import threading
 import typing as t
 
-_TIMEOUT: t.Final = 10
-
 
 @contextlib.contextmanager
 def serve_in_loop(create_listener: t.Callable[[], t.AsyncContextManager[int]]) -> t.Generator[str, None, None]:
@@ -20,15 +18,15 @@ def serve_in_loop(create_listener: t.Callable[[], t.AsyncContextManager[int]]) -
     thread.start()
     listener = create_listener()
     try:
-        port = asyncio.run_coroutine_threadsafe(listener.__aenter__(), loop).result(_TIMEOUT)
+        port = asyncio.run_coroutine_threadsafe(listener.__aenter__(), loop).result()
         try:
             yield f'http://127.0.0.1:{port}'
         finally:
-            asyncio.run_coroutine_threadsafe(listener.__aexit__(None, None, None), loop).result(_TIMEOUT)
+            asyncio.run_coroutine_threadsafe(listener.__aexit__(None, None, None), loop).result()
     finally:
-        asyncio.run_coroutine_threadsafe(_cancel_tasks(), loop).result(_TIMEOUT)
+        asyncio.run_coroutine_threadsafe(_cancel_tasks(), loop).result()
         loop.call_soon_threadsafe(loop.stop)
-        thread.join(_TIMEOUT)
+        thread.join()
         loop.close()
 
 

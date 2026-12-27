@@ -72,13 +72,13 @@ def _shared_app(harness: Harness, mount: str, tmp_path_factory: pytest.TempPathF
     server = build_server(probe, is_async=harness.is_async)
     with (
         harness.serve(server, mount) as url,
-        httpx.Client(base_url=url + mount, timeout=10) as http,
+        httpx.Client(base_url=url + mount, timeout=None) as http,
     ):
         yield RunningApp(url, mount, http, probe, harness)
 
 
 @pytest.fixture
-def app(_shared_app: RunningApp) -> RunningApp:
+def app(_shared_app: RunningApp) -> t.Iterator[RunningApp]:
     probe = _shared_app.probe
     probe.release.clear()
     probe.errors.clear()
@@ -86,4 +86,5 @@ def app(_shared_app: RunningApp) -> RunningApp:
     while not probe.events.empty():
         probe.events.get()
 
-    return _shared_app
+    yield _shared_app
+    probe.release.set()

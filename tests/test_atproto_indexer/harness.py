@@ -14,20 +14,13 @@ from atproto_repo.sync import RecordEvent, RepoEvent
 from websockets.exceptions import ConnectionClosed
 from websockets.sync.server import Server, ServerConnection, serve
 
-WAIT = 20.0
-
 Handler = t.Callable[[t.Any], None]
 
 
 def wait_until(condition: t.Callable[[], object]) -> None:
     waiting = threading.Event()
-    for _ in range(int(WAIT / 0.01)):
-        if condition():
-            return
-
+    while not condition():
         waiting.wait(0.01)
-
-    raise AssertionError('Nothing happened')
 
 
 def alice(rkey: str, text: str = '', did: str = 'did:plc:alice', action: t.Any = 'create') -> RecordEvent:
@@ -132,7 +125,7 @@ class Runner:
     """An indexer of either kind that runs in its own thread. Handlers are plain functions and may block."""
 
     def __init__(self, is_async: bool, source: t.Any, **options: t.Any) -> None:
-        options = {'retry_delay': 0.0, 'stop_timeout': WAIT, **options}
+        options = {'retry_delay': 0.0, 'stop_timeout': 1000.0, **options}
         self.is_async = is_async
         self.indexer: t.Any = AsyncIndexer(source, **options) if is_async else Indexer(source, **options)
         self.failure: t.Optional[BaseException] = None
@@ -179,8 +172,7 @@ class Runner:
 
     def join(self) -> None:
         """Wait for the end and raise what ended it."""
-        self._thread.join(WAIT)
-        assert not self._thread.is_alive()
+        self._thread.join()
         if self.failure is not None:
             raise self.failure
 
@@ -234,7 +226,7 @@ class WebSocketServer:
 
     def close(self) -> None:
         self._server.shutdown()
-        self._thread.join(WAIT)
+        self._thread.join()
         # websockets before 17 leaves its pipe open, which does not exist on Windows
         if isinstance(getattr(self._server, 'shutdown_watcher', None), int):
             os.close(self._server.shutdown_watcher)

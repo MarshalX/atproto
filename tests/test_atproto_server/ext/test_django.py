@@ -423,7 +423,7 @@ async def test_response_that_does_not_start_is_closed(is_cancelled: bool) -> Non
         application = wrap_asgi_application(get_asgi_application(), server)
         exchange = asyncio.ensure_future(application(scope, receive, send))
         if is_cancelled:
-            await asyncio.wait_for(entered.wait(), 10)
+            await entered.wait()
             exchange.cancel()
 
         failure = (await asyncio.gather(exchange, return_exceptions=True))[0]

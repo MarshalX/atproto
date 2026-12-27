@@ -44,6 +44,15 @@ def client(request: pytest.FixtureRequest) -> t.Iterator[t.Any]:
         yield client
 
 
+def _expire(client: t.Any, pattern: str, seconds: float) -> None:
+    """Check when the only key of a pattern expires, and make it expire now."""
+    (key,) = client.scan_iter(pattern)
+    assert 0 < client.pttl(key) <= seconds * 1000
+    client.pexpire(key, 1)
+    while client.exists(key):
+        time.sleep(0.001)
+
+
 def _build_session(token: str) -> OAuthSessionData:
     token_set = TokenSet('https://auth.test', _DID, 'https://pds.test', 'atproto', token)
     return OAuthSessionData(_JWK, AuthMethod('none'), token_set)
@@ -71,7 +80,7 @@ def _get_token(storage: RedisStorage) -> int:
 
 
 def test_sessions_and_states(client: t.Any, prefix: str) -> None:
-    storage = RedisStorage(client, prefix=prefix, state_ttl=0.5)
+    storage = RedisStorage(client, prefix=prefix, state_ttl=60)
     old, new = _build_session('1'), _build_session('2')
     storage.sessions.set(_DID, old)
     storage.states.set('key', _build_state())
@@ -83,18 +92,23 @@ def test_sessions_and_states(client: t.Any, prefix: str) -> None:
     assert storage.sessions.compare_and_set(_DID, new, None) is True
     assert storage.sessions.get(_DID) is None
 
-    time.sleep(0.6)
+    _expire(client, f'{prefix}*', 60)
     assert storage.states.get('key') is None
 
 
-def test_asynchronous_storages(prefix: str) -> None:
+def test_asynchronous_storages(client: t.Any, prefix: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr('atproto_oauth._lease._RENEWALS_PER_LEASE', 1000)
+
     async def use() -> None:
-        storage = AsyncRedisStorage(_URL, prefix=prefix, lease=0.3)
+        storage = AsyncRedisStorage(_URL, prefix=prefix, lease=60)
         async with storage.lock(_DID):
+            (key,) = client.scan_iter(f'{prefix}*')
+            client.pexpire(key, 30_000)
+            while client.pttl(key) <= 30_000:  # noqa: ASYNC110
+                await asyncio.sleep(0.01)
+
             await storage.sessions.set(_DID, _build_session('1'))
-            # longer than the lease, so it has to be renewed
-            await asyncio.sleep(0.5)
-            other = AsyncRedisStorage(_URL, prefix=prefix, lock_timeout=0.1)
+            other = AsyncRedisStorage(_URL, prefix=prefix, lock_timeout=0)
             with pytest.raises(OAuthError, match='Timed out'):
                 async with other.lock(_DID):
                     pass
@@ -161,7 +175,7 @@ def test_lock_of_a_crashed_process_expires(prefix: str) -> None:
     process.join(60)
     assert process.exitcode == 0
 
-    with RedisStorage(_URL, prefix=prefix, lock_timeout=10).lock(_DID):
+    with RedisStorage(_URL, prefix=prefix).lock(_DID):
         pass
 
 
@@ -181,10 +195,10 @@ def test_rate_limit_counts_every_process(client: t.Any, prefix: str) -> None:
 
 def test_rate_limit_window_starts_again(client: t.Any, prefix: str) -> None:
     store = RedisRateLimitStore(client, prefix=prefix)
-    assert store.consume('a', 3, [1])[0].used == 3
-    time.sleep(1.1)
+    assert store.consume('a', 3, [60])[0].used == 3
+    _expire(client, f'{prefix}*', 60)
 
-    assert store.consume('a', 1, [1])[0].used == 1
+    assert store.consume('a', 1, [60])[0].used == 1
 
 
 def _save_repositories(prefix: str) -> None:

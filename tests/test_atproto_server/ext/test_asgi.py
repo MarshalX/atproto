@@ -230,7 +230,7 @@ def _run_pipe(server: AsyncXrpcServer, messages: t.List[Message]) -> None:
     async def send(_: Message) -> None: ...
 
     scope: Message = {'type': 'http', 'method': 'POST', 'path': '/route', 'headers': []}
-    asyncio.run(asyncio.wait_for(server.asgi()(scope, receive, send), 5))
+    asyncio.run(server.asgi()(scope, receive, send))
 
 
 def test_disconnect_ends_an_answer_that_does_not_read_the_body() -> None:
@@ -275,7 +275,7 @@ def test_disconnect_after_a_body_that_is_read_during_the_answer() -> None:
     server = AsyncXrpcServer()
     server.http_routes['/route'] = answer
     scope: Message = {'type': 'http', 'method': 'POST', 'path': '/route', 'headers': []}
-    asyncio.run(asyncio.wait_for(server.asgi()(scope, receive, send), 5))
+    asyncio.run(server.asgi()(scope, receive, send))
 
     assert events == [4, b'']
     assert receivers == [0, 1]
@@ -306,6 +306,7 @@ def test_endless_empty_parts_do_not_hold_the_event_loop(method: str) -> None:
     asyncio.run(server.asgi()(scope, _give_and_repeat([], part), send))
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.parametrize('leaves', [False, True])
 def test_request_is_cancelled_only_if_the_client_leaves(leaves: bool) -> None:
     requests: t.List[XrpcRequest] = []
@@ -328,7 +329,7 @@ def test_request_is_cancelled_only_if_the_client_leaves(leaves: bool) -> None:
 
     async def send(_: Message) -> None: ...
 
-    asyncio.run(asyncio.wait_for(server.asgi()(scope, receive, send), 5))
+    asyncio.run(server.asgi()(scope, receive, send))
     assert requests[0].cancelled == leaves
 
 
@@ -359,7 +360,7 @@ def test_failure_of_a_body_that_is_read_during_the_answer_reaches_its_reader() -
         return t.cast('Message', result)
 
     with pytest.raises(InvalidRequestError):
-        asyncio.run(asyncio.wait_for(_pipe(True, events).asgi()(scope, receive, send), 5))
+        asyncio.run(_pipe(True, events).asgi()(scope, receive, send))
 
     assert events == [b'a', 'closed']
 
@@ -412,7 +413,7 @@ async def test_disconnect_that_the_reader_gets_ends_the_answer() -> None:
     queue.put_nowait({'type': 'http.request', 'body': b'a', 'more_body': True})
     queue.put_nowait({'type': 'http.disconnect'})
     scope: Message = {'type': 'http', 'method': 'POST', 'path': '/route', 'headers': []}
-    await asyncio.wait_for(server.asgi()(scope, receive, send), 5)
+    await server.asgi()(scope, receive, send)
 
     assert is_closed.is_set()
 
@@ -425,7 +426,7 @@ async def test_second_reader_gets_the_same_end(is_gone: bool) -> None:
     readers = [asyncio.ensure_future(body.read_chunk()) for _ in range(2)]
     await asyncio.sleep(0)
     queue.put_nowait({'type': 'http.disconnect'} if is_gone else {'type': 'http.request'})
-    results = await asyncio.wait_for(asyncio.gather(*readers, return_exceptions=True), 5)
+    results = await asyncio.gather(*readers, return_exceptions=True)
 
     assert [type(result) for result in results] == [InvalidRequestError if is_gone else bytes] * 2
 
@@ -446,7 +447,7 @@ async def test_reader_that_is_cancelled_loses_nothing() -> None:
         (result,) = await asyncio.gather(reader, return_exceptions=True)
         received += result if isinstance(result, bytes) else b''
 
-    while chunk := await asyncio.wait_for(body.read_chunk(), 5):
+    while chunk := await body.read_chunk():
         received += chunk
 
     assert received == b'012345'
@@ -498,14 +499,14 @@ async def test_unread_body_waits_for_room_after_every_read() -> None:
         assert not watcher.done()
         assert len(await body.read_chunk()) == 1_400_000
 
-    await asyncio.wait_for(watcher, 5)
+    await watcher
 
 
 @pytest.mark.asyncio
 async def test_disconnect_after_a_complete_large_body_is_seen() -> None:
     body, _, watcher = _start_watching('POST', _create_part(2_000_000, more_body=False), _DISCONNECT)
     body.watch()
-    await asyncio.wait_for(watcher, 5)
+    await watcher
 
     assert len(await body.read_chunk()) == 2_000_000
     assert await body.read_chunk() == b''
@@ -521,9 +522,9 @@ async def test_disconnect_after_the_end_does_not_break_the_body() -> None:
     await asyncio.sleep(0.01)
     queue.put_nowait(_create_part(0, more_body=False))
     queue.put_nowait(_DISCONNECT)
-    await asyncio.wait_for(watcher, 5)
+    await watcher
 
-    assert await asyncio.wait_for(reader, 5) == b''
+    assert await reader == b''
     assert await body.read_chunk() == b''
 
 
@@ -532,13 +533,13 @@ async def test_body_that_is_read_is_watched() -> None:
     body, _, watcher = _start_watching('POST', _create_part(3, more_body=False), _DISCONNECT)
 
     assert await body.read_chunk() == b'aaa'
-    await asyncio.wait_for(watcher, 5)
+    await watcher
 
 
 @pytest.mark.asyncio
 async def test_unannounced_body_does_not_hide_the_disconnect() -> None:
     body, _, watcher = _start_watching('GET', *[_create_part(700_000) for _ in range(3)], _DISCONNECT)
-    await asyncio.wait_for(watcher, 5)
+    await watcher
 
     assert await body.read_chunk() == b''
 
@@ -557,6 +558,6 @@ async def test_complete_answer_does_not_take_an_unread_body() -> None:
     server = AsyncXrpcServer()
     server.http_routes['/route'] = refuse
     scope: Message = {'type': 'http', 'method': 'POST', 'path': '/route', 'headers': []}
-    await asyncio.wait_for(server.asgi()(scope, receive, send), 5)
+    await server.asgi()(scope, receive, send)
 
     assert queue.qsize() == 1

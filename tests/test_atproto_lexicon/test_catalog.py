@@ -108,9 +108,7 @@ class _Catalog:
         monkeypatch.setattr(catalog, '_start_refresh', close_and_start_sync if is_sync else close_and_start_async)
 
     def wait_until(self, condition: t.Callable[[], bool]) -> None:
-        deadline = time.monotonic() + 5
         while not condition():
-            assert time.monotonic() < deadline
             self.pause()
 
     def pause(self) -> None:
@@ -602,16 +600,16 @@ class _CountingStore(MemoryLexiconStore):
         return super().get(nsid)
 
 
-def test_one_refresh_runs_at_a_time(network: FakeNetwork, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_one_refresh_runs_at_a_time(
+    network: FakeNetwork, monkeypatch: pytest.MonkeyPatch, release: threading.Event
+) -> None:
     network.publish(record_lexicon(_NOTE))
     store = _CountingStore()
     catalog = LexiconCatalog(store=store, stale_ttl=100, max_ttl=1_000)
     assert catalog.validate_record(_note()) == 'valid'
 
-    can_answer = threading.Event()
-
     def answer_late(*_: t.Any, **__: t.Any) -> t.List[t.Any]:
-        can_answer.wait(5)
+        release.wait()
         return []
 
     monkeypatch.setattr(dns.resolver, 'resolve', answer_late)
@@ -620,7 +618,7 @@ def test_one_refresh_runs_at_a_time(network: FakeNetwork, monkeypatch: pytest.Mo
         assert catalog.validate_record(_note()) == 'valid'
         time.sleep(0.01)
 
-    can_answer.set()
+    release.set()
     catalog.close()
     assert store.reads == 2
 

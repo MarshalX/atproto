@@ -82,7 +82,6 @@ _CREDENTIAL_SIGNATURE_SIZE = 64
 _DELEGATION_TOKEN_LIFETIME = 60
 _ACCESS_TOKEN_LIFETIME = 7200
 _PASSWORD = 'password'
-_GATE_TIMEOUT = 10
 
 _WRITE_TYPE_PREFIX = 'com.atproto.space.applyWrites#'
 _WRITE_ACTIONS = {f'{_WRITE_TYPE_PREFIX}{action}': action for action in ('create', 'update', 'delete')}
@@ -565,7 +564,7 @@ class FakeSpaceNetwork:
 
         gate = self.gates.get(nsid)
         if isinstance(gate, threading.Event):
-            gate.wait(_GATE_TIMEOUT)
+            gate.wait()
 
         return self._respond(request)
 
@@ -577,7 +576,7 @@ class FakeSpaceNetwork:
 
         gate = self.gates.get(nsid)
         if isinstance(gate, asyncio.Event):
-            await asyncio.wait_for(gate.wait(), _GATE_TIMEOUT)
+            await gate.wait()
 
         return self._respond(request)
 

@@ -124,6 +124,7 @@ def test_repeated_length_must_be_the_same() -> None:
             open_body(*lengths)
 
 
+@pytest.mark.usefixtures('clock')
 def test_slow_reads_of_a_body_time_out() -> None:
     request = make_request('com.example.upload')
 
