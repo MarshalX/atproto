@@ -106,7 +106,7 @@ def client(harness: Harness, server: AnyServer, events: t.List[str]) -> t.Iterat
         return 'forbidden' not in events
 
     guarded = _create_auth(harness).require(is_allowed)
-    with harness.serve_with_route(server, guarded, events) as url, httpx.Client(base_url=url, timeout=10) as client:
+    with harness.serve_with_route(server, guarded, events) as url, httpx.Client(base_url=url, timeout=None) as client:
         yield client
 
 

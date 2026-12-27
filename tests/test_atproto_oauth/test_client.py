@@ -27,6 +27,7 @@ from atproto_oauth.exceptions import (
 from atproto_oauth.stores import SQLiteStorage
 from cryptography.fernet import Fernet
 
+from tests.clock import Clock
 from tests.test_atproto_oauth.fake_server import (
     BOB_DID,
     DID,
@@ -278,7 +279,7 @@ def test_callback_rejects_bad_parameters(server: FakeServer, change: t.Dict[str,
     assert server.count('/oauth/token') == 0
 
 
-def test_callback_rejects_expired_state_whatever_the_store(server: FakeServer) -> None:
+def test_callback_rejects_expired_state_whatever_the_store(server: FakeServer, clock: Clock) -> None:
     states: t.Dict[str, OAuthStateData] = {}
 
     class DictStore:
@@ -291,9 +292,9 @@ def test_callback_rejects_expired_state_whatever_the_store(server: FakeServer) -
         def delete(self, key: str) -> None:
             states.pop(key, None)
 
-    client = make_client(server, state_store=DictStore(), state_ttl=0.05)
+    client = make_client(server, state_store=DictStore(), state_ttl=60)
     params = server.approve(client.authorize(HANDLE))
-    time.sleep(0.1)
+    clock.advance(61)
 
     with pytest.raises(OAuthCallbackError, match='expired'):
         client.callback(params)

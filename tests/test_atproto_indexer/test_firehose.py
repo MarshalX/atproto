@@ -18,7 +18,7 @@ from tests.test_atproto_repo.repo_builder import COLLECTION, DID, PRIVATE_KEY, c
 from tests.test_atproto_repo.tracker_harness import World, _AsyncDidResolver, _DidResolver, did_document
 
 from .conftest import MakeRunner, MakeServer
-from .harness import WAIT, Runner, WebSocketServer, wait_until
+from .harness import Runner, WebSocketServer, wait_until
 
 Post = models.AppBskyFeedPost
 OTHER_DID = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa'
@@ -303,13 +303,14 @@ def test_a_poison_record_comes_again_after_a_restart(scenario: Scenario, make_se
     assert scenario.rkeys == ['a', 'b', 'b']
 
 
-def test_a_stop_does_not_wait_for_a_download(scenario: Scenario, make_server: MakeServer) -> None:
+def test_a_stop_does_not_wait_for_a_download(
+    scenario: Scenario, make_server: MakeServer, release: threading.Event
+) -> None:
     downloading = threading.Event()
-    release = threading.Event()
 
     def respond() -> httpx.Response:
         downloading.set()
-        release.wait(20)
+        release.wait()
         return httpx.Response(503)
 
     scenario.relay.world.respond = respond
@@ -317,7 +318,7 @@ def test_a_stop_does_not_wait_for_a_download(scenario: Scenario, make_server: Ma
     server = make_server([first, third])
     runner = scenario.make_runner(server)
     runner.start()
-    assert downloading.wait(20)
+    assert downloading.wait()
     try:
         runner.request_stop()
         wait_until(lambda: get_cursor(scenario.state, server) == 3)
@@ -329,14 +330,13 @@ def test_a_stop_does_not_wait_for_a_download(scenario: Scenario, make_server: Ma
 
 
 def test_keys_do_not_wait_for_downloads(
-    scenario: Scenario, make_server: MakeServer, monkeypatch: pytest.MonkeyPatch
+    scenario: Scenario, make_server: MakeServer, monkeypatch: pytest.MonkeyPatch, release: threading.Event
 ) -> None:
     monkeypatch.setattr(_flows, '_FIRST_RETRY_DELAY', 0.01)
     world = scenario.relay.world
-    release = threading.Event()
 
     def respond() -> httpx.Response:
-        release.wait(WAIT)
+        release.wait()
         return httpx.Response(503)
 
     world.respond = respond
@@ -369,19 +369,21 @@ def test_keys_do_not_wait_for_downloads(
         runner.stop()
 
 
-def test_what_is_downloaded_after_a_stop_is_dropped(scenario: Scenario, make_server: MakeServer) -> None:
-    downloading, release = threading.Event(), threading.Event()
+def test_what_is_downloaded_after_a_stop_is_dropped(
+    scenario: Scenario, make_server: MakeServer, release: threading.Event
+) -> None:
+    downloading = threading.Event()
     first, _, third = (scenario.relay.create(rkey) for rkey in 'abc')
 
     def respond() -> httpx.Response:
         downloading.set()
-        release.wait(WAIT)
+        release.wait()
         return httpx.Response(200, content=scenario.relay.writer.export())
 
     scenario.relay.world.respond = respond
     runner = scenario.make_runner(make_server([first, third]))
     runner.start()
-    assert downloading.wait(WAIT)
+    assert downloading.wait()
     downloads = [thread for thread in threading.enumerate() if thread.name.startswith('indexer-download')]
     runner.request_stop()
     if not runner.is_async:
@@ -390,15 +392,17 @@ def test_what_is_downloaded_after_a_stop_is_dropped(scenario: Scenario, make_ser
     release.set()
     runner.join()
     for thread in downloads:
-        thread.join(WAIT)
+        thread.join()
         assert not thread.is_alive()
 
     assert scenario.rkeys == ['a']
     assert not scenario.state.get(DID).synchronized
 
 
-def test_a_stop_waits_for_the_handler_of_a_fetched_record(scenario: Scenario, make_server: MakeServer) -> None:
-    started, release = threading.Event(), threading.Event()
+def test_a_stop_waits_for_the_handler_of_a_fetched_record(
+    scenario: Scenario, make_server: MakeServer, release: threading.Event
+) -> None:
+    started = threading.Event()
     first = scenario.relay.create('a')
     scenario.relay.writer.apply([DeleteRecord(COLLECTION, 'a')])
     scenario.relay.create('b')
@@ -408,13 +412,13 @@ def test_a_stop_waits_for_the_handler_of_a_fetched_record(scenario: Scenario, ma
     def handle(event: t.Any) -> None:
         if not event.live:
             started.set()
-            assert release.wait(WAIT)
+            assert release.wait()
 
         scenario.handle(event)
 
     runner = scenario.make_runner(make_server([first, third]), handle)
     runner.start()
-    assert started.wait(WAIT)
+    assert started.wait()
     runner.request_stop()
     wait_until(runner.indexer._run._stopping.is_set)
     runner._thread.join(0.3)

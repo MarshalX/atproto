@@ -432,7 +432,7 @@ def test_loop_that_closes_during_a_refresh_does_not_lock_the_account(server: Fak
         return slow
 
     async def restore(slow: _SlowTokens) -> None:
-        await asyncio.wait_for(slow.client.restore(DID, refresh=False), 5)
+        await slow.client.restore(DID, refresh=False)
         await slow.client.close()
 
     loop = asyncio.new_event_loop()
@@ -450,7 +450,7 @@ async def test_fresh_session_is_restored_without_the_lock(server: FakeServer) ->
     await login(client, server)
 
     async with client._session_lock(DID):
-        assert (await asyncio.wait_for(client.restore(DID), 5)).did == DID
+        assert (await client.restore(DID)).did == DID
 
 
 @pytest.mark.asyncio

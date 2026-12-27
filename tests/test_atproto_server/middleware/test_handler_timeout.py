@@ -11,6 +11,8 @@ from tests.test_atproto_server import lexicons
 from tests.test_atproto_server.helpers import make_request, read_json
 from tests.test_atproto_server.middleware.helpers import create_server, read_all, send
 
+pytestmark = pytest.mark.usefixtures('clock')
+
 WAIT: t.Final = 'com.example.wait'
 FAST: t.Final = Limits(handler_timeout=0.05)
 GENEROUS: t.Final = Limits(handler_timeout=2)

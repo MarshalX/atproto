@@ -31,7 +31,7 @@ def world() -> World:
 
 def _run(driver: AsyncDriver, coroutine: t.Coroutine[t.Any, t.Any, t.Any]) -> None:
     try:
-        driver._loop.run_until_complete(asyncio.wait_for(coroutine, 20))
+        driver._loop.run_until_complete(coroutine)
     finally:
         driver.close()
 
@@ -96,7 +96,7 @@ def test_events_do_not_wait_for_a_download(world: World) -> None:
         await started.wait()
 
         event = commit_event(writer.apply([CreateRecord(COLLECTION, 'b', post('b'))]))
-        assert await asyncio.wait_for(driver._track(event, False), 5) == []
+        assert await driver._track(event, False) == []
         assert await driver._synchronize(DID, False) == []
         assert await driver.tracker.get_due() == []
 

@@ -206,7 +206,7 @@ def _keep_body(request: t.Any) -> None:
 def test_body_that_a_hook_has_read(read: t.Callable[[t.Any], None], is_chunked: bool, expected: int) -> None:
     with serve_wsgi(_create_app_with_hook(read)) as url:
         content = iter([b'abc']) if is_chunked else b'abc'
-        response = httpx.post(f'{url}/xrpc/com.example.upload', content=content, timeout=5)
+        response = httpx.post(f'{url}/xrpc/com.example.upload', content=content, timeout=None)
 
     assert response.status_code == expected
     assert expected == 500 or response.json()['size'] == 3

@@ -41,6 +41,7 @@ def _get_statuses(server: AnyServer, count: int, nsid: str = PING, **options: t.
     return [send(server, nsid, **options).status for _ in range(count)]
 
 
+@pytest.mark.usefixtures('clock')
 def test_headers_and_refusal(is_async: bool) -> None:
     server = _create(is_async, RateLimit(Window(2, 300), key='address'))
 
@@ -49,7 +50,7 @@ def test_headers_and_refusal(is_async: bool) -> None:
     assert first.headers['ratelimit-limit'] == '2'
     assert first.headers['ratelimit-remaining'] == '1'
     assert first.headers['ratelimit-policy'] == '2;w=300'
-    assert int(first.headers['ratelimit-reset']) == pytest.approx(time.time() + 300, abs=3)
+    assert int(first.headers['ratelimit-reset']) == time.time() + 300
     assert 'retry-after' not in first.headers
 
     assert refused.status == 429

@@ -18,7 +18,7 @@ def _chunks(size: int, count: int) -> t.Iterator[bytes]:
 
 @contextlib.contextmanager
 def _connect(app: RunningApp) -> t.Generator[socket.socket, None, None]:
-    with socket.create_connection(app.address, timeout=10) as connection:
+    with socket.create_connection(app.address) as connection:
         yield connection
 
 
@@ -117,7 +117,7 @@ def test_disconnect_is_not_the_end_of_a_body(app: RunningApp) -> None:
         connection.sendall(_request(app, 'POST com.example.uploadStream', 'Content-Length: 10') + b'def')
         app.probe.wait_for('part d')
 
-    assert app.probe.events.get(timeout=10) == 'broken'
+    assert app.probe.events.get() == 'broken'
     assert app.probe.errors == []
 
 

@@ -103,7 +103,7 @@ def client(
     with (
         _adding_login(request.param, harness, login) as server,
         harness.serve_with_route(server, _create_auth(login), []) as url,
-        httpx.Client(base_url=url, timeout=10) as client,
+        httpx.Client(base_url=url, timeout=None) as client,
     ):
         yield client
 
@@ -169,7 +169,7 @@ def test_login_under_a_prefix(harness: Harness, authorization_server: FakeServer
     with (
         _adding_login(way, harness, login, _MOUNT) as server,
         harness.serve(server, _MOUNT) as url,
-        httpx.Client(base_url=url, timeout=10) as client,
+        httpx.Client(base_url=url, timeout=None) as client,
     ):
         started = client.post(f'{_MOUNT}/oauth/login', data={'identifier': HANDLE, 'next': f'{_MOUNT}/home'})
         params = authorization_server.approve(started.headers['location'])

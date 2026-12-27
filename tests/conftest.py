@@ -7,6 +7,7 @@ Any request to an unregistered URL or hostname fails loudly so that a test never
 """
 
 import functools
+import threading
 import typing as t
 
 import dns.asyncresolver
@@ -19,6 +20,8 @@ import typing_extensions as te
 from atproto_client import _guarded_http
 from atproto_core import _safe_http
 from dns.rdtypes.ANY.TXT import TXT
+
+from tests.clock import Clock
 
 _DID_PLC = 'did:plc:kvwvcn5iqfooopmyzvb4qzba'
 _DID_PLC_UNKNOWN = 'did:plc:kvwvcn5iqfooopmyzvb41234'
@@ -114,6 +117,22 @@ def _dns_resolve(qname: t.Any, rdtype: t.Any, *args: t.Any, **kwargs: t.Any) -> 
 
 async def _dns_resolve_async(qname: t.Any, rdtype: t.Any, *args: t.Any, **kwargs: t.Any) -> t.List[TXT]:
     return _dns_resolve(qname, rdtype, *args, **kwargs)
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    """Stop the time. It passes when the test advances it or sleeps."""
+    clock = Clock()
+    clock.install(monkeypatch)
+    return clock
+
+
+@pytest.fixture
+def release() -> t.Iterator[threading.Event]:
+    """Event for the threads of a test to wait for. It is set after the test, so that a failure leaves none behind."""
+    event = threading.Event()
+    yield event
+    event.set()
 
 
 @pytest.fixture(autouse=True)

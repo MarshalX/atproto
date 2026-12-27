@@ -46,7 +46,6 @@ Application = t.Callable[..., t.Any]
 #: What the guard of ``GET /me`` gets as ``lxm``.
 ROUTE_LXM: t.Final = 'com.example.me'
 
-_START_TIMEOUT: t.Final = 10.0
 
 # the last uvicorn for Python 3.9 has no backpressure in the newer implementation
 _UVICORN_WEBSOCKETS: t.Final = 'websockets-sansio' if sys.version_info >= (3, 10) else 'websockets'
@@ -246,13 +245,10 @@ def _running(target: t.Callable[..., t.Any], **kwargs: t.Any) -> t.Generator[thr
     try:
         yield thread
     finally:
-        thread.join(_START_TIMEOUT)
+        thread.join()
 
 
 def wait_until(is_ready: t.Callable[[], bool]) -> None:
     """Wait for something that happens in another thread."""
-    deadline = time.monotonic() + _START_TIMEOUT
     while not is_ready():
-        if time.monotonic() > deadline:
-            raise TimeoutError('Nothing happened in time')
         time.sleep(0.005)

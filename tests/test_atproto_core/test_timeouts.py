@@ -4,6 +4,8 @@ import typing as t
 import pytest
 from atproto_core import _timeouts
 
+pytestmark = pytest.mark.usefixtures('clock')
+
 WaitFor = t.Callable[[t.Awaitable[str], float], t.Awaitable[str]]
 
 

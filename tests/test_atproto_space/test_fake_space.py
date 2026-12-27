@@ -23,6 +23,7 @@ from atproto_space.models import RepoRecord
 from atproto_space.repo_archive import read_repo_archive, verify_repo_archive_records
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from tests.clock import Clock
 from tests.test_atproto_space.fake_space import (
     ALICE_DID,
     ALICE_PDS,
@@ -643,6 +644,7 @@ def test_corrupt_mac() -> None:
         verify_commit_mac(commit, encapsulation, response.headers)
 
 
+@pytest.mark.usefixtures('clock')
 def test_authorize_space_sync_issues_a_credential_bound_to_the_key() -> None:
     network = build_network()
     key = _generate_key()
@@ -656,7 +658,7 @@ def test_authorize_space_sync_issues_a_credential_bound_to_the_key() -> None:
     credential = SpaceCredential.parse(response.json()['credential'], key, response.json()['spaceRev'])
 
     assert response.status_code == 200
-    assert credential.renew_at == pytest.approx(time.time() + 540, abs=5)
+    assert credential.renew_at == time.time() + 540
     assert credential.space_rev == network.spaces[SPACE].writers[ALICE_DID].space_rev
     assert network.credentials == [credential.token]
     assert 'authorization' not in network.requests_to(_AUTHORIZE)[0].headers
@@ -1460,37 +1462,33 @@ def test_forced_responses_are_served_in_turn() -> None:
     assert network.log[0] == (ALICE_PDS, _LIST_RECORDS, 401)
 
 
-def test_delayed_response() -> None:
+def test_delayed_response(clock: Clock) -> None:
     network = build_network()
-    network.delays[_LIST_RECORDS] = 0.1
-    started_at = time.monotonic()
+    network.delays[_LIST_RECORDS] = 5
+    started_at = clock.monotonic()
 
     response = _get(
         network, ALICE_PDS, _LIST_RECORDS, {'space': SPACE, 'repo': ALICE_DID}, _bearer(network.accounts[ALICE_DID])
     )
 
     assert response.status_code == 200
-    # the clock of some platforms is coarse
-    assert time.monotonic() - started_at >= 0.05
+    assert clock.monotonic() - started_at == 5
 
 
-def test_held_response_does_not_block_the_requests_of_other_threads() -> None:
+def test_held_response_does_not_block_the_requests_of_other_threads(release: threading.Event) -> None:
     network = build_network()
-    gate = threading.Event()
-    network.gates[_LIST_RECORDS] = gate
+    network.gates[_LIST_RECORDS] = release
     alice = network.accounts[ALICE_DID]
     _put_note(network, ALICE_DID, 'a')
     params = {'space': SPACE, 'repo': ALICE_DID}
 
     held = threading.Thread(target=_get, args=(network, ALICE_PDS, _LIST_RECORDS, params, _bearer(alice)))
     held.start()
-    deadline = time.monotonic() + 10
-    while not network.requests and time.monotonic() < deadline:
+    while not network.requests:
         time.sleep(0.001)
 
-    assert network.requests
     _get(network, ALICE_PDS, _GET_LATEST_COMMIT, params, _bearer(alice))
-    gate.set()
+    release.set()
     held.join()
 
     assert network.log == [(ALICE_PDS, _GET_LATEST_COMMIT, 200), (ALICE_PDS, _LIST_RECORDS, 200)]

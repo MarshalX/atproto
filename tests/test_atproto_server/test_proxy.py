@@ -879,7 +879,7 @@ class _Handler(BaseHTTPRequestHandler):
         if 'meet' in self.path:
             self.server.everyone.wait(_LONG)
         if 'slow' in self.path:
-            self.server.may_answer.wait(10)
+            self.server.may_answer.wait()
 
         self._send(self.path.encode(), self.server.may_answer if 'stall' in self.path else None)
 
@@ -891,7 +891,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header('content-length', str(len(body)))
         self.end_headers()
         if may_send_body is not None:
-            may_send_body.wait(10)
+            may_send_body.wait()
         self.wfile.write(body)
 
     @te.override

@@ -55,7 +55,7 @@ def post_raw(url: str, path: str, body: bytes, headers: t.Dict[str, str]) -> byt
     """Send a body as it is, close the sending side and get the status."""
     lines = [f'POST {path} HTTP/1.1', 'Host: localhost', *(f'{name}: {value}' for name, value in headers.items())]
     address = httpx.URL(url)
-    with socket.create_connection((address.host, address.port or 80), timeout=5) as connection:
+    with socket.create_connection((address.host, address.port or 80)) as connection:
         connection.sendall('\r\n'.join([*lines, '', '']).encode() + body)
         connection.shutdown(socket.SHUT_WR)
         return connection.makefile('rb').readline().split()[1]

@@ -89,6 +89,7 @@ docs = [
 test = [
     "pytest>=8.4.2,<9",
     "pytest-asyncio>=1.2.0",
+    "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
     # the jetstream tests build their fixtures with it
     "zstandard (>=0.24.0,<0.26.0)",
@@ -200,8 +201,12 @@ implicit-bool = "ignore"
 unused-call-result = "ignore"
 
 [tool.pytest.ini_options]
-# prints where every thread is when a test hangs
-faulthandler_timeout = 120
+# prints where every thread is when a test hangs; earlier than the timeout, which prints nothing under xdist
+faulthandler_timeout = 110
+# the only limit for tests that hang, so they wait for threads and sockets without their own
+timeout = 120
+# ends the process, because the cleanup of a test that hangs may hang as well; xdist starts another worker
+timeout_method = "thread"
 
 [tool.ruff]
 line-length = 120
@@ -262,7 +267,7 @@ ignore = [
     "D105", "D104", "D100", "D107", "D103", "D415", # missing docstring
     "D101", "D102", # missing docstring in public class and method
 ]
-"tests/*.py" = ["D"]
+"tests/*.py" = ["D", "S113"] # pytest-timeout limits the tests
 "tests/test_atproto_oauth/*.py" = ["D", "S105", "S106"]
 "tests/test_atproto_space/*.py" = ["D", "S105", "S106"]
 "docs/*.py" = ["T201", "INP001", "ERA001", "E501", "D"]
