@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from atproto_crypto import did as did_module
 from atproto_crypto.consts import P256_JWT_ALG, SECP256K1_JWT_ALG
@@ -17,6 +19,8 @@ from atproto_crypto.exceptions import (
     UnsupportedKeyTypeError,
 )
 from cryptography.hazmat.primitives.asymmetric import ec
+
+from tests.interop_test_files import CRYPTO_TEST_FILES_DIR
 
 _each_multikey = pytest.mark.parametrize(
     ('multikey', 'jwt_alg'),
@@ -152,3 +156,12 @@ def test_private_key_to_did_key(curve: ec.EllipticCurve, jwt_alg: str, public_ke
 def test_private_key_to_did_key_unsupported_key_type() -> None:
     with pytest.raises(UnsupportedKeyTypeError):
         private_key_to_did_key(ec.generate_private_key(ec.SECP384R1()))
+
+
+@pytest.mark.parametrize(('name', 'jwt_alg'), [('K256', SECP256K1_JWT_ALG), ('P256', P256_JWT_ALG)])
+def test_interop_did_keys(name: str, jwt_alg: str) -> None:
+    for case in json.loads(CRYPTO_TEST_FILES_DIR.joinpath(f'w3c_didkey_{name}.json').read_text(encoding='UTF-8')):
+        multikey = parse_did_key(case['publicDidKey'])
+
+        assert multikey.jwt_alg == jwt_alg
+        assert format_did_key(jwt_alg, multikey.key_bytes) == case['publicDidKey']

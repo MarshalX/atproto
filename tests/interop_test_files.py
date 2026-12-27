@@ -1,11 +1,14 @@
 import os
 from pathlib import Path
 
-# Test data sourced directly from bluesky-social/atproto repo:
-# https://github.com/bluesky-social/atproto/tree/main/interop-test-files/syntax
+# Test data sourced from bluesky-social/atproto-interop-tests repo, the canonical one:
+# https://github.com/bluesky-social/atproto-interop-tests/tree/056e5741bb330757205d6b16db5266fffcae937b
 # The spaceref_syntax_*.txt files are sourced from bluesky-social/indigo repo:
 # https://github.com/bluesky-social/indigo/tree/c6fa5eee6ba5edfd8f07f6e99ae9b27f39071a65/atproto/syntax/testdata
 INTEROP_TEST_FILES_DIR = Path(os.path.join(Path(__file__).parent, 'interop-test-files', 'syntax'))
+
+DATA_MODEL_TEST_FILES_DIR = INTEROP_TEST_FILES_DIR.parent / 'data-model'
+CRYPTO_TEST_FILES_DIR = INTEROP_TEST_FILES_DIR.parent / 'crypto'
 
 # MST test data sourced from bluesky-social/atproto-interop-tests repo:
 # https://github.com/bluesky-social/atproto-interop-tests/tree/6aefa11249f9d722cac5b5afd421ea62f350eabe/mst

@@ -10,6 +10,9 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from tests.interop_test_files import get_test_cases
 
+if t.TYPE_CHECKING:
+    import re
+
 
 @lru_cache
 def read_test_data() -> t.Dict[str, t.Dict[str, t.List[str]]]:
@@ -24,6 +27,9 @@ def read_test_data() -> t.Dict[str, t.Dict[str, t.List[str]]]:
             'tid': get_test_cases('tid_syntax_valid.txt'),
             'record_key': get_test_cases('recordkey_syntax_valid.txt'),
             'space_ref': get_test_cases('spaceref_syntax_valid.txt'),
+            'cid': get_test_cases('cid_syntax_valid.txt'),
+            'language': get_test_cases('language_syntax_valid.txt'),
+            'uri': get_test_cases('uri_syntax_valid.txt'),
         },
         'invalid': {
             'handle': get_test_cases('handle_syntax_invalid.txt'),
@@ -34,8 +40,16 @@ def read_test_data() -> t.Dict[str, t.Dict[str, t.List[str]]]:
             'tid': get_test_cases('tid_syntax_invalid.txt'),
             'record_key': get_test_cases('recordkey_syntax_invalid.txt'),
             'space_ref': get_test_cases('spaceref_syntax_invalid.txt'),
+            'cid': get_test_cases('cid_syntax_invalid.txt'),
+            'language': get_test_cases('language_syntax_invalid.txt'),
+            'uri': get_test_cases('uri_syntax_invalid.txt'),
         },
     }
+
+
+def _get_short_values(kind: str, field_name: str) -> t.List[str]:
+    # the patterns do not limit the total length of a value
+    return [value for value in read_test_data()[kind][field_name] if len(value) <= 253]
 
 
 def _get_type_adapter(field_name: str) -> TypeAdapter[str]:
@@ -48,6 +62,9 @@ def _get_type_adapter(field_name: str) -> TypeAdapter[str]:
         'tid': TypeAdapter(string_formats.Tid),
         'record_key': TypeAdapter(string_formats.RecordKey),
         'space_ref': TypeAdapter(string_formats.SpaceRef),
+        'cid': TypeAdapter(string_formats.Cid),
+        'language': TypeAdapter(string_formats.Language),
+        'uri': TypeAdapter(string_formats.Uri),
     }
     return field_name_to_adapter[field_name]
 
@@ -61,12 +78,12 @@ def valid_data() -> t.Dict[str, str]:
         'did': test_data['valid']['did'][0],
         'nsid': test_data['valid']['nsid'][0],
         'at_uri': test_data['valid']['at_uri'][0],
-        'cid': 'bafyreidfayvfuwqa2beehqn7axeeeaej5aqvaowxgwcdt2rw',  # No interop test file for CID
+        'cid': test_data['valid']['cid'][0],
         'datetime': test_data['valid']['datetime'][0],
         'tid': test_data['valid']['tid'][0],
         'record_key': test_data['valid']['record_key'][0],
-        'uri': 'https://example.com',  # No interop test file for URI
-        'language': 'en-US',  # No interop test file for language
+        'uri': test_data['valid']['uri'][0],
+        'language': test_data['valid']['language'][0],
     }
 
 
@@ -79,12 +96,12 @@ def invalid_data() -> t.Dict[str, str]:
         'did': test_data['invalid']['did'][0],
         'nsid': test_data['invalid']['nsid'][0],
         'at_uri': test_data['invalid']['at_uri'][0],
-        'cid': 'short',  # No interop test file for CID
+        'cid': test_data['invalid']['cid'][0],
         'datetime': test_data['invalid']['datetime'][0],
         'tid': test_data['invalid']['tid'][0],
         'record_key': test_data['invalid']['record_key'][0],
-        'uri': 'invalid-uri-no-scheme',  # No interop test file for URI
-        'language': 'invalid!',  # No interop test file for language
+        'uri': test_data['invalid']['uri'][0],
+        'language': test_data['invalid']['language'][0],
     }
 
 
@@ -92,8 +109,8 @@ def invalid_data() -> t.Dict[str, str]:
     'field_name,invalid_value',
     [
         (field_name, invalid_value)
-        for field_name in ['at_uri', 'datetime', 'handle', 'did', 'nsid', 'tid', 'record_key', 'space_ref']
-        for invalid_value in read_test_data()['invalid'][field_name]
+        for field_name, invalid_values in read_test_data()['invalid'].items()
+        for invalid_value in invalid_values
     ],
 )
 def test_string_format_validation_with_invalid(field_name: str, invalid_value: str) -> None:
@@ -112,8 +129,8 @@ def test_string_format_validation_with_invalid(field_name: str, invalid_value: s
     'field_name,valid_value',
     [
         (field_name, valid_value)
-        for field_name in ['at_uri', 'datetime', 'handle', 'did', 'nsid', 'tid', 'record_key', 'space_ref']
-        for valid_value in read_test_data()['valid'][field_name]
+        for field_name, valid_values in read_test_data()['valid'].items()
+        for valid_value in valid_values
     ],
 )
 def test_string_format_validation_with_valid(field_name: str, valid_value: str) -> None:
@@ -150,6 +167,34 @@ def test_string_format_rejects_trailing_newline(string_format: t.Any, valid_valu
 
     with pytest.raises(ValidationError):
         SomeTypeAdapter.validate_python(f'{valid_value}\n', context={_OPT_IN_KEY: True})
+
+
+@pytest.mark.parametrize(
+    ('pattern_name', 'field_name'),
+    [
+        ('AT_URI_RE', 'at_uri'),
+        ('CID_RE', 'cid'),
+        ('DID_RE', 'did'),
+        ('DOMAIN_RE', 'handle'),
+        ('LANG_RE', 'language'),
+        ('TID_RE', 'tid'),
+    ],
+)
+def test_public_patterns(pattern_name: str, field_name: str) -> None:
+    pattern: re.Pattern[str] = getattr(string_formats, pattern_name)
+
+    assert all(pattern.search(value) for value in read_test_data()['valid'][field_name])
+    assert not any(pattern.search(value) for value in _get_short_values('invalid', field_name))
+
+
+@pytest.mark.parametrize(
+    ('tag', 'groups'), [('en', ('en', None)), ('pt-BR', ('pt', '-BR')), ('x-private', ('x', '-private'))]
+)
+def test_language_pattern_groups(tag: str, groups: t.Tuple[str, t.Optional[str]]) -> None:
+    match = string_formats.LANG_RE.match(tag)
+
+    assert match is not None
+    assert match.group(1, 2) == groups
 
 
 @pytest.mark.parametrize('valid_tid', ['a222222222222', 'j222222222222', 'aaaaaaaaaaaaa', '2222222222222'])

@@ -3,34 +3,55 @@
 import re
 import typing as t
 from datetime import datetime, timezone
-from urllib.parse import urlparse
 
-from atproto_core._syntax import MAX_HANDLE_LENGTH, is_handle
+from atproto_core._syntax import _HANDLE_REGEX, MAX_HANDLE_LENGTH, is_handle
 from atproto_core.exceptions import InvalidAtUriError, InvalidNsidError
 from atproto_core.nsid import validate_nsid as validate_core_nsid
+from atproto_core.nsid.nsid import _MAX_NSID_LEN
 from atproto_core.uri import SpaceRef
-from atproto_core.uri.space import MAX_DID_LENGTH, SPACE_URI_PREFIX, is_did, is_record_key
+from atproto_core.uri.space import (
+    _DID_REGEX,
+    _RECORD_KEY_REGEX,
+    MAX_DID_LENGTH,
+    SPACE_URI_PREFIX,
+    is_did,
+    is_record_key,
+)
 
 MAX_URI_LENGTH: t.Final = 8 * 1024
 TID_LENGTH: t.Final = 13
 MAX_DATETIME_LENGTH: t.Final = 64
 MAX_DATETIME_YEAR: t.Final = 9999
 
-_LANGUAGE_REGEX: t.Final = re.compile(r'(i|[a-z]{2,3})(-[A-Za-z0-9-]+)?')
+# ref: https://www.rfc-editor.org/rfc/rfc5646.html#section-2.1
+_LANGUAGE_REGEX: t.Final = re.compile(
+    r'(?=(?P<language>[A-Za-z]{1,3})(?P<subtags>-[A-Za-z0-9-]+)?$)'
+    r'(?:'
+    r'en-GB-oed|sgn-(?:BE-FR|BE-NL|CH-DE)'
+    r'|i-(?:ami|bnn|default|enochian|hak|klingon|lux|mingo|navajo|pwn|tao|tay|tsu)'
+    r'|[xX](?:-[A-Za-z0-9]{1,8})+'
+    r'|[a-z]{2,3}(?:-[A-Za-z]{3}){0,3}'
+    r'(?:-[A-Za-z]{4})?'
+    r'(?:-(?:[A-Za-z]{2}|[0-9]{3}))?'
+    r'(?P<variants>(?:-(?:[A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*)'
+    r'(?P<extensions>(?:-[0-9A-WY-Za-wy-z](?:-[A-Za-z0-9]{2,8})+)*)'
+    r'(?:-[xX](?:-[A-Za-z0-9]{1,8})+)?'
+    r')'
+)
 _TID_REGEX: t.Final = re.compile(r'[234567abcdefghij][234567abcdefghijklmnopqrstuvwxyz]{12}')
-_CID_REGEX: t.Final = re.compile(r'[A-Za-z0-9+]{8,}')
+_CID_REGEX: t.Final = re.compile(r'(?!Qm)[A-Za-z0-9+=]{8,256}')
+_URI_REGEX: t.Final = re.compile(r'[A-Za-z][A-Za-z0-9+.-]*:(?!//$)[^\s\x00-\x1f\x7f-\x9f]+')
+_NSID_PATTERN: t.Final = (
+    r'[a-zA-Z](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
+    r'(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+'
+    r'\.[a-zA-Z][a-zA-Z0-9]{0,62}'
+)
 _AT_URI_REGEX: t.Final = re.compile(
     r'at://'
-    r'('
-    r'did:[a-z]+:[a-zA-Z0-9.-]+'
-    r'|'
-    r'[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
-    r'(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*'
-    r'\.[a-zA-Z][a-zA-Z0-9-]*'
-    r')'
-    r'(?:'
-    r'/[a-z][a-zA-Z0-9-]*(?:\.[a-z][a-zA-Z0-9-]*)*\.[a-zA-Z][a-zA-Z0-9-]*'
-    r'(?:/(?!\.\.?(?:/|$))[A-Za-z0-9._:~-]+)?'
+    rf'((?![^/]{{{MAX_DID_LENGTH + 1}}}){_DID_REGEX.pattern}'
+    rf'|(?![^/]{{{MAX_HANDLE_LENGTH + 1}}}){_HANDLE_REGEX.pattern})'
+    rf'(?:/(?![^/]{{{_MAX_NSID_LEN + 1}}}){_NSID_PATTERN}'
+    rf'(?:/(?!\.\.?$){_RECORD_KEY_REGEX.pattern})?'
     r')?'
 )
 _DATETIME_REGEX: t.Final = re.compile(
@@ -54,10 +75,6 @@ def validate_did(value: str) -> None:
     if len(value) > MAX_DID_LENGTH:
         raise ValueError(f'Invalid DID: must be under {MAX_DID_LENGTH} chars')
 
-    encoded_chars = value.split('%')[1:]
-    if any(len(encoded) < 2 or not encoded[:2].isalnum() for encoded in encoded_chars):
-        raise ValueError('Invalid DID: invalid percent-encoding')
-
     if not is_did(value):
         raise ValueError('Invalid DID: must be in format did:method:identifier (e.g. did:plc:1234abcd)')
 
@@ -77,8 +94,14 @@ def validate_nsid(value: str) -> None:
 
 
 def validate_language(value: str) -> None:
-    if not _LANGUAGE_REGEX.fullmatch(value):
-        raise ValueError('Invalid language code: must be ISO language code (e.g. en or en-US)')
+    match = _LANGUAGE_REGEX.fullmatch(value)
+    if not match:
+        raise ValueError('Invalid language code: must be a BCP 47 language tag (e.g. en or en-US)')
+
+    variants = (match.group('variants') or '').lower().split('-')[1:]
+    singletons = [tag for tag in (match.group('extensions') or '').lower().split('-') if len(tag) == 1]
+    if len(set(variants)) != len(variants) or len(set(singletons)) != len(singletons):
+        raise ValueError('Invalid language code: must not repeat a variant or an extension')
 
 
 def validate_record_key(value: str) -> None:
@@ -90,12 +113,12 @@ def validate_record_key(value: str) -> None:
 
 def validate_cid(value: str) -> None:
     if not _CID_REGEX.fullmatch(value):
-        raise ValueError('Invalid CID: must be a valid Content Identifier with minimum length 8')
+        raise ValueError('Invalid CID: must be a CIDv1 of 8 to 256 alphanumeric characters, plus or equals signs')
 
 
 def validate_at_uri(value: str) -> None:
-    if len(value) >= MAX_URI_LENGTH:
-        raise ValueError(f'Invalid AT-URI: must be under {MAX_URI_LENGTH} chars')
+    if len(value) > MAX_URI_LENGTH:
+        raise ValueError(f'Invalid AT-URI: must be at most {MAX_URI_LENGTH} chars')
 
     if value.startswith(SPACE_URI_PREFIX):
         try:
@@ -119,13 +142,14 @@ def validate_tid(value: str) -> None:
 
 
 def validate_uri(value: str) -> None:
-    if len(value) >= MAX_URI_LENGTH or re.search(r'\s', value):
-        raise ValueError(f'Invalid URI: must be under {MAX_URI_LENGTH} chars and not contain whitespace')
+    if len(value) > MAX_URI_LENGTH:
+        raise ValueError(f'Invalid URI: must be at most {MAX_URI_LENGTH} chars')
 
-    parsed = urlparse(value)
-    has_scheme = bool(parsed.scheme) and parsed.scheme[0].isalpha()
-    if not has_scheme or not (parsed.netloc or parsed.path or parsed.query or parsed.fragment):
-        raise ValueError('Invalid URI: must be a valid URI with scheme and authority/path (e.g. https://example.com)')
+    if not _URI_REGEX.fullmatch(value):
+        raise ValueError(
+            'Invalid URI: must have a scheme and a body (e.g. https://example.com) '
+            'and not contain whitespace or control characters'
+        )
 
 
 def validate_datetime(value: str) -> None:

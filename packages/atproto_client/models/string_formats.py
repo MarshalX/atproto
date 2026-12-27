@@ -184,8 +184,6 @@ def validate_did(v: str, _: ValidationInfo) -> str:
 
     - No /?#[]@ characters allowed
 
-    - Valid percent-encoding if used
-
     Args:
         v: The DID to validate (e.g. did:plc:z72i7hdynmk6r22z27h6tvur)
 
@@ -236,13 +234,15 @@ def validate_nsid(v: str, _: ValidationInfo) -> str:
 
 @only_validate_if_strict
 def validate_language(v: str, _: ValidationInfo) -> str:
-    """Validate an ISO language code.
+    """Validate a BCP 47 language tag.
 
-    Must match pattern:
+    Must be:
 
-    - 2-3 letter language code or 'i'
+    - A well-formed tag with a lowercase 2-3 letter language code
 
-    - Optional subtag with alphanumeric chars and hyphens
+    - Or a private-use tag, such as x-private, or a grandfathered one, such as i-klingon
+
+    - Without repeated variants and extensions
 
     Args:
         v: The language code to validate (e.g. en or en-US)
@@ -288,9 +288,11 @@ def validate_cid(v: str, _: ValidationInfo) -> str:
 
     Must be:
 
-    - Minimum 8 characters
+    - 8-256 characters
 
-    - Alphanumeric characters and plus signs only
+    - Alphanumeric characters, plus and equals signs only
+
+    - Not a CIDv0, which starts with Qm
 
     Args:
         v: The CID to validate (e.g. bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi)
@@ -442,9 +444,7 @@ def validate_uri(v: str, _: ValidationInfo) -> str:
 
     - Max 8KB length
 
-    - No whitespace allowed
-
-    - Must follow RFC-3986 format
+    - No whitespace or control characters allowed
 
     Args:
         v: The URI to validate (e.g. https://example.com/path)
