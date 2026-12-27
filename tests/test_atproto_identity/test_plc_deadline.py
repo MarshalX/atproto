@@ -10,6 +10,7 @@ from atproto_identity.did.resolvers.plc_resolver import AsyncDidPlcResolver, Did
 _DID = 'did:plc:kvwvcn5iqfooopmyzvb4qzba'
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.parametrize('is_async', [False, True])
 def test_outer_deadline_shortens_the_timeout(is_async: bool, monkeypatch: pytest.MonkeyPatch) -> None:
     timeouts: t.List[float] = []
@@ -34,5 +35,4 @@ def test_outer_deadline_shortens_the_timeout(is_async: bool, monkeypatch: pytest
     with use_deadline(time.monotonic() + 5):
         assert resolve() is None
 
-    assert timeouts[0] == 60
-    assert 0 < timeouts[1] <= 5
+    assert timeouts == [60, 5]

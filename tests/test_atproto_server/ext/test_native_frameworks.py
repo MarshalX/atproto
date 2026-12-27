@@ -59,7 +59,7 @@ def _connect(url: str) -> t.Generator[socket.socket, None, None]:
     address = urlsplit(url)
     assert address.hostname is not None
     assert address.port is not None
-    with socket.create_connection((address.hostname, address.port), timeout=5) as connection:
+    with socket.create_connection((address.hostname, address.port)) as connection:
         yield connection
 
 
@@ -134,7 +134,7 @@ def test_handler_ends_with_an_incomplete_body(harness: Harness) -> None:
                 b'POST /xrpc/com.example.uploadStream HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc'
             )
 
-        assert is_ended.wait(5)
+        assert is_ended.wait()
 
 
 def test_disconnect_is_not_the_end_of_a_body_of_a_route(harness: Harness) -> None:
@@ -155,7 +155,7 @@ def test_disconnect_is_not_the_end_of_a_body_of_a_route(harness: Harness) -> Non
         with _connect(url) as connection:
             connection.sendall(b'POST /size HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc')
 
-        assert is_ended.wait(5)
+        assert is_ended.wait()
 
     assert sizes == []
 
@@ -177,7 +177,7 @@ def test_disconnect_closes_a_response_of_a_route(harness: Harness) -> None:
             connection.sendall(b'GET /stream HTTP/1.1\r\nHost: localhost\r\n\r\n')
             assert connection.recv(1000)
 
-        assert is_closed.wait(5)
+        assert is_closed.wait()
 
 
 def test_body_is_closed_when_the_framework_refuses_a_header(harness: Harness) -> None:
@@ -195,7 +195,7 @@ def test_body_is_closed_when_the_framework_refuses_a_header(harness: Harness) ->
     server.http_routes['/stream'] = lambda _: XrpcResponse(body=Body(), headers={'x-name': ' value'})
     with harness.serve(server, '') as url:
         httpx.get(f'{url}/stream')
-        assert is_closed.wait(5)
+        assert is_closed.wait()
 
 
 def test_line_break_is_a_part_of_a_path(harness: Harness, server: AsyncXrpcServer[t.Any]) -> None:
@@ -241,9 +241,9 @@ def test_handler_is_cancelled_with_its_request(harness: Harness) -> None:
     with harness.serve(server, '') as url:
         with _connect(url) as connection:
             connection.sendall(b'GET /wait HTTP/1.1\r\nHost: localhost\r\n\r\n')
-            assert is_started.wait(5)
+            assert is_started.wait()
 
-        assert is_ended.wait(5)
+        assert is_ended.wait()
 
 
 def test_stream_in_a_thread_learns_that_the_client_left(harness: Harness) -> None:
@@ -252,20 +252,18 @@ def test_stream_in_a_thread_learns_that_the_client_left(harness: Harness) -> Non
     def stream(request: XrpcRequest) -> t.Iterator[bytes]:
         yield b'a'
         is_started.set()
-        for _ in range(500):
-            if request.cancelled:
-                is_ended.set()
-                return
+        while not request.cancelled:
             time.sleep(0.01)
+        is_ended.set()
 
     server = AsyncXrpcServer()
     server.http_routes['/stream'] = lambda request: XrpcResponse(body=stream(request))
     with harness.serve(server, '') as url:
         with _connect(url) as connection:
             connection.sendall(b'GET /stream HTTP/1.1\r\nHost: localhost\r\n\r\n')
-            assert is_started.wait(5)
+            assert is_started.wait()
 
-        assert is_ended.wait(5)
+        assert is_ended.wait()
 
 
 @pytest.mark.parametrize('is_connected', [True, False])
@@ -286,13 +284,13 @@ def test_stream_that_never_waits_leaves_time_for_others(harness: Harness, is_con
     with harness.serve(server, '') as url, _connect(url) as connection:
         reader = threading.Thread(target=_read_until_the_end, args=(connection,), daemon=True)
         connection.sendall(b'GET /stream HTTP/1.1\r\nHost: localhost\r\n\r\n')
-        assert is_started.wait(5)
+        assert is_started.wait()
         if is_connected:
             reader.start()
         else:
             connection.close()
         try:
-            assert httpx.get(f'{url}/xrpc/com.example.ping', timeout=5).status_code == 200
+            assert httpx.get(f'{url}/xrpc/com.example.ping', timeout=None).status_code == 200
         finally:
             is_over.set()
 
@@ -319,11 +317,11 @@ def test_subscription_that_never_waits_leaves_time_for_others(harness: Harness) 
     with harness.serve(server, '') as url:
         try:
             with connect(f'{url.replace("http", "ws", 1)}/xrpc/com.example.subscribeJson') as connection:
-                connection.recv(timeout=5)
-                assert httpx.get(f'{url}/xrpc/com.example.ping', timeout=5).status_code == 200
+                connection.recv()
+                assert httpx.get(f'{url}/xrpc/com.example.ping', timeout=None).status_code == 200
                 connection.socket.close()
 
-            assert httpx.get(f'{url}/xrpc/com.example.ping', timeout=5).status_code == 200
+            assert httpx.get(f'{url}/xrpc/com.example.ping', timeout=None).status_code == 200
         finally:
             is_over.set()
 
@@ -355,11 +353,11 @@ def test_long_message_of_the_client_is_not_read(harness: Harness, server: AsyncX
         harness.serve(server, '') as url,
         connect(f'{url.replace("http", "ws", 1)}/xrpc/com.example.subscribeJson') as connection,
     ):
-        connection.recv(timeout=5)
+        connection.recv()
         with contextlib.suppress(ConnectionClosed):
             connection.send(b'a' * 100_000)
         with pytest.raises(ConnectionClosed):
-            connection.recv(timeout=5)
+            connection.recv()
 
     # Tornado resets the connection after its close frame, which may get lost
     assert connection.close_code in (1009, 1006)
@@ -373,7 +371,7 @@ def test_subscription_is_open_to_other_origins(harness: Harness, server: AsyncXr
             additional_headers={'Origin': 'https://app.example.com', 'Sec-Fetch-Site': 'cross-site'},
         ) as connection,
     ):
-        assert '"seq":1' in str(connection.recv(timeout=5))
+        assert '"seq":1' in str(connection.recv())
 
 
 def test_malformed_handshake(harness: Harness, server: AsyncXrpcServer[t.Any]) -> None:

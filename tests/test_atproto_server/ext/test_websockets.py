@@ -9,8 +9,11 @@ from atproto_server.auth import AsyncAuth
 from atproto_server.ext import websockets
 from websockets.asyncio.client import connect
 
+from tests.clock import skip_time
 from tests.test_atproto_server import lexicons
 from tests.test_atproto_server.helpers import returning
+
+_TIMEOUT: t.Final = 60.0
 
 
 class _SlowAuth(AsyncAuth[str]):
@@ -21,7 +24,7 @@ class _SlowAuth(AsyncAuth[str]):
     async def authenticate(self, request: XrpcRequest, nsid: str, params: object = None) -> str:
         self.started.set()
         try:
-            await asyncio.sleep(60)
+            await asyncio.Event().wait()
         except asyncio.CancelledError:
             self.cancelled.set()
             raise
@@ -35,16 +38,17 @@ async def test_abandoned_handshake_is_cancelled(is_server_stopped: bool, monkeyp
     auth = _SlowAuth()
     server = AsyncXrpcServer()
     server.add(lexicons.SUBSCRIBE_JSON, returning(iter(())), auth=auth)
-    if not is_server_stopped:
-        monkeypatch.setattr(websockets, 'serve', functools.partial(websockets.serve, open_timeout=0.2))
+    monkeypatch.setattr(websockets, 'serve', functools.partial(websockets.serve, open_timeout=_TIMEOUT))
 
     async with websockets.start_server(server, '127.0.0.1', 0) as listener:
         port = next(iter(listener.sockets)).getsockname()[1]
         url = f'ws://127.0.0.1:{port}/xrpc/com.example.subscribeJson'
-        client = asyncio.ensure_future(connect(url, open_timeout=30).__aenter__())
-        await asyncio.wait_for(auth.started.wait(), 20)
+        client = asyncio.ensure_future(connect(url, open_timeout=None).__aenter__())
+        await auth.started.wait()
+        # runs after the server has begun to stop, or during the wait below
+        asyncio.get_running_loop().call_soon(skip_time, _TIMEOUT)
         if not is_server_stopped:
-            await asyncio.wait_for(auth.cancelled.wait(), 20)
+            await auth.cancelled.wait()
 
     assert auth.cancelled.is_set()
     assert isinstance((await asyncio.gather(client, return_exceptions=True))[0], Exception)

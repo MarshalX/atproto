@@ -31,6 +31,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
+from tests.clock import Clock
+
 _LOOPBACK = '127.0.0.1'
 _OK = b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok'
 
@@ -248,12 +250,13 @@ def test_unreachable_and_unknown_hosts(names: _Names, request_urls: _Request) ->
         request_urls('https://a.example/')
 
 
-def test_time_is_shared_between_addresses() -> None:
+def test_time_is_shared_between_addresses(clock: Clock) -> None:
     time_share = _TimeShare(9.0, 3)
 
-    assert time_share.take() == pytest.approx(3.0, abs=0.1)
-    assert time_share.take() == pytest.approx(4.5, abs=0.1)
-    assert time_share.take() == pytest.approx(9.0, abs=0.1)
+    assert time_share.take() == 3.0
+    assert time_share.take() == 4.5
+    clock.advance(2)
+    assert time_share.take() == 7.0
     assert _TimeShare(None, 2).take() is None
 
 
@@ -425,6 +428,7 @@ def test_proxy_from_the_environment_is_optional(
             assert client.get(url).status_code == status_code
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.asyncio
 async def test_slow_lookup_counts_as_connecting(names: _Names, monkeypatch: pytest.MonkeyPatch) -> None:
     async def getaddrinfo(*_: t.Any, **__: t.Any) -> t.List[t.Any]:

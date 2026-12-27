@@ -145,16 +145,16 @@ async def test_cancelled_call_waits_for_the_thread() -> None:
 
     def work() -> None:
         started.set()
-        finish.wait(10)
+        finish.wait()
         events.append('done')
 
     task = asyncio.ensure_future(run_in_thread(work))
-    await asyncio.to_thread(started.wait, 10)
+    await asyncio.to_thread(started.wait)
     task.cancel()
     await asyncio.sleep(0.05)
-    assert not task.done()
-
+    is_done = task.done()
     finish.set()
+    assert not is_done
     with pytest.raises(asyncio.CancelledError):
         await task
 
@@ -175,17 +175,18 @@ async def test_call_that_is_cancelled_twice_waits_for_the_thread() -> None:
 
     def work() -> None:
         started.set()
-        ended.append(go_on.wait(10))
+        ended.append(go_on.wait())
         raise RuntimeError('nobody reads this')
 
     task = asyncio.ensure_future(run_in_thread(work))
-    await asyncio.to_thread(started.wait, 10)
+    await asyncio.to_thread(started.wait)
     for _ in range(2):
         task.cancel()
         await asyncio.sleep(0.01)
 
-    assert not task.done()
+    is_done = task.done()
     go_on.set()
+    assert not is_done
     await asyncio.wait({task})
     assert task.cancelled()
     assert ended == [True]

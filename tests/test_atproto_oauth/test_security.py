@@ -274,6 +274,7 @@ class _SlowStream(httpx.AsyncByteStream):
             yield b'slow'
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.asyncio
 async def test_async_http_client_has_the_same_limits() -> None:
     oversized = httpx.Response(200, content=b'x' * (MAX_RESPONSE_SIZE + 1))

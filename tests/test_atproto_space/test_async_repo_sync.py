@@ -67,7 +67,6 @@ _OTHER_CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 _OTHER_BLOB_CID = 'bafkreibm6jg3ux5qumhcn2b3flc3tyu6dmlb4xa7u5bf44yegnrjhc4yeq'
 
 _BATCH = 4
-_LOOP_TIMEOUT = 10
 
 _Page = t.Dict[str, t.Any]
 _Read = t.Callable[[AsyncSpaceReader], t.Awaitable[object]]
@@ -226,7 +225,7 @@ async def test_event_loop_runs_while_a_repo_is_verified(
     def read(data: bytes) -> object:
         # the event is set by the event loop, which a verification on its thread would keep from running
         loop.call_soon_threadsafe(ran.set)
-        waits.append(ran.wait(_LOOP_TIMEOUT))
+        waits.append(ran.wait())
 
         return read_repo_archive(data)
 
@@ -739,7 +738,7 @@ def _stalling_request(
                 all_asked.set()
 
             try:
-                await asyncio.sleep(_LOOP_TIMEOUT)
+                await asyncio.Event().wait()
             except asyncio.CancelledError:
                 stopped.append(repo)
                 raise
@@ -776,7 +775,7 @@ async def test_all_records_that_are_cancelled(network: FakeSpaceNetwork) -> None
         return [record.repo async for record in reader.all_records()]
 
     task = asyncio.ensure_future(read())
-    await asyncio.wait_for(all_asked.wait(), _LOOP_TIMEOUT)
+    await all_asked.wait()
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
@@ -837,7 +836,7 @@ async def test_all_records_reads_four_repos_at_a_time_with_one_credential(networ
         if len(peaks) in {_BATCH, len(_WRITERS)}:
             batch.set()
 
-        await asyncio.wait_for(batch.wait(), 10)
+        await batch.wait()
         try:
             return await network.handle_async(request)
         finally:
@@ -868,7 +867,7 @@ async def test_all_records_renews_a_credential_that_a_batch_of_repos_rejects_onc
             if len(waiting) == _BATCH:
                 sent.set()
 
-            await asyncio.wait_for(sent.wait(), 10)
+            await sent.wait()
 
         response = await network.handle_async(request)
         if request.url.path.endswith(_LIST_WRITERS) and not response.json()['repos']:

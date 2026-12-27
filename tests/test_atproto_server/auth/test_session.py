@@ -20,6 +20,7 @@ _HANDLE_NSID = 'com.atproto.identity.resolveHandle'
 _PRIVATE_KEY = ec.generate_private_key(ec.SECP256K1())
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.parametrize('algorithm', [P256(), Secp256k1()], ids=['p256', 'k256'])
 def test_create_service_jwt(algorithm: t.Union[P256, Secp256k1]) -> None:
     private_key = ec.generate_private_key(algorithm.curve)
@@ -33,7 +34,7 @@ def test_create_service_jwt(algorithm: t.Union[P256, Secp256k1]) -> None:
     assert payload.jti
     assert payload.iat is not None
     assert payload.exp == payload.iat + 60
-    assert abs(payload.iat - time.time()) < 10
+    assert payload.iat == time.time()
 
 
 def test_create_service_jwt_leaves_out_default_key_id() -> None:

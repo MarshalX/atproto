@@ -848,7 +848,7 @@ def test_concurrent_reads_of_threads_request_one_credential(network: FakeSpaceNe
 
 def test_concurrent_rejections_of_threads_renew_the_credential_once(network: FakeSpaceNetwork) -> None:
     rejected: t.List[str] = []
-    barrier = threading.Barrier(_CONCURRENCY, timeout=10)
+    barrier = threading.Barrier(_CONCURRENCY)
 
     def handle(request: httpx.Request) -> httpx.Response:
         # every thread has sent the credential before any of them learns that it is rejected

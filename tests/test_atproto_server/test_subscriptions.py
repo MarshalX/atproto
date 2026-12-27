@@ -54,6 +54,7 @@ def _connect(server: AnyServer, socket: _StalledSocket) -> None:
     asyncio.run(server.connect(request, socket))
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.parametrize('is_error_read', [True, False])
 def test_reader_that_stalls_at_the_end_is_too_slow(is_error_read: bool, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr('atproto_server.subscriptions._FAREWELL_TIMEOUT', 0.1)
@@ -90,6 +91,7 @@ class _BusySocket(_StalledSocket):
         await super().send(frame)
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.parametrize('count', [2, 5])
 def test_pause_of_the_event_loop_does_not_drop_a_consumer(count: int) -> None:
     server = AsyncXrpcServer(limits=Limits(stream_timeout=0.5, stream_buffer=1))
@@ -230,6 +232,7 @@ class _SteadySocket(_StalledSocket):
         return b'message'
 
 
+@pytest.mark.usefixtures('clock')
 @pytest.mark.parametrize('buffer_size', [100, 1_000_000])
 def test_steady_reader_is_not_too_slow(buffer_size: int) -> None:
     server = AsyncXrpcServer(limits=Limits(stream_timeout=0.5, stream_buffer=buffer_size))
@@ -241,6 +244,7 @@ def test_steady_reader_is_not_too_slow(buffer_size: int) -> None:
     assert len(socket.frames) == 20
 
 
+@pytest.mark.usefixtures('clock')
 def test_message_of_the_client_is_refused_while_the_end_is_sent() -> None:
     server = AsyncXrpcServer()
     server.add(lexicons.SUBSCRIBE, _count_to(20))
@@ -289,7 +293,7 @@ def test_messages_of_an_abandoned_handshake_are_closed(server_type: t.Type[AnySe
 
     def subscribe(params: lexicons.KindParams, ctx: Context[None]) -> t.Iterator[lexicons.Event]:
         is_started.set()
-        is_abandoned.wait(5)
+        is_abandoned.wait()
         seen.append(ctx.cancelled)
         return Messages()
 
@@ -299,11 +303,11 @@ def test_messages_of_an_abandoned_handshake_are_closed(server_type: t.Type[AnySe
     async def abandon() -> bool:
         request = make_request('com.example.subscribe', 'kind=a', is_async=server.is_async)
         connection = asyncio.ensure_future(server.connect(request, _StalledSocket(1)))
-        await asyncio.to_thread(is_started.wait, 5)
+        await asyncio.to_thread(is_started.wait)
         connection.cancel()
         await asyncio.gather(connection, return_exceptions=True)
         is_abandoned.set()
-        return await asyncio.to_thread(is_closed.wait, 5)
+        return await asyncio.to_thread(is_closed.wait)
 
     assert asyncio.run(abandon())
     assert seen == [True]
@@ -483,7 +487,7 @@ async def test_failure_after_the_client_left_is_reported(kind: str) -> None:
     handlers: t.Dict[str, t.Any] = {'sync': subscribe, 'checking': subscribe_checking, 'async': subscribe_async}
     server.add(lexicons.SUBSCRIBE, handlers[kind])
     request = make_request('com.example.subscribe', 'kind=a', is_async=True)
-    await asyncio.wait_for(server.connect(request, _LeavingSocket()), 5)
+    await server.connect(request, _LeavingSocket())
 
     assert seen == ['Failed to clean up']
 
@@ -499,7 +503,7 @@ async def test_failure_of_messages_is_reported_once() -> None:
     server: t.Any = AsyncXrpcServer(on_error=lambda error, _: seen.append(str(error)))
     server.add(lexicons.SUBSCRIBE, subscribe)
     socket = _StalledSocket(10)
-    await asyncio.wait_for(server.connect(make_request('com.example.subscribe', 'kind=a', is_async=True), socket), 5)
+    await server.connect(make_request('com.example.subscribe', 'kind=a', is_async=True), socket)
 
     assert socket.ending == (1011, 'InternalServerError')
     assert seen == ['Broken']

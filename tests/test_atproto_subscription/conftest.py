@@ -190,8 +190,8 @@ async def _silent_then_normal(ws: ServerConnection, connection_no: int) -> None:
         await asyncio.sleep(_IDLE_SEC)
 
 
-async def _delayed_send(ws: ServerConnection, connection_no: int) -> None:
-    await asyncio.sleep(0.4)
+async def _message_on_request(ws: ServerConnection, connection_no: int) -> None:
+    await ws.recv()
     await ws.send(message_frame(42))
     await asyncio.sleep(_IDLE_SEC)
 
@@ -220,7 +220,7 @@ SCENARIOS: t.Dict[str, t.Callable[[ServerConnection, int], t.Coroutine[t.Any, t.
     'large_message': _large_message,
     'fragmented_message': _fragmented_message,
     'silent_then_normal': _silent_then_normal,
-    'delayed_send': _delayed_send,
+    'message_on_request': _message_on_request,
     'always_drops': _always_drops,
     'idle': _idle,
 }

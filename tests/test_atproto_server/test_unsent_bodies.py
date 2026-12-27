@@ -15,6 +15,7 @@ from atproto_server._bodies import ProducedBodies
 from atproto_server._pipeline import Subscribing, open_subscription_flow
 from atproto_server.http import AsyncResponseStream, ResponseStream
 
+from tests.clock import skip_time
 from tests.test_atproto_server import lexicons
 from tests.test_atproto_server.helpers import AnyServer, call, failing, make_request, returning
 
@@ -174,16 +175,20 @@ def test_late_handler_of_a_sync_server(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize('body', [SyncBody(), AsyncBody()], ids=['sync', 'async'])
 @pytest.mark.asyncio
 async def test_late_thread_of_an_async_server(body: Body) -> None:
-    can_finish = threading.Event()
+    has_started, can_finish = threading.Event(), threading.Event()
 
     def download(_: object, ctx: Context[t.Any]) -> t.Any:
+        has_started.set()
         can_finish.wait(_TIMEOUT)
         return Reply(body)
 
-    server = _create_server(True, limits=Limits(handler_timeout=0.01))
+    server = _create_server(True, limits=Limits(handler_timeout=_TIMEOUT))
     server.add(lexicons.DOWNLOAD, download)
 
-    response = await server.handle(make_request(_DOWNLOAD, _QUERY, is_async=True))
+    exchange = asyncio.ensure_future(server.handle(make_request(_DOWNLOAD, _QUERY, is_async=True)))
+    assert await asyncio.to_thread(has_started.wait, _TIMEOUT)
+    skip_time(_TIMEOUT)
+    response = await exchange
     assert (response.status, body.closed) == (504, 0)
 
     can_finish.set()

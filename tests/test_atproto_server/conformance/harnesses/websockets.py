@@ -36,13 +36,13 @@ def _serve(server: AnyServer) -> t.Generator[str, None, None]:
 
     listener = start_server(server, '127.0.0.1', 0)
     try:
-        running = asyncio.run_coroutine_threadsafe(listener.__aenter__(), loop).result(10)
+        running = asyncio.run_coroutine_threadsafe(listener.__aenter__(), loop).result()
         port = next(iter(running.sockets)).getsockname()[1]
         try:
             yield f'http://127.0.0.1:{port}'
         finally:
-            asyncio.run_coroutine_threadsafe(listener.__aexit__(None, None, None), loop).result(10)
+            asyncio.run_coroutine_threadsafe(listener.__aexit__(None, None, None), loop).result()
     finally:
         loop.call_soon_threadsafe(loop.stop)
-        thread.join(10)
+        thread.join()
         loop.close()

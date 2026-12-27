@@ -97,6 +97,7 @@ def test_parse_space_credential_with_the_longest_lifetime() -> None:
     assert token.exp - token.iat == 3600
 
 
+@pytest.mark.usefixtures('clock')
 def test_client_attestation_names_the_client_id_as_iss_and_sub() -> None:
     attestation = _build('client_attestation')
     header, payload = _decode(attestation)
@@ -104,7 +105,7 @@ def test_client_attestation_names_the_client_id_as_iss_and_sub() -> None:
     assert header == {'alg': 'ES256', 'typ': CLIENT_ATTESTATION_TYP, 'kid': 'key-1'}
     assert set(payload) == {'iss', 'sub', 'aud', 'iat', 'exp', 'jti'}
     assert payload['exp'] - payload['iat'] == 60
-    assert abs(payload['iat'] - time.time()) < 5
+    assert payload['iat'] == time.time()
     assert re.fullmatch(r'[0-9a-f]{32}', payload['jti'])
 
     token = parse_space_token('client_attestation', attestation)

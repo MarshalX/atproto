@@ -35,7 +35,7 @@ def client(harness: Harness) -> t.Iterator[httpx.Client]:
         middleware=[RateLimit(Window(2, 60), key='address'), Cache(60)],
     )
     server.http_routes[WELL_KNOWN] = returning(XrpcResponse.from_json({}))
-    with harness.serve(server, '') as url, httpx.Client(base_url=url, timeout=10) as client:
+    with harness.serve(server, '') as url, httpx.Client(base_url=url, timeout=None) as client:
         yield client
 
 

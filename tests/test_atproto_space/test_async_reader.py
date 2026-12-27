@@ -493,7 +493,7 @@ async def test_concurrent_rejections_of_tasks_renew_the_credential_once(network:
             if len(waiting) == _CONCURRENCY:
                 sent.set()
 
-            await asyncio.wait_for(sent.wait(), 10)
+            await sent.wait()
 
         return await network.handle_async(request)
 

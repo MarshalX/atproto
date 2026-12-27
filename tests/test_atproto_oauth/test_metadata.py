@@ -21,6 +21,8 @@ from atproto_oauth.metadata import (
 from atproto_oauth.models import AuthMethod, OAuthSessionData, OAuthStateData, TokenInfo, TokenResponse, TokenSet
 from atproto_oauth.stores import JsonFileStore, MemoryStore
 
+from tests.clock import Clock
+
 CLIENT_ID = 'https://app.example.com/client-metadata.json'
 REDIRECT_URI = 'https://app.example.com/callback'
 
@@ -329,12 +331,12 @@ def test_secrets_are_not_in_repr() -> None:
         assert jwk['d'] not in text
 
 
-def test_memory_store_drops_expired_values_it_is_never_asked_for() -> None:
-    store: MemoryStore[str] = MemoryStore(ttl=0.05)
+def test_memory_store_drops_expired_values_it_is_never_asked_for(clock: Clock) -> None:
+    store: MemoryStore[str] = MemoryStore(ttl=60)
     for index in range(100):
         store.set(f'key-{index}', 'value')
 
-    time.sleep(0.1)
+    clock.advance(61)
     store.set('fresh', 'value')
 
     assert list(store._values) == ['fresh']

@@ -20,6 +20,7 @@ from atproto_oauth.exceptions import OAuthError
 from atproto_oauth.stores import AsyncRedisStorage, AsyncSQLiteStorage, RedisStorage, SQLiteStorage
 from cryptography.fernet import Fernet, MultiFernet
 
+from tests.clock import Clock
 from tests.test_atproto_oauth.fake_redis import AsyncFakeRedis, FakeRedis
 
 DID = 'did:plc:alicealicealicealiceali2'
@@ -112,11 +113,13 @@ def test_states_are_shared(create_storage: _CreateStorage) -> None:
     assert _call(first.states.get, 'key') is None
 
 
-def test_state_expires(create_storage: _CreateStorage) -> None:
-    storage = create_storage(state_ttl=0.05)
+def test_state_expires(create_storage: _CreateStorage, clock: Clock) -> None:
+    storage = create_storage(state_ttl=60)
     _call(storage.states.set, 'key', _build_state())
-    time.sleep(0.1)
+    clock.advance(59)
+    assert _call(storage.states.get, 'key') is not None
 
+    clock.advance(2)
     assert _call(storage.states.get, 'key') is None
 
 
@@ -188,10 +191,10 @@ def test_lock_is_held_by_one(create_storage: _CreateStorage) -> None:
     assert _call(others.acquire, DID, 'two', 10) is True
 
 
-def test_lease_of_a_crashed_holder_expires(create_storage: _CreateStorage) -> None:
+def test_lease_of_a_crashed_holder_expires(create_storage: _CreateStorage, clock: Clock) -> None:
     leases = create_storage()._leases
-    assert _call(leases.acquire, DID, 'crashed', 0.1) is True
-    time.sleep(0.15)
+    assert _call(leases.acquire, DID, 'crashed', 10) is True
+    clock.advance(11)
 
     assert _call(leases.acquire, DID, 'next', 10) is True
     assert _call(leases.renew, DID, 'crashed', 10) is False
@@ -215,11 +218,11 @@ def _hold(storage: _Storage, body: t.Callable[[], None]) -> None:
     asyncio.run(hold())
 
 
-def test_renewal_moves_the_end_of_a_lease(create_storage: _CreateStorage) -> None:
+def test_renewal_moves_the_end_of_a_lease(create_storage: _CreateStorage, clock: Clock) -> None:
     leases = create_storage()._leases
     assert _call(leases.acquire, DID, 'one', 1000) is True
-    assert _call(leases.renew, DID, 'one', 0.01) is True
-    time.sleep(0.05)
+    assert _call(leases.renew, DID, 'one', 10) is True
+    clock.advance(11)
 
     assert _call(leases.acquire, DID, 'two', 1000) is True
 
@@ -393,12 +396,12 @@ def test_sqlite_sessions_survive_a_power_failure(sqlite_storage: SQLiteStorage) 
         assert connection.execute('PRAGMA synchronous').fetchone() == (2,)
 
 
-def test_sqlite_removes_expired_states(tmp_path: Path) -> None:
-    storage = SQLiteStorage(tmp_path / 'oauth.sqlite3', state_ttl=0.05)
+def test_sqlite_removes_expired_states(tmp_path: Path, clock: Clock) -> None:
+    storage = SQLiteStorage(tmp_path / 'oauth.sqlite3', state_ttl=60)
     for index in range(5):
         storage.states.set(f'key-{index}', _build_state())
 
-    time.sleep(0.1)
+    clock.advance(61)
     storage.states.set('fresh', _build_state())
 
     with storage._database.connect() as connection:

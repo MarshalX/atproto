@@ -325,6 +325,7 @@ def test_failed_lifespan_stops_the_started_ones() -> None:
     assert events == ['start', 'stop']
 
 
+@pytest.mark.usefixtures('clock')
 def test_slow_body_times_out() -> None:
     server = AsyncXrpcServer(limits=Limits(body_timeout=0.05))
     server.add(lexicons.UPLOAD, returning(None))
@@ -393,7 +394,7 @@ async def test_handler_of_a_client_that_is_gone_is_cancelled(turns: int) -> None
         await asyncio.sleep(0)
 
     task.cancel()
-    await asyncio.wait({task}, timeout=5)
+    await asyncio.wait({task})
     assert task.cancelled()
 
 
@@ -419,7 +420,7 @@ def test_stop_iteration_in_a_thread_is_an_internal_error(place: str) -> None:
         nsid = '_health' if place == 'health' else 'com.example.ping'
         request = make_request(nsid, headers={'authorization': 'Bearer a'}, is_async=True)
         answer = server.handle_http_route('/route', request) if place == 'route' else server.handle(request)
-        return await asyncio.wait_for(answer, 5)
+        return await answer
 
     assert asyncio.run(ask()).status == 500
     assert [str(error) for error in seen] == ['Function raised StopIteration']
@@ -437,12 +438,12 @@ async def test_stop_iteration_while_a_source_is_closed_does_not_hang() -> None:
         close = _stop
 
     with pytest.raises(RuntimeError, match='Function raised'):
-        await asyncio.wait_for(close_body_async(Source()), 5)
+        await close_body_async(Source())
 
     items: t.Any = iterate_in_thread(Source())
     assert await items.__anext__() == b'a'
     with pytest.raises(RuntimeError, match='Function raised'):
-        await asyncio.wait_for(items.aclose(), 5)
+        await items.aclose()
 
 
 def _append_to(errors: t.List[Exception]) -> t.Callable[[Exception, object], None]:

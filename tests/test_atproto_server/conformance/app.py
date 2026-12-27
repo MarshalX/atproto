@@ -39,6 +39,7 @@ from atproto_server.exceptions import (
     UpstreamError,
     XrpcServerError,
 )
+from atproto_server.routing import DEFAULT_STREAM_TIMEOUT
 
 from tests.test_atproto_server import lexicons
 from tests.test_atproto_server.conformance.harness import AnyServer
@@ -47,7 +48,6 @@ JSON_LIMIT: t.Final = 2_000
 RAW_LIMIT: t.Final = 200_000
 JSON_DEPTH: t.Final = 10
 STREAM_BUFFER: t.Final = 64 * 1024
-STREAM_TIMEOUT: t.Final = 0.5
 
 TOKEN: t.Final = 'secret-token'  # noqa: S105
 DID: t.Final = 'did:plc:alice'
@@ -83,7 +83,7 @@ class Probe:
 
     def wait_for(self, event: str) -> None:
         """Wait until the application reports an event and drop the earlier ones."""
-        while self.events.get(timeout=10) != event:
+        while self.events.get() != event:
             pass
 
 
@@ -110,7 +110,7 @@ class AsyncTokenAuth(AsyncAuth[str]):
         return _check_token(request)
 
 
-def build_server(probe: Probe, *, is_async: bool, stream_timeout: float = STREAM_TIMEOUT) -> AnyServer:
+def build_server(probe: Probe, *, is_async: bool, stream_timeout: float = DEFAULT_STREAM_TIMEOUT) -> AnyServer:
     """Create the server under test."""
     limits = Limits(
         json_body=JSON_LIMIT,
@@ -260,7 +260,7 @@ class _SyncHandlers:
                 if params.kind == 'late':
                     raise RuntimeError(SECRET)
                 if params.kind == 'steps':
-                    assert self._probe.release.wait(10)
+                    assert self._probe.release.wait()
                 if params.kind == 'endless':
                     time.sleep(0.01)
         finally:
@@ -323,7 +323,7 @@ class _AsyncHandlers:
                 if params.kind == 'late':
                     raise RuntimeError(SECRET)
                 if params.kind == 'steps':
-                    assert await asyncio.to_thread(self._probe.release.wait, 10)
+                    assert await asyncio.to_thread(self._probe.release.wait)
                 if params.kind == 'endless':
                     await asyncio.sleep(0.01)
         finally:

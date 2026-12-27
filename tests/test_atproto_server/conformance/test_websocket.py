@@ -21,14 +21,14 @@ JSON: t.Final = 'xrpc.v1.json'
 def _open(app: RunningApp, path: str, *subprotocols: str, **kwargs: t.Any) -> ClientConnection:
     url = f'{app.url}{app.mount}/xrpc/{path}'.replace('http', 'ws', 1)
     offered = [Subprotocol(subprotocol) for subprotocol in subprotocols] or None
-    return connect(url, subprotocols=offered, open_timeout=10, close_timeout=1, **kwargs)
+    return connect(url, subprotocols=offered, open_timeout=None, close_timeout=1, **kwargs)
 
 
 def _read_all(connection: Connection) -> t.Tuple[t.List[t.Union[str, bytes]], t.Optional[int]]:
     frames = []
     try:
         while True:
-            frames.append(connection.recv(timeout=10))
+            frames.append(connection.recv())
     except ConnectionClosed:
         return frames, connection.close_code
 
@@ -100,7 +100,7 @@ def test_error_frame_in_json(app: RunningApp) -> None:
 @pytest.mark.parametrize('message', ['text', b'bytes'])
 def test_message_of_the_client_closes_the_connection(app: RunningApp, message: t.Union[str, bytes]) -> None:
     with _open(app, 'com.example.subscribe?kind=open&count=1') as connection:
-        connection.recv(timeout=10)
+        connection.recv()
         connection.send(message)
         (raw_frame,), code = _read_all(connection)
 
@@ -114,21 +114,27 @@ def test_message_of_the_client_closes_the_connection(app: RunningApp, message: t
 @needs(Feature.WEBSOCKET)
 def test_disconnect_closes_the_handler(app: RunningApp) -> None:
     with _open(app, 'com.example.subscribe?kind=open&count=1') as connection:
-        connection.recv(timeout=10)
+        connection.recv()
 
     app.probe.wait_for('closed')
     assert app.probe.errors == []
 
 
 @needs(Feature.WEBSOCKET)
-def test_slow_consumer_is_dropped(app: RunningApp) -> None:
-    path = 'com.example.subscribe?kind=big&count=100000'
-    with _open(app, path, max_queue=1, compression=None) as connection:
-        app.probe.wait_for('closed')
-        frames, _ = _read_all(connection)
+def test_slow_consumer_is_dropped(harness: Harness) -> None:
+    for module in harness.requires:
+        pytest.importorskip(module)
+
+    probe = application.Probe('')
+    server = application.build_server(probe, is_async=harness.is_async, stream_timeout=0.5)
+    with harness.serve(server, '') as url:
+        socket_url = f'{url}/xrpc/com.example.subscribe?kind=big&count=100000'.replace('http', 'ws', 1)
+        with connect(socket_url, open_timeout=None, close_timeout=1, max_queue=1, compression=None) as connection:
+            probe.wait_for('closed')
+            frames, _ = _read_all(connection)
 
     assert len(frames) < 100_000
-    assert app.probe.errors == []
+    assert probe.errors == []
 
 
 @needs(Feature.WEBSOCKET)
@@ -136,11 +142,11 @@ def test_consumer_that_pauses_gets_everything(harness: Harness) -> None:
     for module in harness.requires:
         pytest.importorskip(module)
 
-    server = application.build_server(application.Probe(''), is_async=harness.is_async, stream_timeout=60)
+    server = application.build_server(application.Probe(''), is_async=harness.is_async)
     with harness.serve(server, '') as url:
         socket_url = f'{url}/xrpc/com.example.subscribe?kind=big&count=1000'.replace('http', 'ws', 1)
-        with connect(socket_url, open_timeout=10, close_timeout=1, compression=None) as connection:
-            first = connection.recv(timeout=10)
+        with connect(socket_url, open_timeout=None, close_timeout=1, compression=None) as connection:
+            first = connection.recv()
             time.sleep(0.1)
             frames, code = _read_all(connection)
 
@@ -153,7 +159,7 @@ def test_consumer_that_pauses_gets_everything(harness: Harness) -> None:
 @pytest.mark.parametrize('path', ['com.example.subscribe', 'com.example.subscribeJson', 'com.example.unknown', 'x'])
 def test_handshake_is_refused(app: RunningApp, path: str) -> None:
     with pytest.raises((InvalidStatus, ConnectionClosed)), _open(app, path) as connection:
-        connection.recv(timeout=10)
+        connection.recv()
 
 
 @needs(Feature.WEBSOCKET, Feature.WEBSOCKET_REFUSAL)
