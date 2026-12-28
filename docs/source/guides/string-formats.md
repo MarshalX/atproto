@@ -20,7 +20,7 @@ These formats are a working empirical understanding of the required formats base
 
 - [AT Protocol Lexicon](https://atproto.com/specs/lexicon)
 
-- [AT Protocol Interoperability Test Files](https://github.com/bluesky-social/atproto/tree/main/interop-test-files/syntax)
+- [AT Protocol Interoperability Test Files](https://github.com/bluesky-social/atproto-interop-tests/tree/main/syntax)
 
 :::
 
@@ -73,8 +73,9 @@ A space reference must follow the pattern `at:space/did/space-type/space-key`:
 
 ### CID (Content Identifier)
 Must be:
-- Minimum 8 characters
-- Alphanumeric characters and plus signs only
+- 8-256 characters
+- Alphanumeric characters, plus and equals signs only
+- Not a CIDv0, which starts with `Qm`
 
 ### DateTime
 Requirements:
@@ -104,13 +105,13 @@ Requirements:
 - Must have a scheme starting with a letter
 - Must have authority (netloc) or path/query/fragment
 - Max 8KB length
-- No spaces allowed
-- Must follow RFC-3986 format
+- No whitespace or control characters allowed
 
 ### Language
-Must match pattern:
-- 2-3 letter language code or 'i'
-- Optional subtag with alphanumeric chars and hyphens
+A BCP 47 language tag must be:
+- A well-formed tag with a lowercase 2-3 letter language code
+- Or a private-use tag, such as `x-private`, or a grandfathered one, such as `i-klingon`
+- Without repeated variants and extensions
 
 ## Using validation in your code
 

@@ -224,7 +224,7 @@ def test_callback_needs_the_browser_that_started(
     if cookie == 'foreign':
         victim.start()
     elif cookie == 'changed':
-        victim.cookies[_ATTEMPT] = browser.cookies[_ATTEMPT][:-2] + 'AA'
+        victim.cookies[_ATTEMPT] = browser.cookies[_ATTEMPT][:-1] + '!'
 
     assert victim.send('GET', '/oauth/callback', params).status == 400
     assert _SESSION not in victim.cookies

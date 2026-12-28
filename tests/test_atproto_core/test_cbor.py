@@ -1,9 +1,14 @@
+import base64
+import hashlib
+import json
 import typing as t
 
 import pytest
 from atproto_core.cbor import decode_dag, decode_dag_multi, encode_dag
 from atproto_core.cid import CID
 from atproto_core.exceptions import DAGCBORDecodingError, DAGCBOREncodingError
+
+from tests.interop_test_files import DATA_MODEL_TEST_FILES_DIR
 
 _CID = 'bafyreidefdycgbfy3oglcb6ism3eqhyp5llsrpzxjsuac2gsy4mtrtx244'
 _CID_BYTES = bytes.fromhex('017112206428f02304b8db8cb107c89336481f0fead728bf374ca80168d2c71938cefae7')
@@ -157,3 +162,27 @@ def test_encode_dag_roundtrip() -> None:
 def test_encode_dag_rejects_unsupported_value(value: t.Any) -> None:
     with pytest.raises(DAGCBOREncodingError):
         encode_dag(value)
+
+
+def _from_json_form(value: object) -> t.Any:
+    if isinstance(value, list):
+        return [_from_json_form(item) for item in t.cast('t.List[object]', value)]
+    if not isinstance(value, dict):
+        return value
+
+    value = t.cast('t.Dict[str, t.Any]', value)
+    if '$link' in value:
+        return CID(value['$link'])
+    if '$bytes' in value:
+        return base64.b64decode(value['$bytes'] + '==')
+
+    return {name: _from_json_form(item) for name, item in value.items()}
+
+
+def test_interop_data_model() -> None:
+    path = DATA_MODEL_TEST_FILES_DIR / 'data-model-fixtures.json'
+    for case in json.loads(path.read_text(encoding='UTF-8')):
+        data = encode_dag(_from_json_form(case['json']))
+
+        assert data == base64.b64decode(case['cbor_base64'] + '==')
+        assert CID(b'\x01\x71\x12\x20' + hashlib.sha256(data).digest()) == CID(case['cid'])

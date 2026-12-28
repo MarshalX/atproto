@@ -4,6 +4,7 @@ import json
 import math
 import re
 import typing as t
+from decimal import Decimal, InvalidOperation
 
 from atproto_server.exceptions import InvalidRequestError
 
@@ -108,10 +109,24 @@ def _parse_integer(text: str) -> int:
     raise _InvalidJsonError('Request body has an integer that does not fit in 64 bits')
 
 
-def _parse_float(text: str) -> float:
+def _parse_float(text: str) -> t.Union[int, float]:
     value = float(text)
     if not math.isfinite(value):
         raise _InvalidJsonError('Request body has a number that is too large')
+
+    # the exponent of a zero may be huge, and Decimal would expand it
+    if not value and not text.lower().partition('e')[0].strip('-0.'):
+        return 0
+    if not value.is_integer():
+        return value
+
+    # JSON does not tell 1.0 from 1, and a float may be rounded to a whole number
+    try:
+        exact = Decimal(text)
+    except InvalidOperation:
+        return value
+    if _MIN_INTEGER <= exact <= _MAX_INTEGER and exact == exact.to_integral_value():
+        return int(exact)
 
     return value
 
