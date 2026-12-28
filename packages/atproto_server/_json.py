@@ -114,6 +114,12 @@ def _parse_float(text: str) -> t.Union[int, float]:
     if not math.isfinite(value):
         raise _InvalidJsonError('Request body has a number that is too large')
 
+    # the exponent of a zero may be huge, and Decimal would expand it
+    if not value and not text.lower().partition('e')[0].strip('-0.'):
+        return 0
+    if not value.is_integer():
+        return value
+
     # JSON does not tell 1.0 from 1, and a float may be rounded to a whole number
     try:
         exact = Decimal(text)

@@ -1,13 +1,22 @@
+import _pydecimal
+import decimal
 import json
 import typing as t
 
 import pytest
 from atproto_lexicon._data_model import check_data
 from atproto_lexicon.exceptions import LexiconValidationError
+from atproto_server import _json
 from atproto_server._json import parse_json_object
 from atproto_server.exceptions import InvalidRequestError
 
 from tests.interop_test_files import DATA_MODEL_TEST_FILES_DIR
+
+
+@pytest.fixture(autouse=True, params=[decimal, _pydecimal], ids=['decimal', 'pydecimal'])
+def _decimal_module(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(_json, 'Decimal', request.param.Decimal)
+    monkeypatch.setattr(_json, 'InvalidOperation', request.param.InvalidOperation)
 
 
 def _read_bodies(filename: str) -> t.List[t.Any]:
@@ -39,6 +48,9 @@ def test_invalid_data(body: bytes) -> None:
         ('-2.0', -2),
         ('1e3', 1000),
         ('-0.0', 0),
+        ('0e99999999', 0),
+        ('-0.0E+99999999999999999999999', 0),
+        ('0e-99999999999999999999999', 0),
         ('9007199254740993.0', 9007199254740993),
         ('9223372036854775807.0', 2**63 - 1),
         ('-9223372036854775808.0', -(2**63)),
@@ -63,7 +75,6 @@ def test_whole_number_is_integer(number: str, expected: int) -> None:
         '-9223372036854775809.0',
         '1e300',
         '1e-99999999999999999999999',
-        '0e99999999999999999999999',
     ],
 )
 def test_other_float_is_refused(number: str) -> None:
