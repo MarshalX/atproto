@@ -27,6 +27,9 @@ class Data(base.DataModelBase):
     mod_tool: t.Optional['models.ToolsOzoneModerationDefs.ModTool'] = (
         None  #: This will be propagated to the moderation event when it is applied.
     )
+    report_action: t.Optional['models.ToolsOzoneModerationEmitEvent.ReportAction'] = (
+        None  #: Close selected reports on each scheduled account immediately. Reports are linked to the scheduling event. If execution fails, reports still closed by this schedule are reopened for review.
+    )
 
 
 class DataDict(t.TypedDict):
@@ -37,6 +40,9 @@ class DataDict(t.TypedDict):
     mod_tool: te.NotRequired[
         t.Optional['models.ToolsOzoneModerationDefs.ModTool']
     ]  #: This will be propagated to the moderation event when it is applied.
+    report_action: te.NotRequired[
+        t.Optional['models.ToolsOzoneModerationEmitEvent.ReportAction']
+    ]  #: Close selected reports on each scheduled account immediately. Reports are linked to the scheduling event. If execution fails, reports still closed by this schedule are reopened for review.
 
 
 class Takedown(base.ModelBase):
