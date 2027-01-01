@@ -457,8 +457,14 @@ if t.TYPE_CHECKING:
     from atproto_client.models.com.germnetwork import declaration as ComGermnetworkDeclaration
     from atproto_client.models.internal.bsky.actor import get_profiles as InternalBskyActorGetProfiles
     from atproto_client.models.internal.bsky.contact import send_notification as InternalBskyContactSendNotification
+    from atproto_client.models.internal.bsky.feed import get_author_feed as InternalBskyFeedGetAuthorFeed
+    from atproto_client.models.internal.bsky.feed import get_post_thread as InternalBskyFeedGetPostThread
     from atproto_client.models.internal.bsky.feed import get_posts as InternalBskyFeedGetPosts
+    from atproto_client.models.internal.bsky.feed import get_quotes as InternalBskyFeedGetQuotes
+    from atproto_client.models.internal.bsky.graph import get_relationships as InternalBskyGraphGetRelationships
+    from atproto_client.models.internal.bsky.identity import resolve_handle as InternalBskyIdentityResolveHandle
     from atproto_client.models.internal.bsky.moderation import defs as InternalBskyModerationDefs
+    from atproto_client.models.internal.bsky.unspecced import get_trends as InternalBskyUnspeccedGetTrends
     from atproto_client.models.network.bsky.jetstream import get_block as NetworkBskyJetstreamGetBlock
     from atproto_client.models.network.bsky.jetstream import get_segment as NetworkBskyJetstreamGetSegment
     from atproto_client.models.network.bsky.jetstream import (
@@ -547,6 +553,7 @@ if t.TYPE_CHECKING:
     from atproto_client.models.tools.ozone.queue import unassign_moderator as ToolsOzoneQueueUnassignModerator
     from atproto_client.models.tools.ozone.queue import update_queue as ToolsOzoneQueueUpdateQueue
     from atproto_client.models.tools.ozone.report import assign_moderator as ToolsOzoneReportAssignModerator
+    from atproto_client.models.tools.ozone.report import close_report as ToolsOzoneReportCloseReport
     from atproto_client.models.tools.ozone.report import close_reports as ToolsOzoneReportCloseReports
     from atproto_client.models.tools.ozone.report import create_activity as ToolsOzoneReportCreateActivity
     from atproto_client.models.tools.ozone.report import defs as ToolsOzoneReportDefs
@@ -983,8 +990,14 @@ __all__ = [
     'ComGermnetworkDeclaration',
     'InternalBskyActorGetProfiles',
     'InternalBskyContactSendNotification',
+    'InternalBskyFeedGetAuthorFeed',
+    'InternalBskyFeedGetPostThread',
     'InternalBskyFeedGetPosts',
+    'InternalBskyFeedGetQuotes',
+    'InternalBskyGraphGetRelationships',
+    'InternalBskyIdentityResolveHandle',
     'InternalBskyModerationDefs',
+    'InternalBskyUnspeccedGetTrends',
     'NetworkBskyJetstreamGetBlock',
     'NetworkBskyJetstreamGetSegment',
     'NetworkBskyJetstreamGetZstdDictionary',
@@ -1057,6 +1070,7 @@ __all__ = [
     'ToolsOzoneQueueUnassignModerator',
     'ToolsOzoneQueueUpdateQueue',
     'ToolsOzoneReportAssignModerator',
+    'ToolsOzoneReportCloseReport',
     'ToolsOzoneReportCloseReports',
     'ToolsOzoneReportCreateActivity',
     'ToolsOzoneReportDefs',
@@ -1510,8 +1524,14 @@ class _Ids(_PermissionSetIds):
     ComGermnetworkDeclaration: str = 'com.germnetwork.declaration'
     InternalBskyActorGetProfiles: str = 'internal.bsky.actor.getProfiles'
     InternalBskyContactSendNotification: str = 'internal.bsky.contact.sendNotification'
+    InternalBskyFeedGetAuthorFeed: str = 'internal.bsky.feed.getAuthorFeed'
+    InternalBskyFeedGetPostThread: str = 'internal.bsky.feed.getPostThread'
     InternalBskyFeedGetPosts: str = 'internal.bsky.feed.getPosts'
+    InternalBskyFeedGetQuotes: str = 'internal.bsky.feed.getQuotes'
+    InternalBskyGraphGetRelationships: str = 'internal.bsky.graph.getRelationships'
+    InternalBskyIdentityResolveHandle: str = 'internal.bsky.identity.resolveHandle'
     InternalBskyModerationDefs: str = 'internal.bsky.moderation.defs'
+    InternalBskyUnspeccedGetTrends: str = 'internal.bsky.unspecced.getTrends'
     NetworkBskyJetstreamGetBlock: str = 'network.bsky.jetstream.getBlock'
     NetworkBskyJetstreamGetSegment: str = 'network.bsky.jetstream.getSegment'
     NetworkBskyJetstreamGetZstdDictionary: str = 'network.bsky.jetstream.getZstdDictionary'
@@ -1584,6 +1604,7 @@ class _Ids(_PermissionSetIds):
     ToolsOzoneQueueUnassignModerator: str = 'tools.ozone.queue.unassignModerator'
     ToolsOzoneQueueUpdateQueue: str = 'tools.ozone.queue.updateQueue'
     ToolsOzoneReportAssignModerator: str = 'tools.ozone.report.assignModerator'
+    ToolsOzoneReportCloseReport: str = 'tools.ozone.report.closeReport'
     ToolsOzoneReportCloseReports: str = 'tools.ozone.report.closeReports'
     ToolsOzoneReportCreateActivity: str = 'tools.ozone.report.createActivity'
     ToolsOzoneReportDefs: str = 'tools.ozone.report.defs'

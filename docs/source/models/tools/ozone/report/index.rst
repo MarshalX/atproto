@@ -17,6 +17,12 @@ Report intake and handling.
 
       Assign a report to a user.
 
+   .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` closeReport
+      :link: /models/tools/ozone/report/closeReport
+      :link-type: doc
+
+      Close a report as actioned with provided ``actionEventId`` or no-action if it is omitted.
+
    .. grid-item-card:: :octicon:`zap;1em;sd-mr-1` closeReports
       :link: /models/tools/ozone/report/closeReports
       :link-type: doc
@@ -118,6 +124,7 @@ Report intake and handling.
    :maxdepth: 1
 
    assignModerator </models/tools/ozone/report/assignModerator>
+   closeReport </models/tools/ozone/report/closeReport>
    closeReports </models/tools/ozone/report/closeReports>
    createActivity </models/tools/ozone/report/createActivity>
    defs </models/tools/ozone/report/defs>

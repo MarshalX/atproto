@@ -11563,6 +11563,9 @@ class InternalBskyNamespace(AsyncNamespaceBase):
         self.actor = InternalBskyActorNamespace(self._client)
         self.contact = InternalBskyContactNamespace(self._client)
         self.feed = InternalBskyFeedNamespace(self._client)
+        self.graph = InternalBskyGraphNamespace(self._client)
+        self.identity = InternalBskyIdentityNamespace(self._client)
+        self.unspecced = InternalBskyUnspeccedNamespace(self._client)
 
 
 class InternalBskyActorNamespace(AsyncNamespaceBase):
@@ -11626,6 +11629,60 @@ class InternalBskyContactNamespace(AsyncNamespaceBase):
 
 
 class InternalBskyFeedNamespace(AsyncNamespaceBase):
+    async def get_author_feed(
+        self,
+        data: t.Union[models.InternalBskyFeedGetAuthorFeed.Data, models.InternalBskyFeedGetAuthorFeed.DataDict],
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyFeedGetAuthorFeed.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Get a view of an actor's author feed (posts and reposts by the author).
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyFeedGetAuthorFeed.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyFeedGetAuthorFeed.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.feed.getAuthorFeed',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyFeedGetAuthorFeed.Response)
+
+    async def get_post_thread(
+        self,
+        data: t.Union[models.InternalBskyFeedGetPostThread.Data, models.InternalBskyFeedGetPostThread.DataDict],
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyFeedGetPostThread.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Get posts in a thread.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyFeedGetPostThread.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyFeedGetPostThread.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.feed.getPostThread',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyFeedGetPostThread.Response)
+
     async def get_posts(
         self,
         data: t.Union[models.InternalBskyFeedGetPosts.Data, models.InternalBskyFeedGetPosts.DataDict],
@@ -11652,6 +11709,122 @@ class InternalBskyFeedNamespace(AsyncNamespaceBase):
             **kwargs,
         )
         return get_response_model(response, models.InternalBskyFeedGetPosts.Response)
+
+    async def get_quotes(
+        self,
+        data: t.Union[models.InternalBskyFeedGetQuotes.Data, models.InternalBskyFeedGetQuotes.DataDict],
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyFeedGetQuotes.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Get a list of quotes for a given post.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyFeedGetQuotes.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyFeedGetQuotes.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.feed.getQuotes',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyFeedGetQuotes.Response)
+
+
+class InternalBskyGraphNamespace(AsyncNamespaceBase):
+    async def get_relationships(
+        self,
+        data: t.Union[models.InternalBskyGraphGetRelationships.Data, models.InternalBskyGraphGetRelationships.DataDict],
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyGraphGetRelationships.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Enumerate public relationships between one account and a list of other accounts.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyGraphGetRelationships.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyGraphGetRelationships.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.graph.getRelationships',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyGraphGetRelationships.Response)
+
+
+class InternalBskyIdentityNamespace(AsyncNamespaceBase):
+    async def resolve_handle(
+        self,
+        data: t.Union[models.InternalBskyIdentityResolveHandle.Data, models.InternalBskyIdentityResolveHandle.DataDict],
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyIdentityResolveHandle.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Resolve an atproto handle to a DID without requiring bidirectional verification.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyIdentityResolveHandle.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyIdentityResolveHandle.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.identity.resolveHandle',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyIdentityResolveHandle.Response)
+
+
+class InternalBskyUnspeccedNamespace(AsyncNamespaceBase):
+    async def get_trends(
+        self,
+        data: t.Optional[
+            t.Union[models.InternalBskyUnspeccedGetTrends.Data, models.InternalBskyUnspeccedGetTrends.DataDict]
+        ] = None,
+        **kwargs: t.Any,
+    ) -> 'models.InternalBskyUnspeccedGetTrends.Response':
+        """[NOTE: internal definition, should not be relied on by non-Bluesky services] Get the current trends on the network.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.InternalBskyUnspeccedGetTrends.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.InternalBskyUnspeccedGetTrends.Data)
+        response = await self._client.invoke_procedure(
+            'internal.bsky.unspecced.getTrends',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.InternalBskyUnspeccedGetTrends.Response)
 
 
 class NetworkNamespace(AsyncNamespaceBase):
@@ -14909,6 +15082,33 @@ class ToolsOzoneReportNamespace(AsyncNamespaceBase):
             **kwargs,
         )
         return get_response_model(response, models.ToolsOzoneReportDefs.AssignmentView)
+
+    async def close_report(
+        self,
+        data: t.Union[models.ToolsOzoneReportCloseReport.Data, models.ToolsOzoneReportCloseReport.DataDict],
+        **kwargs: t.Any,
+    ) -> 'models.ToolsOzoneReportCloseReport.Response':
+        """Close a report as actioned with provided `actionEventId` or no-action if it is omitted.
+
+        Args:
+            data: Input data.
+            **kwargs: Arbitrary arguments to HTTP request.
+
+        Returns:
+            :obj:`models.ToolsOzoneReportCloseReport.Response`: Output model.
+
+        Raises:
+            :class:`atproto.exceptions.AtProtocolError`: Base exception.
+        """
+        data_model = get_or_create(data, models.ToolsOzoneReportCloseReport.Data)
+        response = await self._client.invoke_procedure(
+            'tools.ozone.report.closeReport',
+            data=data_model,
+            input_encoding='application/json',
+            output_encoding='application/json',
+            **kwargs,
+        )
+        return get_response_model(response, models.ToolsOzoneReportCloseReport.Response)
 
     async def close_reports(
         self,

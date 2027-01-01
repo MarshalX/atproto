@@ -29,11 +29,29 @@ Internal Bluesky lexicons.
 
       Internal feed endpoints.
 
+   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` graph
+      :link: /models/internal/bsky/graph/index
+      :link-type: doc
+
+      Graph.
+
+   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` identity
+      :link: /models/internal/bsky/identity/index
+      :link-type: doc
+
+      Identity.
+
    .. grid-item-card:: :octicon:`lock;1em;sd-mr-1` moderation
       :link: /models/internal/bsky/moderation/index
       :link-type: doc
 
       Internal moderation endpoints.
+
+   .. grid-item-card:: :octicon:`file-directory;1em;sd-mr-1` unspecced
+      :link: /models/internal/bsky/unspecced/index
+      :link-type: doc
+
+      Unspecced.
 
 .. toctree::
    :hidden:
@@ -42,4 +60,7 @@ Internal Bluesky lexicons.
    actor </models/internal/bsky/actor/index>
    contact </models/internal/bsky/contact/index>
    feed </models/internal/bsky/feed/index>
+   graph </models/internal/bsky/graph/index>
+   identity </models/internal/bsky/identity/index>
    moderation </models/internal/bsky/moderation/index>
+   unspecced </models/internal/bsky/unspecced/index>
