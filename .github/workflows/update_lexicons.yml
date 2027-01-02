@@ -17,48 +17,31 @@ jobs:
 
     steps:
       - name: Checkout repository.
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
 
       # Poetry itself requires Python 3.10+, but codegen runs on the oldest supported Python.
       # Poetry is installed with its own interpreter and creates the venv with the active one.
       - name: Set up Python for Poetry.
-        id: poetry-python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: '3.13'
 
-      - name: Load cached Poetry installation.
-        id: cached-poetry
-        uses: actions/cache@v5
-        with:
-          path: ~/.local
-          key: poetry-${{ runner.os }}-${{ steps.poetry-python.outputs.python-version }}-2.4.1  # bump the suffix to reset the cache
-
       - name: Setup Poetry.
-        if: steps.cached-poetry.outputs.cache-hit != 'true'
-        uses: snok/install-poetry@v1
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263  # v1.4.2
         with:
           version: 2.4.1
+          # virtualenv 21.16 and packaging 26.4 require Python 3.10+, which breaks the 3.9 jobs
+          plugins: virtualenv<21.16 packaging<26.4
 
       - name: Add Poetry to PATH.
         run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Set up Python.
-        id: setup-python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: '3.9'
 
-      - name: Load cached venv.
-        id: cached-venv
-        # "full" prefix shares the venv with codegen.yml (same full install).
-        uses: actions/cache@v5
-        with:
-          path: .venv
-          key: venv-full-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('**/poetry.lock') }}
-
       - name: Install dependencies.
-        if: steps.cached-venv.outputs.cache-hit != 'true'
         run: poetry install --no-interaction
 
       - name: Update lexicons and regen.
@@ -68,7 +51,7 @@ jobs:
           poetry run python update_lexicons.py
 
       - name: Create Pull Request.
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@ed93a59139395e0bda6bede05b747788823fdab4  # v8.1.7
         with:
           token: ${{ secrets.PAT }}
           committer: Ilya (Marshal) <ilya@marshal.dev>

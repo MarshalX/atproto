@@ -224,8 +224,9 @@ def test_pds_name_of_a_private_address_is_refused(
 
 def test_other_host_is_checked(call: _Caller, server: _Server) -> None:
     for url in (server.url, f'https://video.example:{server.server_port}/', f'http://pds.example:{server.server_port}'):
-        with pytest.raises(NetworkError):
+        with pytest.raises(NetworkError) as error:
             call('https://pds.example', url)
+        assert str(error.value) == str(error.value.__cause__) != ''
 
     assert server.connections == 0
 

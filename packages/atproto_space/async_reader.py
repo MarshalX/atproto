@@ -3,6 +3,7 @@ import contextlib
 import typing as t
 
 import typing_extensions as te
+from atproto_client._response_limit import MAX_JSON_RESPONSE_SIZE
 from atproto_client.client.base import AsyncClientBase
 from atproto_client.request import AsyncRequest
 from atproto_client.utils import paginate
@@ -32,6 +33,14 @@ AsyncNotifyRegistrationProvider = t.Callable[
 AsyncCidLookup = t.Callable[[str, str], t.Union[t.Optional[str], t.Awaitable[t.Optional[str]]]]
 
 _ALL_RECORDS_CONCURRENCY: t.Final = 4
+
+
+class _AsyncHostClient(AsyncClientBase):
+    """Client of a host that a stranger may have chosen."""
+
+    @te.override
+    def _get_max_json_response_size(self) -> int:
+        return MAX_JSON_RESPONSE_SIZE
 
 
 class AsyncSpaceReader(_SpaceReaderBase):
@@ -439,10 +448,10 @@ class AsyncSpaceReader(_SpaceReaderBase):
                 await asyncio.gather(*tasks, return_exceptions=True)
 
     @te.override
-    def _xrpc(self, service: str) -> AsyncClientBase:
+    def _xrpc(self, service: str) -> _AsyncHostClient:
         # a client may have been given the request since the reader was built
         check_request(self._request)
-        return AsyncClientBase(service, self._request)
+        return _AsyncHostClient(service, self._request)
 
     @te.override
     async def _authorize(

@@ -39,12 +39,12 @@ class SessionMethodsMixin(TimeMethodsMixin, _ClientCommonMethodsMixin):
         return self._session_dispatcher.auth_session
 
     @property
-    def _auth_session_did(self) -> t.Optional[str]:
+    def _session_did(self) -> t.Optional[str]:
         auth_session = self._auth_session
         if auth_session is not None:
             return auth_session.did
 
-        return None
+        return None if self._session is None else self._session.did
 
     @te.override
     def _get_max_json_response_size(self) -> t.Optional[int]:

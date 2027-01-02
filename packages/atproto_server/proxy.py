@@ -397,13 +397,13 @@ def _select_response_headers(response: httpx.Response, extra: t.Sequence[str] = 
         for name in names
         if name in response.headers
         and _is_plain_text(response.headers[name])
-        and not _is_false_length(name, response.headers)
+        and not _is_false_length(name, response.headers, response.status_code)
     }
 
 
-def _is_false_length(name: str, headers: t.Container[str]) -> bool:
-    """Tell whether the header is a length of a chunked body, which has another one."""
-    return name == 'content-length' and 'transfer-encoding' in headers
+def _is_false_length(name: str, headers: t.Container[str], status: t.Optional[int] = None) -> bool:
+    """Tell whether the header is not the length of the body: a chunked one has another, and a 204 has no body."""
+    return name == 'content-length' and ('transfer-encoding' in headers or status == 204)
 
 
 def _is_plain_text(value: str) -> bool:
@@ -548,15 +548,34 @@ class _AsyncDownload(t.AsyncIterator[bytes]):
         self._chunks = response.aiter_raw()
         self._limits = limits
         self._on_close = on_close
+        self._is_reading = False
+        self._is_expired = False
+        self._expiration: t.Optional[asyncio.Task[None]] = None
+        self._timer = asyncio.get_running_loop().call_later(_get_time_left(limits.deadline), self._expire)
+
+    def _expire(self) -> None:
+        """Free the connection even if the caller has stopped reading."""
+        self._is_expired = True
+        if not self._is_reading:
+            self._expiration = asyncio.ensure_future(self.close())
+
+    def _check_expiration(self) -> None:
+        if self._is_expired:
+            raise UpstreamError('Response of the service took too long')
 
     @te.override
     async def __anext__(self) -> bytes:
+        self._check_expiration()
+        self._is_reading = True
         try:
             with anyio.fail_after(_get_time_left(self._limits.deadline)):
                 chunk = await self._chunks.__anext__()
         except _FORWARDING_ERRORS as e:
             raise UpstreamError(f'Response of the service broke off: {e!r}') from e
+        finally:
+            self._is_reading = False
 
+        self._check_expiration()
         self._limits.add_chunk(chunk)
         return chunk
 
@@ -564,6 +583,7 @@ class _AsyncDownload(t.AsyncIterator[bytes]):
         return b''.join([chunk async for chunk in self])
 
     async def close(self) -> None:
+        self._timer.cancel()
         try:
             await self._response.aclose()
         finally:

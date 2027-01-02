@@ -19,6 +19,7 @@ import typing_extensions as te
 from atproto_core import _safe_http
 from atproto_core._guarded_transport import (
     AsyncGuardedTransport,
+    ForbiddenAddressError,
     GuardedTransport,
     _AsyncBackend,
     _DeadlineStream,
@@ -431,10 +432,41 @@ def test_proxy_from_the_environment_is_optional(
 @pytest.mark.usefixtures('clock')
 @pytest.mark.asyncio
 async def test_slow_lookup_counts_as_connecting(names: _Names, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def getaddrinfo(*_: t.Any, **__: t.Any) -> t.List[t.Any]:
+    async def look_up(*_: t.Any) -> t.List[t.Any]:
         await asyncio.sleep(10)
         return []
 
-    monkeypatch.setattr('anyio.getaddrinfo', getaddrinfo)
+    monkeypatch.setattr(_AsyncBackend, '_look_up', look_up)
     with pytest.raises(httpcore.ConnectTimeout):
         await _AsyncBackend(_allow_all).connect_tcp('a.example', 80, timeout=0.05)
+
+
+@pytest.mark.asyncio
+async def test_slow_lookups_leave_the_threads_of_others(names: _Names, monkeypatch: pytest.MonkeyPatch) -> None:
+    may_end = threading.Event()
+
+    def getaddrinfo(*_: object, **__: object) -> t.List[t.Any]:
+        may_end.wait()
+        return []
+
+    monkeypatch.setattr(socket, 'getaddrinfo', getaddrinfo)
+    backend = _AsyncBackend(_allow_all)
+    lookups = [asyncio.ensure_future(backend.connect_tcp('a.example', 80, timeout=0.05)) for _ in range(50)]
+
+    try:
+        results = await asyncio.gather(*lookups, return_exceptions=True)
+        assert {type(result) for result in results} == {httpcore.ConnectTimeout}
+        assert await asyncio.wait_for(asyncio.to_thread(lambda: 'free'), 30) == 'free'
+    finally:
+        may_end.set()
+
+
+@pytest.mark.asyncio
+async def test_clients_share_the_threads_for_lookups(names: _Names) -> None:
+    names.answers = [[]]
+    backends = [_AsyncBackend(_allow_all) for _ in range(30)]
+    for backend in backends:
+        with pytest.raises(ForbiddenAddressError):
+            await backend.connect_tcp('a.example', 80)
+
+    assert sum(thread.name.startswith('atproto-dns') for thread in threading.enumerate()) <= 16

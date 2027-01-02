@@ -84,7 +84,7 @@ Cursors are instance-local and are not portable between servers or between Jetst
 :::
 
 :::{warning}
-A public host can have several servers behind it, and they may number their events differently. If a reconnect reaches another server, events can be missed. [JetstreamSource](#atproto_indexer.JetstreamSource) of the [indexer](indexer.md) avoids this: without an `api_key`, it stores a time instead of a number.
+A public host can have several servers behind it, and they may number their events differently. If a reconnect, or the switch of [replay](#atproto_jetstream.JetstreamClient.replay) from the archive to the live tail, reaches another server, events can be missed. [JetstreamSource](#atproto_indexer.JetstreamSource) of the [indexer](indexer.md) avoids this: without an `api_key`, it stores a time instead of a number.
 :::
 
 ## Compression
@@ -133,7 +133,7 @@ Jetstream keeps the whole network's history and can replay it. Pass an `api_key`
 :::
 ::::
 
-Or [replay](#atproto_jetstream.JetstreamClient.replay) to sweep the archive and continue into the live tail without a gap:
+Or [replay](#atproto_jetstream.JetstreamClient.replay) to sweep the archive and continue into the live tail of the same server without a gap:
 
 ```{literalinclude} ../../../examples/jetstream/backfill_then_live.py
 :language: python

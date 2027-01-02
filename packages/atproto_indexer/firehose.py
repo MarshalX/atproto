@@ -73,7 +73,7 @@ def _read(frame: MessageFrame, dids: t.Optional[t.Container[str]]) -> t.Optional
         logger.warning('The relay says: %s %s', frame.body.get('name'), frame.body.get('message'))
         return None
 
-    did = frame.body.get('repo') or frame.body.get('did')
+    did = frame.body.get('repo' if frame.type == '#commit' else 'did')
     if not isinstance(did, str) or (dids is not None and did not in dids):
         return _Message(position)
 

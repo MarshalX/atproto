@@ -1,9 +1,13 @@
 """HTTP transports that choose the addresses they connect to."""
 
+import asyncio
+import functools
+import os
 import socket
 import time
 import typing as t
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -25,6 +29,7 @@ DEFAULT_LIMITS: t.Final = httpx.Limits(
 )
 _HTTP_SCHEMES: t.Final = frozenset({'http', 'https'})
 _PROXY_SCHEMES: t.Final = ('http', 'https', 'all')
+_MAX_LOOKUPS: t.Final = 16
 
 IsAllowed: te.TypeAlias = t.Callable[[str], bool]
 SocketOptions: te.TypeAlias = t.Optional[t.Iterable[httpcore.SOCKET_OPTION]]
@@ -155,10 +160,24 @@ class _Backend(httpcore.NetworkBackend):
         raise error or httpcore.ConnectError(host)
 
 
+@functools.cache
+def _get_lookup_threads() -> ThreadPoolExecutor:
+    """Get threads only for lookups: they can not be cancelled, so slow ones would use up those of the event loop."""
+    return ThreadPoolExecutor(_MAX_LOOKUPS, thread_name_prefix='atproto-dns')
+
+
+if hasattr(os, 'register_at_fork'):
+    os.register_at_fork(after_in_child=_get_lookup_threads.cache_clear)
+
+
 class _AsyncBackend(httpcore.AsyncNetworkBackend):
     def __init__(self, is_allowed: IsAllowed) -> None:
         self._is_allowed = is_allowed
         self._backend = t.cast('httpcore.AsyncNetworkBackend', httpcore.AnyIOBackend())
+
+    async def _look_up(self, host: str, port: int) -> t.Any:
+        look_up = functools.partial(socket.getaddrinfo, host, port, type=socket.SOCK_STREAM)
+        return await asyncio.get_running_loop().run_in_executor(_get_lookup_threads(), look_up)
 
     @te.override
     async def connect_tcp(
@@ -172,7 +191,7 @@ class _AsyncBackend(httpcore.AsyncNetworkBackend):
         started_at = time.monotonic()
         try:
             with anyio.fail_after(timeout):
-                found = await anyio.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+                found = await self._look_up(host, port)
         except TimeoutError as e:
             raise httpcore.ConnectTimeout(f'Looking up {host} took too long') from e
         except OSError as e:

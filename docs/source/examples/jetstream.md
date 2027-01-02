@@ -44,7 +44,7 @@ The client tracks the cursor across reconnects on its own. Persist it to survive
 
 ## Replay the archive
 
-`snapshot()` sweeps the sealed archive and stops. `replay()` sweeps it and continues into the live tail without a gap, so a consumer cannot tell where one ended and the other began.
+`snapshot()` sweeps the sealed archive and stops. `replay()` sweeps it and continues into the live tail of the same server without a gap, so a consumer cannot tell where one ended and the other began.
 
 :::{warning}
 The archive is metered in **bytes downloaded**, not requests, and the whole network is roughly 1.85 TB. Filter selectively and check `bytes_downloaded`. See [Metering](../guides/jetstream.md#metering).

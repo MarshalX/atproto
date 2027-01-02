@@ -175,7 +175,8 @@ class TrackerFlows:
         if state is not None and state.inactive is not None:
             return self._doubt_status(state)
 
-        is_whole = isinstance(event, Commit) and event.since is None and verified.inductive
+        is_first = isinstance(event, Commit) and event.since is None and event.prev_data is None
+        is_whole = is_first and verified.inductive
         if state is None and self._on_unknown == 'backfill' and not is_whole:
             return Changes(RepoState(did, synchronized=False, reason='backfill'))
 

@@ -1,10 +1,8 @@
 import binascii
 import re
 import typing as t
-import warnings
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from enum import Enum
 
 from atproto_core._effects import Flow, call, run_flow, run_flow_async
 from atproto_core.uri.space import is_did
@@ -37,15 +35,6 @@ _FORBIDDEN_TYPES: t.Final = frozenset({'at+jwt', 'refresh+jwt', 'dpop+jwt'})
 _MEDIA_TYPE_PREFIX: t.Final = 'application/'
 _SERVICE_ID_REGEX: t.Final = re.compile(r'[A-Za-z0-9._-]+')
 _MAX_QUOTED_LEN: t.Final = 64
-
-
-class _Omitted(Enum):
-    """Default of an argument that must be told apart from an explicit ``None``."""
-
-    OMITTED = 'omitted'
-
-
-_OMITTED: t.Final = _Omitted.OMITTED
 
 
 class JwtPayload(BaseModel):
@@ -224,15 +213,6 @@ class _JwtRequirements:
     max_age: t.Optional[int]
 
 
-def _warn_omitted(name: str) -> None:
-    warnings.warn(
-        f'`{name}` will become a required argument in the next release. '
-        f'Pass the expected value, or `{name}=None` to skip the check.',
-        DeprecationWarning,
-        stacklevel=4,
-    )
-
-
 def _get_audiences(audience: t.Union[str, t.Collection[str]], name: str) -> t.FrozenSet[str]:
     audiences = frozenset({audience} if isinstance(audience, str) else audience)
     if not audiences or '' in audiences:
@@ -242,18 +222,11 @@ def _get_audiences(audience: t.Union[str, t.Collection[str]], name: str) -> t.Fr
 
 
 def _get_requirements(
-    own_did: t.Union[str, t.Collection[str], _Omitted, None],
-    lxm: t.Union[str, _Omitted, None],
+    own_did: t.Union[str, t.Collection[str], None],
+    lxm: t.Optional[str],
     leeway: int,
     max_age: t.Optional[int],
 ) -> _JwtRequirements:
-    if own_did is _OMITTED:
-        _warn_omitted('own_did')
-        own_did = None
-    if lxm is _OMITTED:
-        _warn_omitted('lxm')
-        lxm = None
-
     if lxm == '':
         raise ValueError('`lxm` must not be empty')
 
@@ -430,10 +403,10 @@ def _verify_jwt_flow(
 def verify_jwt(
     jwt: str,
     get_signing_key_callback: GetSigningKeyCallback,
-    own_did: t.Union[str, t.Collection[str], _Omitted, None] = _OMITTED,
+    own_did: t.Union[str, t.Collection[str], None],
     leeway: int = 0,
     *,
-    lxm: t.Union[str, _Omitted, None] = _OMITTED,
+    lxm: t.Optional[str],
     max_age: t.Optional[int] = None,
 ) -> JwtPayload:
     """Verify the given JWT.
@@ -444,9 +417,9 @@ def verify_jwt(
             carry a service ID, such as ``did:plc:abc#svc``. The callback is called again with ``True``, to bypass
             a cache, when the first key does not verify the signature.
         own_did: The accepted audience (aud), or several of them. One must match exactly: a bare DID does not match
-            the same DID with a service fragment. ``None`` skips the check. Omitting it is deprecated.
+            the same DID with a service fragment. ``None`` skips the check.
         leeway: The leeway in seconds to accept when verifying time claims (exp, iat, nbf).
-        lxm: The NSID of the called method (lxm). ``None`` skips the check. Omitting it is deprecated.
+        lxm: The NSID of the called method (lxm). ``None`` skips the check.
         max_age: The longest time in seconds that the token may still be valid for, or may have been issued ago.
             Not limited by default.
 
@@ -474,10 +447,10 @@ def verify_jwt(
 async def verify_jwt_async(
     jwt: str,
     get_signing_key_callback: GetSigningKeyCallbackAsync,
-    own_did: t.Union[str, t.Collection[str], _Omitted, None] = _OMITTED,
+    own_did: t.Union[str, t.Collection[str], None],
     leeway: int = 0,
     *,
-    lxm: t.Union[str, _Omitted, None] = _OMITTED,
+    lxm: t.Optional[str],
     max_age: t.Optional[int] = None,
 ) -> JwtPayload:
     """Asynchronously verify the given JWT.
@@ -488,9 +461,9 @@ async def verify_jwt_async(
             carry a service ID, such as ``did:plc:abc#svc``. The callback is called again with ``True``, to bypass
             a cache, when the first key does not verify the signature.
         own_did: The accepted audience (aud), or several of them. One must match exactly: a bare DID does not match
-            the same DID with a service fragment. ``None`` skips the check. Omitting it is deprecated.
+            the same DID with a service fragment. ``None`` skips the check.
         leeway: The leeway in seconds to accept when verifying time claims (exp, iat, nbf).
-        lxm: The NSID of the called method (lxm). ``None`` skips the check. Omitting it is deprecated.
+        lxm: The NSID of the called method (lxm). ``None`` skips the check.
         max_age: The longest time in seconds that the token may still be valid for, or may have been issued ago.
             Not limited by default.
 

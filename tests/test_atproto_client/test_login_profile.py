@@ -124,3 +124,12 @@ def test_any_other_failure_of_the_lookup_propagates(client: Client, profile_erro
     """A dead session surfaces here, as it did before the lookup became optional."""
     with pytest.raises(type(profile_error)):
         client.login('alice.example.com', 'pw')
+
+
+def test_posting_needs_no_profile(client: Client, calls: t.List[str]) -> None:
+    client.login('alice.example.com', 'pw', fetch_bsky_profile=False)
+
+    with pytest.raises(RequestException):
+        client.send_post('hi')
+
+    assert calls[-1] == 'com.atproto.repo.createRecord'
