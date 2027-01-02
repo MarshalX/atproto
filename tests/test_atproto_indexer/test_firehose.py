@@ -23,6 +23,7 @@ from .harness import Runner, WebSocketServer, wait_until
 Post = models.AppBskyFeedPost
 OTHER_DID = 'did:plc:aaaaaaaaaaaaaaaaaaaaaaaa'
 _TIME = '2026-12-05T00:00:00.000Z'
+_ACCOUNT: t.Dict[str, t.Any] = {'time': _TIME, 'active': False, 'status': 'deactivated'}
 
 
 def encode(kind: str, body: t.Dict[str, t.Any]) -> bytes:
@@ -40,7 +41,7 @@ def encode_commit(seq: int, diff: CommitDiff) -> bytes:
 
 
 def encode_account(seq: int, did: str = DID) -> bytes:
-    return encode('account', {'did': did, 'seq': seq, 'time': _TIME, 'active': False, 'status': 'deactivated'})
+    return encode('account', {**_ACCOUNT, 'did': did, 'seq': seq})
 
 
 class Relay:
@@ -164,7 +165,7 @@ def test_only_chosen_accounts_are_tracked_but_the_cursor_moves(scenario: Scenari
     server = make_server(
         [
             scenario.relay.create('a'),
-            encode_account(2, OTHER_DID),
+            encode('account', {**_ACCOUNT, 'did': OTHER_DID, 'repo': DID, 'seq': 2}),
             encode('commit', {'repo': OTHER_DID, 'seq': 3}),
             encode('commit', {'repo': DID, 'seq': 4}),
             encode('unheard', {'did': DID, 'seq': 5}),

@@ -281,7 +281,7 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
             facets = text.build_facets()
             text = text.build_text()
 
-        repo = self.me.did if self.me else self._auth_session_did
+        repo = self.me.did if self.me else self._session_did
         if profile_identify:
             repo = profile_identify
 
@@ -488,7 +488,7 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        repo = self.me.did if self.me else self._auth_session_did
+        repo = self.me.did if self.me else self._session_did
         if profile_identify:
             repo = profile_identify
 
@@ -653,7 +653,7 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
         """
         subject_obj = models.ComAtprotoRepoStrongRef.Main(cid=cid, uri=uri)
 
-        repo = self.me.did if self.me else self._auth_session_did
+        repo = self.me.did if self.me else self._session_did
         if not repo:
             raise LoginRequiredError
 
@@ -690,7 +690,7 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
         """
         subject_obj = models.ComAtprotoRepoStrongRef.Main(cid=cid, uri=uri)
 
-        repo = self.me.did if self.me else self._auth_session_did
+        repo = self.me.did if self.me else self._session_did
         if not repo:
             raise LoginRequiredError
 
@@ -724,7 +724,7 @@ class Client(SessionDispatchMixin, SessionMethodsMixin, TimeMethodsMixin, Header
         Raises:
             :class:`atproto.exceptions.AtProtocolError`: Base exception.
         """
-        repo = self.me.did if self.me else self._auth_session_did
+        repo = self.me.did if self.me else self._session_did
         if not repo:
             raise LoginRequiredError
 

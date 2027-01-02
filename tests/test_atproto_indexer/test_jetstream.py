@@ -257,8 +257,9 @@ def test_links_and_bytes_are_those_of_dag_cbor(make_runner: MakeRunner, make_ser
     assert records[2] is None
 
 
-def timed_frame(second: int, **changes: t.Any) -> str:
-    return message_frame(commit_payload(1, witnessedAt=f'2026-08-17T12:00:{second:02}.000000Z', **changes))
+def timed_frame(second: int, witnessed_at: t.Optional[str] = None, **changes: t.Any) -> str:
+    time = witnessed_at or f'2026-08-17T12:00:{second:02}.000000Z'
+    return message_frame(commit_payload(1, witnessedAt=time, **changes))
 
 
 def deletion(second: int, rkey: str = 'a', **changes: t.Any) -> str:
@@ -419,3 +420,14 @@ def test_a_time_far_ahead_does_not_stay_in_the_cursor(make_runner: MakeRunner, m
     runner.run_until(lambda: len(seen) == 3)
 
     assert state.get_cursor(f'jetstream:{server.url}') == _MICROSECONDS + 21_000_000
+
+
+def test_an_event_with_a_malformed_time_is_passed_over(make_runner: MakeRunner, make_server: MakeServer) -> None:
+    script = [
+        deletion(20, witnessed_at='2026-08-17T12:00:20.1234567Z'),
+        deletion(21, 'b', witnessed_at='2026-08-17T12:00:21'),
+        deletion(22, 'c', witnessed_at='nonsense'),
+        deletion(23, 'end'),
+    ]
+
+    assert handle_all(make_runner, make_server(script)) == ['delete a', 'delete end']

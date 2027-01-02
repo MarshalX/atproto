@@ -530,10 +530,6 @@ def test_unsafe_address_of_a_public_name(
     def find(*_: object, **__: object) -> object:
         return found
 
-    async def find_async(*_: object, **__: object) -> object:
-        return found
-
-    monkeypatch.setattr('atproto_core._guarded_transport.anyio.getaddrinfo', find_async)
     monkeypatch.setattr('atproto_core._guarded_transport.socket.getaddrinfo', find)
     response = _call(server)
 
@@ -852,6 +848,69 @@ def test_cancellation_closes_the_connection() -> None:
 
     asyncio.run(run())
     assert is_cancelled == [True]
+
+
+@pytest.mark.usefixtures('clock')
+def test_unread_response_is_closed_in_time() -> None:
+    chunks = Chunks([b'a', b'b'])
+
+    async def run() -> None:
+        server = t.cast(
+            'AsyncXrpcServer[t.Any]',
+            _create_server(
+                True, lambda _: httpx.Response(200, stream=chunks), allow=[ProxyRule('*', ['*'])], max_duration=5
+            ),
+        )
+        headers = {'atproto-proxy': _SERVICE, 'authorization': 'Bearer user'}
+        response = await server.handle(make_request(_NSID, headers=headers, is_async=True))
+        body: t.Any = response.body
+        proxy: t.Any = server.proxy
+        assert await body.__anext__() == b'a'
+        assert proxy._calls._total == 1
+
+        await asyncio.sleep(6)
+        assert chunks.is_closed
+        assert proxy._calls._total == 0
+        with pytest.raises(UpstreamError):
+            await body.__anext__()
+
+    asyncio.run(run())
+
+
+def test_response_that_expires_while_it_is_read_is_an_error() -> None:
+    body: t.Any = None
+
+    class LateChunks(Chunks):
+        @te.override
+        async def __aiter__(self) -> t.AsyncIterator[bytes]:
+            yield b'first'
+            body._chunks._expire()
+            yield b'late'
+
+    async def run() -> None:
+        nonlocal body
+        server = t.cast(
+            'AsyncXrpcServer[t.Any]', _create_server(True, lambda _: httpx.Response(200, stream=LateChunks([])))
+        )
+        headers = {'atproto-proxy': _SERVICE, 'authorization': 'Bearer user'}
+        response = await server.handle(make_request(_NSID, headers=headers, is_async=True))
+        body = t.cast('t.Any', response.body)
+        assert await body.__anext__() == b'first'
+        with pytest.raises(UpstreamError, match='too long'):
+            await body.__anext__()
+        await body.close()
+
+    asyncio.run(run())
+
+
+@KINDS
+def test_length_of_an_answer_without_a_body_is_dropped(is_async: bool) -> None:
+    def respond(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(204, headers={'content-length': '10'}, stream=Chunks([]))
+
+    response = _call(_create_server(is_async, respond))
+    assert 'content-length' not in response.headers
+    assert _read(response) == b''
 
 
 class _Service(ThreadingHTTPServer):

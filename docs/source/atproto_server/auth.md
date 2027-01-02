@@ -163,7 +163,7 @@ print(payload.iss)  # the DID that signed the request
 The callback is called with `force_refresh=False` first. If the signature does not verify, it is called again with `force_refresh=True` and the signature is re-checked against the fresh key. That is what makes verification survive a key rotation: a token signed with the new key still verifies even though your cache holds the old one. If the fresh key is identical to the cached one, no second attempt is made and `TokenInvalidSignatureError` is raised.
 
 :::{attention}
-Pass `own_did` and `lxm`. Without `own_did`, a token the same account genuinely issued for a different service verifies against yours. Without `lxm`, a token issued for one method opens every other one. Omitting either is deprecated and will become an error in the next release; pass `None` to skip a check on purpose.
+Pass `own_did` and `lxm`. Without `own_did`, a token the same account genuinely issued for a different service verifies against yours. Without `lxm`, a token issued for one method opens every other one. Both are required; pass `None` to skip a check on purpose.
 :::
 
 The audience is compared exactly, so `did:web:feed.example.com` and `did:web:feed.example.com#bsky_fg` are two audiences. Pass a list to accept both: a PDS names only the DID today.

@@ -175,6 +175,15 @@ def test_new_repository_needs_no_backfill(scenario: Scenario, repo: Repo) -> Non
     assert driver.get_due() == []
 
 
+def test_commit_without_since_on_an_older_tree_is_backfilled(scenario: Scenario, repo: Repo) -> None:
+    driver = scenario.start(on_unknown='backfill')
+    repo.create('a')
+
+    assert driver.track(commit_event(repo.create('b'), since=None)) == []
+    assert driver.get_due() == [DID]
+    assert summary(driver.synchronize()) == [('create', 'a', False), ('create', 'b', False)]
+
+
 def test_sync_event_with_the_same_tree_advances_the_revision(scenario: Scenario, repo: Repo) -> None:
     driver = scenario.start()
     driver.track(commit_event(repo.create('a')))

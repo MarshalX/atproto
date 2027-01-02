@@ -57,7 +57,13 @@ def perform(effect: Effect) -> t.Any:
         time.sleep(effect.seconds)
         return None
 
-    return effect.func(*effect.args, **effect.kwargs)
+    result = effect.func(*effect.args, **effect.kwargs)
+    if inspect.isawaitable(result):
+        if inspect.iscoroutine(result):
+            result.close()
+        raise TypeError('Function must not be asynchronous: nothing awaits its result here')
+
+    return result
 
 
 async def perform_async(effect: Effect) -> t.Any:

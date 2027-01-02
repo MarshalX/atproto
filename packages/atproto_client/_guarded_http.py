@@ -109,9 +109,12 @@ def _get_address_check(policy: 'NetworkPolicy') -> 'IsAllowed':
 
 
 def _check_url(request: httpx.Request, policy: 'NetworkPolicy') -> None:
-    if not is_safe_url(str(request.url), policy.allow_http, policy.allow_private_network):
+    url = str(request.url)
+    if not is_safe_url(url, policy.allow_http, policy.allow_private_network):
         origin = f'{request.url.scheme}://{request.url.host}'
-        raise httpx.UnsupportedProtocol(f'Refusing to request {origin!r}', request=request)
+        is_allowable = is_safe_url(url, allow_http=True, allow_private_network=True)
+        hint = ': the OAuth client needs `allow_http` or `allow_private_network` for it' if is_allowable else ''
+        raise httpx.UnsupportedProtocol(f'Refusing to request {origin!r}{hint}', request=request)
 
 
 class PolicyTransport(httpx.BaseTransport):

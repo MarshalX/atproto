@@ -64,7 +64,7 @@ class RequestErrorBase(AtProtocolError):
     def __str__(self) -> str:
         """Summarize the error response. The full response is available in the :attr:`response` attribute."""
         if self.response is None:
-            return super().__str__()
+            return super().__str__() or str(self.__cause__ or '')
 
         details = _get_error_details(self.response.content)
 

@@ -1,4 +1,5 @@
 import asyncio
+import dataclasses
 import inspect
 import typing as t
 from dataclasses import dataclass
@@ -169,7 +170,7 @@ class Session:
     did: str
     access_jwt: str
     refresh_jwt: str
-    pds_endpoint: str = 'https://bsky.social'  # Backward compatibility for old sessions
+    pds_endpoint: str = 'https://bsky.social'
 
     @property
     def access_jwt_payload(self) -> 'JwtPayload':
@@ -199,12 +200,10 @@ class Session:
     def decode(cls, session_string: str) -> 'Session':
         fields = session_string.split(_SESSION_STRING_SEPARATOR)
 
-        if len(fields) == 4:
-            # Old session format
-            handle, did, access_jwt, refresh_jwt = fields
-            return cls(handle, did, access_jwt, refresh_jwt)
+        if len(fields) != len(dataclasses.fields(cls)):
+            raise ValueError('The session string is malformed or cut off. Log in again to get a new one')
 
-        handle, did, access_jwt, refresh_jwt, pds_endpoint = session_string.split(_SESSION_STRING_SEPARATOR)
+        handle, did, access_jwt, refresh_jwt, pds_endpoint = fields
         return cls(handle, did, access_jwt, refresh_jwt, pds_endpoint)
 
     def copy(self) -> 'Session':

@@ -2,13 +2,12 @@
 
 import abc
 import copy
-import inspect
 import typing as t
 
 import typing_extensions as te
 from atproto_core._effects import Call, Flow, run_flow, run_flow_async
 
-from atproto_server._calls import call_application
+from atproto_server._calls import call_application, is_async_callable
 from atproto_server.exceptions import (
     AuthRequiredError,
     ForbiddenError,
@@ -164,7 +163,7 @@ class _AsyncOptionalAuth(AsyncAuth[t.Optional[CredentialsT]]):
 
 class _RequireAuth(Auth[CredentialsT]):
     def __init__(self, auth: Auth[CredentialsT], predicate: t.Callable[[CredentialsT], bool]) -> None:
-        if inspect.iscoroutinefunction(predicate):
+        if is_async_callable(predicate):
             raise TypeError('Predicate must not be asynchronous')
 
         self._auth = auth

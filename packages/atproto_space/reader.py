@@ -3,6 +3,7 @@ import threading
 import typing as t
 
 import typing_extensions as te
+from atproto_client._response_limit import MAX_JSON_RESPONSE_SIZE
 from atproto_client.client.base import ClientBase
 from atproto_client.request import Request
 from atproto_client.utils import paginate
@@ -24,6 +25,14 @@ DelegationTokenProvider = t.Callable[[SpaceRef], t.Optional[str]]
 ClientAttestationProvider = t.Callable[[str], str]
 NotifyRegistrationProvider = t.Callable[[SpaceRef], t.Optional['models.ComAtprotoSpaceAuthorizeSpaceSync.Notify']]
 CidLookup = t.Callable[[str, str], t.Optional[str]]
+
+
+class _HostClient(ClientBase):
+    """Client of a host that a stranger may have chosen."""
+
+    @te.override
+    def _get_max_json_response_size(self) -> int:
+        return MAX_JSON_RESPONSE_SIZE
 
 
 class SpaceReader(_SpaceReaderBase):
@@ -411,10 +420,10 @@ class SpaceReader(_SpaceReaderBase):
                 yield self._classify_record(repo, record.collection, record.rkey, record.cid, record.value)
 
     @te.override
-    def _xrpc(self, service: str) -> ClientBase:
+    def _xrpc(self, service: str) -> _HostClient:
         # a client may have been given the request since the reader was built
         check_request(self._request)
-        return ClientBase(service, self._request)
+        return _HostClient(service, self._request)
 
     @te.override
     def _authorize(self, renew: bool = False, rejected: t.Optional['SpaceCredential'] = None) -> 'SpaceCredential':

@@ -454,6 +454,12 @@ The hosts that a reader contacts are named by DID documents, which anyone can pu
 Nothing stops a DID document from naming an internal address, and the reader does not check for one. If your service can reach internal systems, restrict its outbound network access.
 :::
 
+A host can also answer with more data than your service has memory for. A JSON answer larger than 16 MiB after decompression raises [ResponseTooLargeError](#atproto_client.exceptions.ResponseTooLargeError). Repos and blobs are not limited, because the size of a file is not known in advance. To limit them as well, set the largest size on the `request` of the reader. That number then applies to every response:
+
+```python
+request.set_max_response_size_source(lambda: 100 * 1024 * 1024)
+```
+
 ## Async
 
 [AsyncSpaceClient](#atproto_space.AsyncSpaceClient), [AsyncSpaceManager](#atproto_space.AsyncSpaceManager) and [AsyncSpaceReader](#atproto_space.AsyncSpaceReader) have the same methods as coroutines, and async iterators where the sync classes return iterators. The providers and the lookup may be synchronous or asynchronous.
@@ -495,6 +501,7 @@ Nothing is proxied. The requests that carry a space credential are made by an HT
 | [RepoGapError](#atproto_space.exceptions.RepoGapError) | A repo cannot be synced from the known state. `pull_repo` reads the repo in full instead, and raises it only when the repo in full is older than the known state, for example after the host restored a backup |
 | [InvalidStarError](#atproto_core.exceptions.InvalidStarError) | The host sent a repo that is not a valid STAR file |
 | [SpaceIdentityError](#atproto_space.exceptions.SpaceIdentityError) | A DID document has no PDS, or no key to verify the responses of its host with |
+| [ResponseTooLargeError](#atproto_client.exceptions.ResponseTooLargeError) | The answer of a host is larger than the limit. See [Running on a server](#running-on-a-server) |
 | [DidNotFoundError](#atproto_identity.exceptions.DidNotFoundError) | The authority of the space, or the account of a repo, has no DID document |
 | [SpaceTokenError](#atproto_space.exceptions.SpaceTokenError) | The host of the space issued a malformed credential |
 | [LoginRequiredError](#atproto_client.exceptions.LoginRequiredError) | The client of a `SpaceClient` or a `SpaceManager` is not logged in |

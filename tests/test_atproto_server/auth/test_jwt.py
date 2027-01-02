@@ -1,7 +1,6 @@
 import asyncio
 import time
 import typing as t
-import warnings
 
 import pytest
 import typing_extensions as te
@@ -439,30 +438,12 @@ def test_verify_jwt_propagates_callback_error(verify: _Verify) -> None:
         verify(build_jwt(_K256), BrokenResolver(_K256.did_key), own_did=AUD, lxm=LXM)
 
 
-@pytest.mark.parametrize(
-    ('kwargs', 'omitted'),
-    [
-        ({}, ['own_did', 'lxm']),
-        ({'own_did': _SERVICE}, ['lxm']),
-        ({'own_did': None}, ['lxm']),
-        ({'lxm': _OTHER_LXM}, ['own_did']),
-        ({'lxm': None}, ['own_did']),
-        ({'own_did': None, 'lxm': None}, []),
-        ({'own_did': _SERVICE, 'lxm': _OTHER_LXM}, []),
-    ],
-)
-def test_verify_jwt_warns_about_omitted_arguments(
-    verify: _Verify, kwargs: t.Dict[str, t.Any], omitted: t.List[str]
-) -> None:
+@pytest.mark.parametrize('kwargs', [{}, {'own_did': _SERVICE}, {'lxm': _OTHER_LXM}])
+def test_verify_jwt_requires_audience_and_method(verify: _Verify, kwargs: t.Dict[str, t.Any]) -> None:
     jwt = build_jwt(_K256, aud=_SERVICE, lxm=_OTHER_LXM)
 
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter('always')
+    with pytest.raises(TypeError, match='required'):
         verify(jwt, _KeyResolver(_K256.did_key), **kwargs)
-
-    assert [warning.category for warning in caught] == [DeprecationWarning] * len(omitted)
-    assert [str(warning.message).split('`')[1] for warning in caught] == omitted
-    assert all(warning.filename == __file__ for warning in caught)
 
 
 _HEADER = encode_json({'typ': 'JWT', 'alg': 'ES256K'})

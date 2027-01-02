@@ -155,7 +155,7 @@ class JetstreamClient(_JetstreamClient):
         *,
         with_cid: bool = True,
     ) -> t.Iterator[SubscribeEventsMessage]:
-        """Replay the archive, then cut over to the live tail without a gap.
+        """Replay the archive, then cut over to the live tail of the same server without a gap.
 
         Note:
             Never terminates: it becomes the live tail once the archive is consumed.
@@ -274,7 +274,7 @@ class AsyncJetstreamClient(_AsyncJetstreamClient):
         *,
         with_cid: bool = True,
     ) -> t.AsyncIterator[SubscribeEventsMessage]:
-        """Replay the archive, then cut over to the live tail without a gap.
+        """Replay the archive, then cut over to the live tail of the same server without a gap.
 
         Note:
             Never terminates: it becomes the live tail once the archive is consumed.

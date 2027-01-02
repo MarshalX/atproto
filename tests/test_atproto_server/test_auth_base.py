@@ -1,4 +1,5 @@
 import asyncio
+import functools
 import threading
 import typing as t
 
@@ -78,6 +79,26 @@ def test_require_awaits_the_predicate() -> None:
         _authenticate(AsyncHeaderAuth('a').require(is_me), a='you')
     with pytest.raises(TypeError):
         HeaderAuth('a').require(t.cast('t.Any', is_me))
+
+
+def test_require_refuses_a_hidden_asynchronous_predicate() -> None:
+    async def is_me(name: str) -> bool:
+        return name == 'me'
+
+    class IsMe:
+        async def __call__(self, name: str) -> bool:
+            return name == 'me'
+
+    for predicate in (IsMe(), functools.partial(is_me)):
+        with pytest.raises(TypeError, match='asynchronous'):
+            HeaderAuth('a').require(t.cast('t.Any', predicate))
+
+    def is_me_later(name: str) -> t.Any:
+        return is_me(name)
+
+    auth = HeaderAuth('a').require(is_me_later)
+    with pytest.raises(TypeError, match='asynchronous'):
+        _authenticate(auth, a='you')
 
 
 def test_any_of(auth_type: t.Any) -> None:

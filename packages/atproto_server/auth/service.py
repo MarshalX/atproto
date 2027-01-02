@@ -5,6 +5,7 @@ import copy
 import hashlib
 import re
 import threading
+import time
 import typing as t
 from dataclasses import dataclass, field
 
@@ -106,9 +107,9 @@ def _get_issuer(token: _SignedToken, allow_service: bool) -> t.Tuple[str, t.Opti
 
 
 def _get_key_id(token: _SignedToken, service: t.Optional[str], key_ids: t.FrozenSet[str]) -> str:
-    default_key_id = _LABELER_KEY_ID if service == _LABELER_SERVICE_ID else _ACCOUNT_KEY_ID
-    key_id = token.header.get('kid', default_key_id)
-    if not isinstance(key_id, str) or key_id not in key_ids:
+    is_labeler = service == _LABELER_SERVICE_ID
+    key_id = token.header.get('kid', _LABELER_KEY_ID if is_labeler else _ACCOUNT_KEY_ID)
+    if not isinstance(key_id, str) or key_id not in key_ids or (key_id == _LABELER_KEY_ID) != is_labeler:
         raise bearer_error('The token is signed with a key that is not accepted', 'BadJwtKeyId')
 
     return key_id
@@ -202,6 +203,9 @@ class _ServiceAuthBase:
             is_new: bool = yield call(self._replay_store.add, replay_key, expires_at)
             if not is_new:
                 raise bearer_error('The token was already used', 'NonceNotUnique')
+            # the store may have forgotten the token if it expired in the meantime
+            if expires_at < time.time():
+                raise TokenExpiredSignatureError('Signature has expired')
 
         return ServiceCredentials(did=did, key_id=key_id, claims=token.payload, did_doc=document)
 

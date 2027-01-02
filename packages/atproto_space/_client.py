@@ -23,10 +23,7 @@ def get_account_did(client: 'SessionMethodsMixin') -> str:
     Raises:
         :class:`atproto.exceptions.LoginRequiredError`: The client is not logged in.
     """
-    did = client._auth_session_did
-    if did is None and client._session is not None:
-        did = client._session.did
-
+    did = client._session_did
     if did is None:
         raise LoginRequiredError
 

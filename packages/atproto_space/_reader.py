@@ -450,7 +450,13 @@ class _SpaceReaderBase:
             encapsulation = encapsulate(kem_key, MAC_KEM_INFO)
             headers[_ACCEPT_SIGNATURE_HEADER] = format_mac_request(mac_profile, encapsulation.key_share)
 
-        response: Response = yield call(self._xrpc(service).invoke_query, nsid, params=params, headers=headers)
+        response: Response = yield call(
+            self._xrpc(service).invoke_query,
+            nsid,
+            params=params,
+            headers=headers,
+            output_encoding=_FILE_ENCODINGS.get(nsid, _JSON_ENCODING),
+        )
 
         return response, encapsulation
 

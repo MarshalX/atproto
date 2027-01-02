@@ -334,14 +334,18 @@ def test_issuer_service_is_removed_before_lookup(kind: _Kind, directory: _Direct
 
 def test_uses_listed_key(kind: _Kind, directory: _Directory) -> None:
     directory.set_keys(ISS, {'#atproto': _get_multibase(_K256), '#atproto_label': _get_multibase(_LABELER)})
-    auth = kind.create(key_ids=['#atproto', '#atproto_label'])
+    auth = kind.create(key_ids=['#atproto', '#atproto_label'], allow_issuer_service=True)
 
-    credentials = _authenticate(kind, auth, build_jwt(_LABELER, header={'kid': '#atproto_label'}))
+    labeler = f'{ISS}#atproto_labeler'
+    credentials = _authenticate(kind, auth, build_jwt(_LABELER, iss=labeler, header={'kid': '#atproto_label'}))
     assert credentials.key_id == '#atproto_label'
+    for iss in (ISS, f'{ISS}#other'):
+        _assert_refused(kind, auth, build_jwt(_LABELER, iss=iss, header={'kid': '#atproto_label'}), 'BadJwtKeyId')
 
     _authenticate(kind, auth, build_jwt(_K256))
     _authenticate(kind, auth, build_jwt(_K256, header={'kid': '#atproto'}))
-    _assert_refused(kind, auth, build_jwt(_K256, header={'kid': '#atproto_label'}), 'BadJwtSignature')
+    _assert_refused(kind, auth, build_jwt(_K256, iss=labeler, header={'kid': '#atproto_label'}), 'BadJwtSignature')
+    _assert_refused(kind, auth, build_jwt(_K256, iss=labeler, header={'kid': '#atproto'}), 'BadJwtKeyId')
 
 
 def test_labeler_issuer_needs_listed_label_key(kind: _Kind, directory: _Directory) -> None:
@@ -581,6 +585,29 @@ def test_concurrent_replay_is_accepted_once(kind: _Kind, directory: _Directory) 
     outcomes = kind.check_all(auth, [build_jwt(_K256, jti='one')] * 10)
 
     assert Counter(type(outcome) for outcome in outcomes) == {ServiceCredentials: 1, AuthRequiredError: 9}
+
+
+def test_token_that_expires_during_the_check_is_refused(
+    kind: _Kind, directory: _Directory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = kind.create_store()
+    auth = kind.create(replay_store=store)
+    exp = int(time.time()) + 60
+    token = build_jwt(_K256, exp=exp, jti='one')
+    _authenticate(kind, auth, token)
+
+    monkeypatch.setattr(time, 'time', lambda: exp + 3600)
+    _assert_refused(kind, auth, token, 'JwtExpired')
+
+
+def test_asynchronous_store_of_a_sync_server_accepts_nothing(directory: _Directory) -> None:
+    async def add(key: str, expires_at: float) -> bool:
+        return True
+
+    store = MemoryReplayStore()
+    setattr(store, 'add', add)  # noqa: B010
+    with pytest.raises(TypeError, match='asynchronous'):
+        _authenticate(_Sync(), ServiceAuth(AUD, replay_store=store), build_jwt(_K256, jti='one'))
 
 
 def test_replay_store_gets_bounded_key_and_expiration(directory: _Directory) -> None:

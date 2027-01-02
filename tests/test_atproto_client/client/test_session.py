@@ -6,20 +6,10 @@ from atproto_client import Session
 from atproto_client.client.session import SessionDispatcher, SessionEvent, get_session_pds_endpoint
 
 
-def test_session_old_format_migration() -> None:
-    expected_pds = 'https://bsky.social'
-    session_string_old = 'handle:::did:::access_jwt:::refresh_jwt'
-    session_string_new = f'handle:::did:::access_jwt:::refresh_jwt:::{expected_pds}'
-
-    session = Session.decode(session_string_old)
-
-    assert session.handle == 'handle'
-    assert session.did == 'did'
-    assert session.access_jwt == 'access_jwt'
-    assert session.refresh_jwt == 'refresh_jwt'
-    assert session.pds_endpoint == expected_pds
-
-    assert session.encode() == session_string_new
+@pytest.mark.parametrize('session_string', ['', 'handle:::did:::access_jwt:::refresh', 'a:::b:::c:::d:::e:::f'])
+def test_malformed_session_string_is_refused(session_string: str) -> None:
+    with pytest.raises(ValueError, match='Log in again'):
+        Session.decode(session_string)
 
 
 def test_session_roundtrip() -> None:

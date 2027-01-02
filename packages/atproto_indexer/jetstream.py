@@ -1,5 +1,6 @@
 import contextlib
 import hashlib
+import re
 import typing as t
 from datetime import datetime, timedelta, timezone
 
@@ -39,6 +40,7 @@ _Messages = models.NetworkBskyJetstreamSubscribeEvents
 _Params = models.NetworkBskyJetstreamSubscribeEvents.ParamsDict
 _Event = t.Union[_Messages.Account, _Messages.Commit, _Messages.Identity, _Messages.Sync]
 
+_FRACTION: t.Final = re.compile(r'\.(\d+)')
 _EPOCH: t.Final = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _MIN_TIME: t.Final = 10**15  # lower cursors are numbers of events
 _OVERLAP: t.Final = 10_000_000  # each instance notes its own time of an event
@@ -47,6 +49,16 @@ _MAX_KNOWN: t.Final = 100_000  # more than all of the network does within the ov
 
 def _to_microseconds(time: datetime) -> int:
     return (time - _EPOCH) // timedelta(microseconds=1)
+
+
+def _parse_time(value: str) -> datetime:
+    # before Python 3.11 only 3 or 6 digits are accepted
+    value = _FRACTION.sub(lambda match: f'.{match[1][:6]:0<6}', value.replace('Z', '+00:00'))
+    time = datetime.fromisoformat(value)
+    if time.tzinfo is None:
+        raise ValueError(f'Time without an offset: {value}')
+
+    return time
 
 
 def _get_identity(message: _Event) -> t.Tuple[object, ...]:
@@ -112,8 +124,7 @@ class _TimedMixin(ReconnectingMixin):
         return self._replay.is_repeated(message)
 
     def get_position(self, message: _Event) -> int:
-        witnessed_at = message.witnessed_at or message.time
-        return _to_microseconds(datetime.fromisoformat(witnessed_at.replace('Z', '+00:00')))
+        return _to_microseconds(_parse_time(message.witnessed_at or message.time))
 
     def resume(self, position: t.Optional[int]) -> None:
         """Set where the next connection begins. None is the live stream."""
@@ -212,12 +223,19 @@ def _read(message: SubscribeEventsMessage, client: t.Union[_TimedMixin, _Numbere
     if isinstance(message, _Messages.Info):
         logger.warning('Jetstream says: %s %s', message.name, message.message)
         return None
+
+    try:
+        position = client.get_position(message)
+    except ValueError as e:
+        logger.warning('Passed over an event of %s with a malformed time: %s', message.did, e)
+        return None
+
     if client.is_repeated(message):
         return None
 
     events = _get_events(message)
     size = len(repr(events))  # the archive has no frames to take it from
-    return _Message(client.get_position(message), message.did if events else None, events, size)
+    return _Message(position, message.did if events else None, events, size)
 
 
 class _JetstreamConnection(Connection):
@@ -324,7 +342,7 @@ class JetstreamSource:
             needs ``api_key``. 0 means everything in the archive. The live stream by default, also after a connection
             that was lost before its first event.
         api_key: Credential of the archive, which counts the downloaded bytes. With it, old events are read from the
-            archive and nothing is lost. Its cursor is the number of an event, which is valid for one archive only.
+            archive. Its cursor is the number of an event, which is valid for one server and its archive only.
 
     Raises:
         :class:`TypeError`: ``dids`` is a string.
